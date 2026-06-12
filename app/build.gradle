@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 buildscript {
     repositories {
         mavenCentral()
@@ -67,12 +69,14 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-        freeCompilerArgs += [
-            '-Xjspecify-annotations=strict',
-            '-Xtype-enhancement-improvements-strict-mode'
-        ]
+    kotlin {
+        compilerOptions {
+            jvmTarget = JvmTarget.JVM_17
+            freeCompilerArgs.addAll(
+                '-Xjspecify-annotations=strict',
+                '-Xtype-enhancement-improvements-strict-mode'
+            )
+        }
     }
     lint {
         abortOnError = true
