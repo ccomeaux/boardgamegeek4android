@@ -104,8 +104,6 @@ dependencies {
     implementation "androidx.hilt:hilt-work:$work_hilt_version"
     ksp "androidx.hilt:hilt-compiler:$work_hilt_version"
 
-    implementation 'androidx.multidex:multidex:2.0.1'
-
     def arch_lifecycle_version = '2.10.0'
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$arch_lifecycle_version"
     implementation "androidx.lifecycle:lifecycle-livedata-ktx:$arch_lifecycle_version"
