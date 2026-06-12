@@ -1,29 +1,20 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-buildscript {
-    repositories {
-        mavenCentral()
-        google()
-    }
-    dependencies {
-        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.7'
-    }
-}
-
 plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'kotlin-parcelize'
     id 'com.google.dagger.hilt.android'
     id 'com.google.devtools.ksp'
     id 'androidx.room'
+    id 'com.google.gms.google-services'
+    id 'com.google.firebase.crashlytics'
 }
 
 def versionMajor = 6
 def versionMinor = 8
 def versionPatch = 2
 def versionBuild = 1
-
-apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
-apply plugin: 'kotlin-parcelize'
 
 repositories {
     maven { url = "https://jitpack.io" }
@@ -171,6 +162,3 @@ dependencies {
 
     debugImplementation "com.squareup.leakcanary:leakcanary-android:2.14"
 }
-
-apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.crashlytics'
