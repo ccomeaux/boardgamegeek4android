@@ -16,11 +16,6 @@ def versionMinor = 8
 def versionPatch = 2
 def versionBuild = 1
 
-repositories {
-    maven { url = "https://jitpack.io" }
-    maven { url = "https://clojars.org/repo/" }
-}
-
 android {
     namespace = 'com.boardgamegeek'
 
