@@ -74,7 +74,7 @@ kotlin {
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation(libs.aboutlibraries) { transitive = true }
-    implementation libs.androidx.core.ktx
+    implementation libs.androidx.core
     implementation libs.androidx.activity.ktx
     implementation libs.androidx.appcompat
     implementation libs.androidx.cardview
