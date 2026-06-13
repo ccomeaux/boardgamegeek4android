@@ -1,19 +1,14 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-buildscript {
-    repositories {
-        mavenCentral()
-        google()
-    }
-    dependencies {
-        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.7'
-    }
-}
-
 plugins {
-    id 'com.google.dagger.hilt.android'
-    id 'com.google.devtools.ksp'
-    id 'androidx.room'
+    alias libs.plugins.android.application
+    alias libs.plugins.firebase.crashlytics
+    alias libs.plugins.google.services
+    alias libs.plugins.hilt
+    alias libs.plugins.kotlin.android
+    alias libs.plugins.kotlin.parcelize
+    alias libs.plugins.ksp
+    alias libs.plugins.room
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -22,20 +17,10 @@ def versionMinor = 8
 def versionPatch = 3
 def versionBuild = 5
 
-apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
-apply plugin: 'com.github.ben-manes.versions'
-apply plugin: 'kotlin-parcelize'
-
-repositories {
-    maven { url = "https://jitpack.io" }
-    maven { url = "https://clojars.org/repo/" }
-}
-
 android {
     namespace = 'com.boardgamegeek'
 
-    compileSdk = 36
+    compileSdk = 37
 
     buildFeatures {
         viewBinding = true
@@ -47,13 +32,11 @@ android {
         applicationId "com.boardgamegeek"
 
         minSdkVersion 23
-        targetSdk 36
+        targetSdk 37
         multiDexEnabled = true
 
         versionCode versionMajor * 1000000 + versionMinor * 10000 + versionPatch * 100 + versionBuild
         versionName "${versionMajor}.${versionMinor}.${versionPatch}"
-
-        vectorDrawables.useSupportLibrary = true
 
         room {
             schemaDirectory "$projectDir/schemas"
@@ -71,15 +54,6 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlin {
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_17
-            freeCompilerArgs.addAll(
-                '-Xjspecify-annotations=strict',
-                '-Xtype-enhancement-improvements-strict-mode'
-            )
-        }
-    }
     lint {
         abortOnError = true
         baseline = file('lint-baseline.xml')
@@ -89,31 +63,66 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+        freeCompilerArgs.addAll(
+                '-Xjspecify-annotations=strict',
+                '-Xtype-enhancement-improvements-strict-mode'
+        )
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    implementation "org.jetbrains.kotlin:kotlin-reflect:$kotlin_version"
-
-    implementation "com.google.dagger:hilt-android:$hilt_version"
-    ksp "com.google.dagger:hilt-compiler:$hilt_version"
-
-    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
-
-    implementation 'androidx.core:core-ktx:1.18.0'
-
-    implementation 'androidx.activity:activity-ktx:1.13.0'
-    implementation 'androidx.fragment:fragment-ktx:1.8.9'
-    implementation 'androidx.appcompat:appcompat:1.7.1'
-    implementation 'androidx.cardview:cardview:1.0.0'
-    implementation 'com.google.android.material:material:1.14.0'
-    implementation 'androidx.palette:palette-ktx:1.0.0'
-    implementation 'androidx.recyclerview:recyclerview:1.4.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
-    implementation 'androidx.preference:preference-ktx:1.2.1'
-    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
+    implementation(libs.aboutlibraries) { transitive = true }
+    implementation libs.androidx.core
+    implementation libs.androidx.activity.ktx
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.cardview
+    implementation libs.androidx.constraintlayout
+    implementation libs.androidx.fragment.ktx
+    implementation libs.androidx.hilt.work
+    implementation libs.androidx.lifecycle.livedata.ktx
+    implementation libs.androidx.lifecycle.viewmodel.ktx
+    implementation libs.androidx.paging.runtime.ktx
+    implementation libs.androidx.palette.ktx
+    implementation libs.androidx.preference.ktx
+    implementation libs.androidx.recyclerview
+    implementation libs.androidx.room.ktx
+    implementation libs.androidx.room.runtime
+    implementation libs.androidx.swiperefreshlayout
+    implementation libs.androidx.work.runtime
+    implementation libs.dagger.hilt.android
+    implementation platform(libs.firebase.bom)
+    implementation libs.firebase.config
+    implementation libs.firebase.messaging
+    implementation libs.firebase.crashlytics
+    implementation libs.firebase.analytics
+    implementation libs.gson
+    implementation libs.jsoup
+    implementation libs.kotlin.reflect
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.material
+    implementation libs.mp.android.chart
+    implementation libs.photoview
+    implementation libs.okhttp
+    implementation libs.okhttp.logging.interceptor
+    implementation libs.picasso
+    implementation libs.picasso2.okhttp3.downloader
+    implementation libs.retrofit
+    implementation libs.retrofit.converter.gson
+    implementation(libs.retrofit.converter.simplexml) {
+        exclude group: 'stax', module: 'stax-api'
+        exclude group: 'stax', module: 'stax'
+        exclude group: 'xpp3', module: 'xpp3'
+    }
+    implementation libs.stetho
+    implementation libs.stetho.okhttp3
+    implementation libs.timber
 
     def paging_version = '3.5.0'
     implementation "androidx.paging:paging-compose:$paging_version"
-    implementation "androidx.paging:paging-runtime-ktx:$paging_version"
 
     implementation 'androidx.compose.material3:material3:1.5.0-alpha17'
     implementation 'androidx.compose.material3:material3-window-size-class:1.4.0'
@@ -129,74 +138,16 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose'
     implementation 'androidx.compose.ui:ui-tooling-preview-android'
     debugImplementation 'androidx.compose.ui:ui-tooling'
-
-    implementation "androidx.room:room-runtime:$room_version"
-    ksp "androidx.room:room-compiler:$room_version"
-    implementation "androidx.room:room-ktx:$room_version"
-
-    implementation 'androidx.work:work-runtime:2.11.2'
-    def work_hilt_version = '1.3.0'
-    implementation "androidx.hilt:hilt-work:$work_hilt_version"
-    ksp "androidx.hilt:hilt-compiler:$work_hilt_version"
-
-    implementation 'androidx.multidex:multidex:2.0.1'
-
     def arch_lifecycle_version = '2.10.0'
-    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$arch_lifecycle_version"
-    implementation "androidx.lifecycle:lifecycle-livedata-ktx:$arch_lifecycle_version"
     implementation "androidx.lifecycle:lifecycle-viewmodel-compose:$arch_lifecycle_version"
-
-    implementation platform('com.google.firebase:firebase-bom:34.14.1')
-    implementation 'com.google.firebase:firebase-config'
-    implementation 'com.google.firebase:firebase-messaging'
-    implementation 'com.google.firebase:firebase-crashlytics'
-    implementation 'com.google.firebase:firebase-analytics'
-
-    implementation 'com.google.code.gson:gson:2.14.0'
-
-    def retrofit_version = '3.0.0'
-    implementation "com.squareup.retrofit2:retrofit:$retrofit_version"
-    implementation "com.squareup.retrofit2:converter-gson:$retrofit_version"
-    implementation("com.squareup.retrofit2:converter-simplexml:$retrofit_version") {
-        exclude group: 'stax', module: 'stax-api'
-        exclude group: 'stax', module: 'stax'
-        exclude group: 'xpp3', module: 'xpp3'
-    }
-
-    def okhttp_version = '5.3.2'
-    //noinspection GradleDependency
-    implementation "com.squareup.okhttp3:okhttp:$okhttp_version"
-    //noinspection GradleDependency
-    implementation "com.squareup.okhttp3:logging-interceptor:$okhttp_version"
-
-    implementation 'com.jakewharton.picasso:picasso2-okhttp3-downloader:1.1.0'
-
-    //noinspection NewerVersionAvailable,GradleDependency
-    implementation 'com.squareup.picasso:picasso:2.5.2' // 2.8?
     def coil_version = '3.4.0'
     implementation "io.coil-kt.coil3:coil-compose:$coil_version"
     implementation "io.coil-kt.coil3:coil-network-okhttp:$coil_version"
     implementation "io.coil-kt.coil3:coil-gif:$coil_version"
 
-    implementation 'com.jakewharton.timber:timber:5.0.1'
+    debugImplementation libs.leakcanary
 
-    implementation 'com.github.chrisbanes:PhotoView:2.3.0'
-
-    //noinspection NewerVersionAvailable
-    implementation('com.mikepenz:aboutlibraries:7.1.0@aar') {
-        transitive = true
-    }
-
-    implementation 'com.github.PhilJay:MPAndroidChart:3.1.0'
-
-    def stetho_version = '1.6.0'
-    implementation "com.facebook.stetho:stetho:$stetho_version"
-    implementation "com.facebook.stetho:stetho-okhttp3:$stetho_version"
-
-    implementation 'org.jsoup:jsoup:1.22.2'
-
-    debugImplementation "com.squareup.leakcanary:leakcanary-android:2.14"
+    ksp libs.androidx.hilt.compiler
+    ksp libs.androidx.room.compiler
+    ksp libs.dagger.hilt.compiler
 }
-
-apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.crashlytics'
