@@ -19,7 +19,7 @@ def versionBuild = 1
 android {
     namespace = 'com.boardgamegeek'
 
-    compileSdk = 36
+    compileSdk = 37
 
     buildFeatures {
         viewBinding = true
@@ -30,7 +30,7 @@ android {
         applicationId "com.boardgamegeek"
 
         minSdkVersion 23
-        targetSdk 36
+        targetSdk 37
         multiDexEnabled = true
 
         versionCode versionMajor * 1000000 + versionMinor * 10000 + versionPatch * 100 + versionBuild
