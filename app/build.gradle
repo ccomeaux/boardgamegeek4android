@@ -52,21 +52,22 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlin {
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_17
-            freeCompilerArgs.addAll(
-                    '-Xjspecify-annotations=strict',
-                    '-Xtype-enhancement-improvements-strict-mode'
-            )
-        }
-    }
     lint {
         abortOnError = true
         baseline = file('lint-baseline.xml')
         checkAllWarnings = true
         checkReleaseBuilds = false
         warningsAsErrors = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+        freeCompilerArgs.addAll(
+                '-Xjspecify-annotations=strict',
+                '-Xtype-enhancement-improvements-strict-mode'
+        )
     }
 }
 
