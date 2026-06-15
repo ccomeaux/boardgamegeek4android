@@ -6,6 +6,12 @@ data class ProgressData(
     val mode: Mode = Mode.OFF
 ) {
     enum class Mode {
-        OFF, INDETERMINATE, DETERMINATE
+        OFF,
+        INDETERMINATE,
+        DETERMINATE
     }
+
+    val progress: Float = if (max > 0) current.toFloat() / max.toFloat() else 0f
+
+    val running: Boolean = mode != Mode.OFF
 }
