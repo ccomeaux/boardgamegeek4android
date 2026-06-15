@@ -138,6 +138,5 @@ object BggColors {
         -0xede7b8,
     )
 
-    internal val colorNameMap
-        get() = colorList.associate { it.first.formatColorKey() to it.second }
+    internal val colorNameMap = colorList.associate { it.first.formatColorKey() to it.second }
 }

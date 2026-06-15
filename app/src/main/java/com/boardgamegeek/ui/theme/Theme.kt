@@ -18,6 +18,8 @@ val MaterialTheme.extendedColorScheme
 @Immutable
 data class ExtendedColorScheme(
     val valid: ColorFamily,
+    val onDarkBackground: Color,
+    val onLightBackground: Color,
 )
 
 private val lightScheme = lightColorScheme(
@@ -255,6 +257,8 @@ val extendedLight = ExtendedColorScheme(
         validContainerLight,
         onValidContainerLight,
     ),
+    onDarkBackground = onBackgroundDark,
+    onLightBackground = onBackgroundLight,
 )
 
 val extendedDark = ExtendedColorScheme(
@@ -264,6 +268,8 @@ val extendedDark = ExtendedColorScheme(
         validContainerDark,
         onValidContainerDark,
     ),
+    onDarkBackground = onBackgroundDark,
+    onLightBackground = onBackgroundLight,
 )
 
 val extendedLightMediumContrast = ExtendedColorScheme(
@@ -273,6 +279,8 @@ val extendedLightMediumContrast = ExtendedColorScheme(
         validContainerLightMediumContrast,
         onValidContainerLightMediumContrast,
     ),
+    onDarkBackground = onBackgroundDarkMediumContrast,
+    onLightBackground = onBackgroundLightMediumContrast,
 )
 
 val extendedLightHighContrast = ExtendedColorScheme(
@@ -282,6 +290,8 @@ val extendedLightHighContrast = ExtendedColorScheme(
         validContainerLightHighContrast,
         onValidContainerLightHighContrast,
     ),
+    onDarkBackground = onBackgroundDarkHighContrast,
+    onLightBackground = onBackgroundLightHighContrast,
 )
 
 val extendedDarkMediumContrast = ExtendedColorScheme(
@@ -291,6 +301,8 @@ val extendedDarkMediumContrast = ExtendedColorScheme(
         validContainerDarkMediumContrast,
         onValidContainerDarkMediumContrast,
     ),
+    onDarkBackground = onBackgroundDarkMediumContrast,
+    onLightBackground = onBackgroundLightMediumContrast,
 )
 
 val extendedDarkHighContrast = ExtendedColorScheme(
@@ -300,6 +312,8 @@ val extendedDarkHighContrast = ExtendedColorScheme(
         validContainerDarkHighContrast,
         onValidContainerDarkHighContrast,
     ),
+    onDarkBackground = onBackgroundDarkHighContrast,
+    onLightBackground = onBackgroundLightHighContrast,
 )
 
 @Immutable
