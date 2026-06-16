@@ -36,6 +36,7 @@ picasso = "2.5.2"
 picasso2Okhttp3Downloader = "1.1.0"
 preferenceKtx = "1.2.1"
 recyclerview = "1.4.0"
+reorderable = "3.1.0"
 retrofit = "3.0.0"
 room = "2.8.4"
 stetho = "1.6.0"
@@ -98,6 +99,7 @@ okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-i
 photoview = { group = "com.github.chrisbanes", name = "PhotoView", version.ref = "photoview" }
 picasso = { group = "com.squareup.picasso", name = "picasso", version.ref = "picasso" }
 picasso2-okhttp3-downloader = { group = "com.jakewharton.picasso", name = "picasso2-okhttp3-downloader", version.ref = "picasso2Okhttp3Downloader" }
+reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
 retrofit-converter-simplexml = { group = "com.squareup.retrofit2", name = "converter-simplexml", version.ref = "retrofit" }

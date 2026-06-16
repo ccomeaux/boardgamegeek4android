@@ -124,6 +124,7 @@ dependencies {
     implementation libs.okhttp.logging.interceptor
     implementation libs.picasso
     implementation libs.picasso2.okhttp3.downloader
+    implementation libs.reorderable
     implementation libs.retrofit
     implementation libs.retrofit.converter.gson
     implementation(libs.retrofit.converter.simplexml) {
