@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -41,7 +42,11 @@ enum class DrawerItem(
     val startOfGroup: Boolean = false,
     val onClick: (Context) -> Unit = {}
 ) {
-    CollectionShelves(R.string.title_collection_shelves,R.drawable.shelves_24px, true, onClick = { context -> context.startActivity<CollectionDetailsActivity>() }),
+    CollectionShelves(
+        R.string.title_collection_shelves,
+        R.drawable.shelves_24px,
+        true,
+        onClick = { context -> context.startActivity<CollectionDetailsActivity>() }),
     Collection(R.string.title_collection_legacy, R.drawable.collection_24px, onClick = { context -> context.startActivity<CollectionActivity>() }),
     Plays(R.string.title_plays, R.drawable.plays_24px, onClick = { context -> context.startActivity<PlaysSummaryActivity>() }),
     Buddies(R.string.title_buddies, R.drawable.geekbuddy_24px, onClick = { context -> context.startActivity<BuddiesActivity>() }),
@@ -62,37 +67,19 @@ fun Drawer(
     drawerState: DrawerState = rememberDrawerState(DrawerValue.Closed),
     content: @Composable () -> Unit,
 ) {
+    val viewModel: SelfUserViewModel = viewModel()
+    val userState = viewModel.user.observeAsState()
+
     ModalNavigationDrawer(
         drawerContent = {
-            val context = LocalContext.current
-            val scope = rememberCoroutineScope()
-            val viewModel: SelfUserViewModel = viewModel()
-            val user = viewModel.user.observeAsState()
-            ModalDrawerSheet(
-                modifier = Modifier
-                    .width(360.dp)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                DrawerHeader(
-                    user.value,
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
-                DrawerItem.entries.forEachIndexed { index, item ->
-                    if (item.startOfGroup)
-                        HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    NavigationDrawerItem(
-                        label = { Text(stringResource(item.labelResId)) },
-                        icon = { Icon(painterResource(item.painterResId), contentDescription = null) },
-                        selected = (index == selectedItem?.ordinal),
-                        onClick = {
-                            item.onClick(context)
-                            scope.launch { drawerState.close() }
-                        },
-                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                    )
+            DrawerContent(
+                user = userState.value,
+                selectedItem = selectedItem,
+                onItemClick = { item, context, scope ->
+                    item.onClick(context)
+                    scope.launch { drawerState.close() }
                 }
-            }
+            )
         },
         modifier = modifier,
         drawerState = drawerState,
@@ -103,8 +90,46 @@ fun Drawer(
 }
 
 @Composable
+private fun DrawerContent(
+    user: User?,
+    selectedItem: DrawerItem?,
+    onItemClick: (DrawerItem, Context, kotlinx.coroutines.CoroutineScope) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    ModalDrawerSheet(
+        modifier = modifier
+            .widthIn(max = 360.dp)
+            .fillMaxHeight()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        DrawerHeader(
+            user = user,
+            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+        )
+        DrawerItem.entries.forEach { item ->
+            key(item) {
+                if (item.startOfGroup) {
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                }
+                NavigationDrawerItem(
+                    label = { Text(stringResource(item.labelResId)) },
+                    icon = { Icon(painterResource(item.painterResId), contentDescription = null) },
+                    selected = item == selectedItem,
+                    onClick = { onItemClick(item, context, scope) },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun DrawerHeader(user: User?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+
     if (user == null) {
         Button(
             onClick = { context.startActivity<LoginActivity>() },
@@ -118,8 +143,9 @@ private fun DrawerHeader(user: User?, modifier: Modifier = Modifier) {
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .clip(MaterialTheme.shapes.medium)
                 .clickable { context.linkToBgg("user/${user.username}") }
+                .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(12.dp))
             if (user.avatarUrl.isNotBlank()) {
@@ -135,24 +161,43 @@ private fun DrawerHeader(user: User?, modifier: Modifier = Modifier) {
                     error = painterResource(id = R.drawable.person_image_empty),
                 )
             }
-            if (user.fullName.isBlank()) {
-                Text(user.username, style = MaterialTheme.typography.titleLarge)
-            } else {
-                Text(user.fullName, style = MaterialTheme.typography.titleLarge)
-                Text(user.username, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = user.fullName.ifBlank { user.username },
+                style = MaterialTheme.typography.titleLarge
+            )
+            if (user.fullName.isNotBlank()) {
+                Text(
+                    text = user.username,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.height(12.dp))
         }
     }
 }
 
-@Preview(backgroundColor = 0xFFFFFFFF, showBackground = true)
+@Preview(showBackground = true)
+@Composable
+private fun DrawerContentPreview(
+) {
+    val user = User("ccomeaux", "Chris", lastName = "Comeaux", avatarUrl = "x")
+    BggAppTheme {
+        DrawerContent(
+            user = user,
+            selectedItem = DrawerItem.Collection,
+            onItemClick = { _, _, _ -> }
+        )
+    }
+}
+
+@Preview(showBackground = true)
 @Composable
 private fun DrawerHeaderPreview(
     @PreviewParameter(UserPreviewParameterProvider::class) user: User?
 ) {
     BggAppTheme {
-        Column {
+        Column(Modifier.width(360.dp)) {
             DrawerHeader(user)
         }
     }
