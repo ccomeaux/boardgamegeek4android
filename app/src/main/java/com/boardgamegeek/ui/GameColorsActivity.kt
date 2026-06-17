@@ -1,34 +1,68 @@
 package com.boardgamegeek.ui
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Color
 import android.os.Bundle
-import android.view.MenuItem
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.annotation.ColorInt
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.boardgamegeek.R
+import com.boardgamegeek.extensions.isColorDark
+import com.boardgamegeek.extensions.showAndSurvive
 import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.provider.BggContract
+import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.compose.ListItemDefaults
+import com.boardgamegeek.ui.dialog.AddColorToGameDialogFragment
+import com.boardgamegeek.ui.theme.BggAppTheme
+import com.boardgamegeek.ui.theme.extendedColorScheme
 import com.boardgamegeek.ui.viewmodel.GameColorsViewModel
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.Color as ComposeColor
 
 @AndroidEntryPoint
-class GameColorsActivity : SimpleSinglePaneActivity() {
-    private var gameId = BggContract.INVALID_ID
-    private var gameName = ""
-
-    @ColorInt
-    private var iconColor: Int = Color.TRANSPARENT
-
+class GameColorsActivity : BaseActivity() {
     private val viewModel by viewModels<GameColorsViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (gameName.isNotBlank()) {
-            supportActionBar?.subtitle = gameName
-        }
+        val gameId = intent.getIntExtra(KEY_GAME_ID, BggContract.INVALID_ID)
+        val gameName = intent.getStringExtra(KEY_GAME_NAME).orEmpty()
+        val iconColor = intent.getIntExtra(KEY_ICON_COLOR, Color.TRANSPARENT)
 
         if (savedInstanceState == null) {
             firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM_LIST) {
@@ -39,25 +73,29 @@ class GameColorsActivity : SimpleSinglePaneActivity() {
         }
 
         viewModel.setGameId(gameId)
-    }
 
-    override fun readIntent() {
-        gameId = intent.getIntExtra(KEY_GAME_ID, BggContract.INVALID_ID)
-        gameName = intent.getStringExtra(KEY_GAME_NAME).orEmpty()
-        iconColor = intent.getIntExtra(KEY_ICON_COLOR, Color.TRANSPARENT)
-    }
-
-    override fun createPane() = GameColorsFragment.newInstance(iconColor)
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            android.R.id.home -> {
-                GameActivity.startUp(this, gameId, gameName)
-                finish()
-                return true
+        setContent {
+            val colors by viewModel.colors.observeAsState(emptyList())
+            BggAppTheme {
+                GameColorsContent(
+                    colors = colors,
+                    iconColor = iconColor,
+                    gameName = gameName,
+                    onUpClick = {
+                        GameActivity.startUp(this, gameId, gameName)
+                        finish()
+                    },
+                    onAddColorClick = {
+                        showAndSurvive(AddColorToGameDialogFragment())
+                    },
+                    onRemoveColor = { viewModel.removeColor(it) },
+                    onRemoveColors = { viewModel.removeColors(it) },
+                    onClearColors = { viewModel.clearColors() },
+                    onAddColor = { viewModel.addColor(it) },
+                    onComputeColors = { viewModel.computeColors() }
+                )
             }
         }
-        return super.onOptionsItemSelected(item)
     }
 
     companion object {
@@ -72,5 +110,337 @@ class GameColorsActivity : SimpleSinglePaneActivity() {
                 KEY_ICON_COLOR to iconColor
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun GameColorsContent(
+    colors: List<String>,
+    iconColor: Int,
+    gameName: String?,
+    onUpClick: () -> Unit = {},
+    onAddColorClick: () -> Unit = {},
+    onRemoveColor: (String) -> Unit = {},
+    onRemoveColors: (List<String>) -> Unit = {},
+    onClearColors: () -> Unit = {},
+    onAddColor: (String) -> Unit = {},
+    onComputeColors: () -> Unit = {},
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+
+    var selectedColors by remember { mutableStateOf(setOf<String>()) }
+    val isSelectionMode = selectedColors.isNotEmpty()
+
+    BackHandler(enabled = isSelectionMode) {
+        selectedColors = emptySet()
+    }
+
+    Scaffold(
+        topBar = {
+            GameColorsTopBar(
+                isSelectionMode = isSelectionMode,
+                selectedCount = selectedColors.size,
+                gameName = gameName,
+                onCloseSelection = { selectedColors = emptySet() },
+                onDeleteSelected = {
+                    val toDelete = selectedColors.toList()
+                    onRemoveColors(toDelete)
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            resources.getQuantityString(R.plurals.msg_colors_deleted, toDelete.size, toDelete.size)
+                        )
+                    }
+                    selectedColors = emptySet()
+                },
+                onClearColors = onClearColors,
+                onUpClick = onUpClick,
+                onComputeColors = {
+                    onComputeColors()
+                    scope.launch {
+                        snackbarHostState.showSnackbar(resources.getString(R.string.msg_colors_generated))
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            GameColorsFAB(iconColor, !isSelectionMode, onAddColorClick)
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        GameColorsList(
+            colors = colors,
+            selectedColors = selectedColors,
+            isSelectionMode = isSelectionMode,
+            onColorClick = { color ->
+                selectedColors = if (selectedColors.contains(color)) {
+                    selectedColors - color
+                } else {
+                    selectedColors + color
+                }
+            },
+            onColorLongClick = { color ->
+                selectedColors = setOf(color)
+            },
+            onRemoveColor = onRemoveColor,
+            onAddColor = onAddColor,
+            onComputeColors = onComputeColors,
+            snackbarHostState = snackbarHostState,
+            scope = scope,
+            resources = resources,
+            modifier = Modifier.padding(padding)
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun GameColorsTopBar(
+    isSelectionMode: Boolean,
+    selectedCount: Int,
+    gameName: String?,
+    onCloseSelection: () -> Unit,
+    onDeleteSelected: () -> Unit,
+    onClearColors: () -> Unit,
+    onUpClick: () -> Unit,
+    onComputeColors: () -> Unit,
+) {
+    AnimatedContent(
+        targetState = isSelectionMode,
+        label = "TopAppBarAnimation"
+    ) { targetState ->
+        if (targetState) {
+            TopAppBar(
+                title = { Text(pluralStringResource(R.plurals.msg_colors_selected, selectedCount, selectedCount)) },
+                navigationIcon = {
+                    IconButton(onClick = onCloseSelection) {
+                        Icon(painterResource(R.drawable.close_24px), contentDescription = stringResource(R.string.close))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onDeleteSelected) {
+                        Icon(painterResource(R.drawable.delete_24px), contentDescription = stringResource(R.string.menu_delete))
+                    }
+                }
+            )
+        } else {
+            TopAppBar(
+                title = { Text(stringResource(R.string.title_colors)) },
+                subtitle = {
+                    if (!gameName.isNullOrBlank()) {
+                        Text(
+                            text = gameName,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                },
+                navigationIcon = { UpAppBarAction(onUpClick) },
+                actions = {
+                    IconButton(onClick = onComputeColors) {
+                        Icon(
+                            painterResource(R.drawable.ic_baseline_color_lens_24),
+                            contentDescription = stringResource(R.string.menu_colors_generate)
+                        )
+                    }
+                    var showClearConfirm by remember { mutableStateOf(false) }
+                    IconButton(onClick = { showClearConfirm = true }) {
+                        Icon(
+                            painter = painterResource(R.drawable.delete_24px),
+                            contentDescription = stringResource(R.string.clear),
+                        )
+                    }
+                    if (showClearConfirm) {
+                        AlertDialog(
+                            onDismissRequest = { showClearConfirm = false },
+                            title = { Text(stringResource(R.string.are_you_sure_clear_colors)) },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    onClearColors()
+                                    showClearConfirm = false
+                                }) {
+                                    Text(stringResource(R.string.clear))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showClearConfirm = false }) {
+                                    Text(stringResource(R.string.cancel))
+                                }
+                            }
+                        )
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GameColorsFAB(
+    iconColor: Int,
+    isVisible: Boolean,
+    onClick: () -> Unit = {},
+) {
+    val fabColor = if (iconColor == Color.TRANSPARENT) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        ComposeColor(iconColor)
+    }
+    val contentColor = if (iconColor == Color.TRANSPARENT) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        if (fabColor.toArgb().isColorDark())
+            MaterialTheme.extendedColorScheme.current.onDarkBackground
+        else
+            MaterialTheme.extendedColorScheme.current.onLightBackground
+    }
+    val durationMillis = 300
+    AnimatedVisibility(
+        visible = isVisible,
+        enter = scaleIn(animationSpec = tween(durationMillis, easing = LinearOutSlowInEasing)) + fadeIn(animationSpec = tween(durationMillis, easing = LinearOutSlowInEasing)),
+        exit = scaleOut(animationSpec = tween(durationMillis, easing = FastOutLinearInEasing)) + fadeOut(animationSpec = tween(durationMillis, easing = FastOutLinearInEasing))
+    ) {
+        FloatingActionButton(
+            onClick = onClick,
+            containerColor = fabColor,
+            contentColor = contentColor
+        ) {
+            Icon(painterResource(R.drawable.add_24px), contentDescription = stringResource(R.string.title_add_color))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GameColorsList(
+    colors: List<String>,
+    selectedColors: Set<String>,
+    isSelectionMode: Boolean,
+    onColorClick: (String) -> Unit,
+    onColorLongClick: (String) -> Unit,
+    onRemoveColor: (String) -> Unit,
+    onAddColor: (String) -> Unit,
+    onComputeColors: () -> Unit,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope,
+    resources: Resources,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.fillMaxSize()
+    ) {
+        if (colors.isEmpty()) {
+            EmptyContent(
+                text = stringResource(R.string.empty_colors),
+                iconPainter = painterResource(R.drawable.color_24px),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal)),
+            ) {
+                Button(
+                    onClick = onComputeColors,
+                    modifier = Modifier.padding(top = 16.dp)
+                ) {
+                    Text(stringResource(R.string.empty_player_colors_button))
+                }
+            }
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                itemsIndexed(colors, key = { _, color -> color }) { _, color ->
+                    val isSelected = selectedColors.contains(color)
+                    val dismissState = rememberSwipeToDismissBoxState()
+                    SwipeToDismissBox(
+                        state = dismissState,
+                        backgroundContent = { SwipeToDeleteBackground() },
+                        onDismiss = { dismissValue ->
+                            if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
+                                scope.launch {
+                                    dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                                    onRemoveColor(color)
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = resources.getString(R.string.msg_color_deleted, color),
+                                        actionLabel = resources.getString(R.string.undo),
+                                        duration = SnackbarDuration.Indefinite
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        onAddColor(color)
+                                    }
+                                }
+                            }
+                        },
+                        enableDismissFromStartToEnd = false,
+                        content = {
+                            ColorListItem(
+                                colorName = color,
+                                isSelected = isSelected,
+                                isSelectionMode = isSelectionMode,
+                                onClick = { onColorClick(color) },
+                                onLongClick = { onColorLongClick(color) }
+                            )
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ColorListItem(
+    colorName: String,
+    isSelectionMode: Boolean,
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    onClick: () -> Unit = {},
+    onLongClick: () -> Unit = {},
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = ListItemDefaults.twoLineHeight)
+            .combinedClickable(
+                onLongClick = if (isSelectionMode) null else onLongClick,
+                onClick = if (isSelectionMode) onClick else ({})
+            ),
+        color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(ListItemDefaults.paddingValues),
+        ) {
+            ColorBox(colorName)
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(
+                text = colorName,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GameColorsContentPreview() {
+    BggAppTheme {
+        GameColorsContent(
+            colors = listOf("Red", "Blue", "Green", "Yellow", "Purple", "Orange", "White", "Black"),
+            iconColor = Color.RED,
+            gameName = "Catan"
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun GameColorsContentEmptyPreview() {
+    BggAppTheme {
+        GameColorsContent(
+            colors = emptyList(),
+            iconColor = Color.TRANSPARENT,
+            gameName = "Catan"
+        )
     }
 }

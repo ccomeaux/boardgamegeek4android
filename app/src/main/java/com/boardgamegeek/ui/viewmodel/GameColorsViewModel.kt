@@ -43,6 +43,26 @@ class GameColorsViewModel @Inject constructor(
         }
     }
 
+    fun removeColors(colors: List<String>) {
+        viewModelScope.launch {
+            colors.forEach { color ->
+                gameRepository.deletePlayColor(_gameId.value ?: BggContract.INVALID_ID, color)
+            }
+            refresh()
+        }
+    }
+
+    fun clearColors() {
+        viewModelScope.launch {
+            colors.value?.let { currentColors ->
+                currentColors.forEach { color ->
+                    gameRepository.deletePlayColor(_gameId.value ?: BggContract.INVALID_ID, color)
+                }
+                refresh()
+            }
+        }
+    }
+
     fun computeColors() {
         viewModelScope.launch {
             gameRepository.computePlayColors(_gameId.value ?: BggContract.INVALID_ID)
