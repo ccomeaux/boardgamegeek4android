@@ -80,7 +80,9 @@ fun ColorBox(
     val borderColor = remember(colorRgb) { Color(colorRgb.darkenColor(0.75)) }
     val isDark = remember(colorRgb) { colorRgb.isColorDark() }
 
-    val onColor = if (isDark) {
+    val onColor = if (colorRgb == 0) {
+        Color.Unspecified
+    } else if (isDark) {
         MaterialTheme.extendedColorScheme.current.onDarkBackground
     } else {
         MaterialTheme.extendedColorScheme.current.onLightBackground
@@ -98,7 +100,7 @@ fun ColorBox(
     }
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 private fun ColorBoxPreviewRgb(
     @PreviewParameter(ColorRgbProvider::class) color: Int
@@ -120,10 +122,11 @@ class ColorRgbProvider : PreviewParameterProvider<Int> {
         0xFF_FF_D7_00.toInt(),
         0xFF_C0_C0_C0.toInt(),
         0xFF_8C_78_53.toInt(),
+        0,
     )
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 private fun ColorBoxPreviewName(
     @PreviewParameter(ColorNameProvider::class) color: String
@@ -131,7 +134,7 @@ private fun ColorBoxPreviewName(
     BggAppTheme {
         ColorBox(color, size = ColorBoxDefaults.sizeMedium) { onColor ->
             Text(
-                text = color.first().uppercaseChar().toString(),
+                text = color.ifBlank { "X" }.first().uppercaseChar().toString(),
                 color = onColor,
                 modifier = Modifier.align(Alignment.Center)
             )
@@ -145,6 +148,7 @@ class ColorNameProvider : PreviewParameterProvider<String> {
         "green",
         "blue",
         "yellow",
+        "",
     )
 }
 
