@@ -267,7 +267,7 @@ class GameActivity : BaseActivity() {
                                         .build(),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    error = painterResource(id = R.drawable.person_image_empty),
+                                    error = painterResource(id = R.drawable.thumbnail_image_empty),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal))
