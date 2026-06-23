@@ -7,6 +7,8 @@ import com.boardgamegeek.io.BggService
 import com.boardgamegeek.io.GeekdoApi
 import com.boardgamegeek.io.PhpApi
 import com.boardgamegeek.repository.*
+ import com.google.firebase.Firebase
+import com.google.firebase.analytics.analytics
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,7 +23,13 @@ import javax.inject.Singleton
 object AppModule {
     @Provides
     @Singleton
-    fun provideArtistRepository(@ApplicationContext context: Context, @Named("noAuth") api: BggService, artistDao: ArtistDao, collectionDao: CollectionDao, imageRepository: ImageRepository) =
+    fun provideArtistRepository(
+        @ApplicationContext context: Context,
+        @Named("noAuth") api: BggService,
+        artistDao: ArtistDao,
+        collectionDao: CollectionDao,
+        imageRepository: ImageRepository
+    ) =
         ArtistRepository(context, api, artistDao, collectionDao, imageRepository)
 
     @Provides
@@ -31,15 +39,23 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideCategoryRepository(@ApplicationContext context: Context, categoryDao: CategoryDao, collectionDao: CollectionDao) = CategoryRepository(context, categoryDao, collectionDao)
+    fun provideCategoryRepository(@ApplicationContext context: Context, categoryDao: CategoryDao, collectionDao: CollectionDao) =
+        CategoryRepository(context, categoryDao, collectionDao)
 
     @Provides
     @Singleton
-    fun provideCollectionViewRepository(@ApplicationContext context: Context, collectionViewDao: CollectionViewDao) = CollectionViewRepository(context, collectionViewDao)
+    fun provideCollectionViewRepository(@ApplicationContext context: Context, collectionViewDao: CollectionViewDao) =
+        CollectionViewRepository(context, collectionViewDao)
 
     @Provides
     @Singleton
-    fun provideDesignerRepository(@ApplicationContext context: Context, @Named("noAuth") api: BggService, designerDao: DesignerDao, collectionDao: CollectionDao, imageRepository: ImageRepository) =
+    fun provideDesignerRepository(
+        @ApplicationContext context: Context,
+        @Named("noAuth") api: BggService,
+        designerDao: DesignerDao,
+        collectionDao: CollectionDao,
+        imageRepository: ImageRepository
+    ) =
         DesignerRepository(context, api, designerDao, collectionDao, imageRepository)
 
     @Provides
@@ -48,12 +64,45 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideGameRepository(@ApplicationContext context: Context, @Named("noAuth") api: BggService, imageRepository: ImageRepository, playDao: PlayDao, gameColorDao: GameColorDao, gameDao: GameDao, artistDao: ArtistDao, designerDao: DesignerDao, publisherDao: PublisherDao, categoryDao: CategoryDao, mechanicDao: MechanicDao, collectionDao: CollectionDao) =
-        GameRepository(context, api, imageRepository, playDao, gameColorDao, gameDao, artistDao, designerDao, publisherDao, categoryDao, mechanicDao, collectionDao)
+    fun provideGameRepository(
+        @ApplicationContext context: Context,
+        @Named("noAuth") api: BggService,
+        imageRepository: ImageRepository,
+        playDao: PlayDao,
+        gameColorDao: GameColorDao,
+        gameDao: GameDao,
+        artistDao: ArtistDao,
+        designerDao: DesignerDao,
+        publisherDao: PublisherDao,
+        categoryDao: CategoryDao,
+        mechanicDao: MechanicDao,
+        collectionDao: CollectionDao
+    ) =
+        GameRepository(
+            context,
+            api,
+            imageRepository,
+            playDao,
+            gameColorDao,
+            gameDao,
+            artistDao,
+            designerDao,
+            publisherDao,
+            categoryDao,
+            mechanicDao,
+            collectionDao
+        )
 
     @Provides
     @Singleton
-    fun provideGameCollectionRepository(@ApplicationContext context: Context, @Named("withAuth") api: BggService, imageRepository: ImageRepository, phpApi: PhpApi, gameDao: GameDao, collectionDao: CollectionDao) =
+    fun provideGameCollectionRepository(
+        @ApplicationContext context: Context,
+        @Named("withAuth") api: BggService,
+        imageRepository: ImageRepository,
+        phpApi: PhpApi,
+        gameDao: GameDao,
+        collectionDao: CollectionDao
+    ) =
         GameCollectionRepository(context, api, imageRepository, phpApi, gameDao, collectionDao)
 
     @Provides
@@ -70,16 +119,33 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideMechanicRepository(@ApplicationContext context: Context, mechanicDao: MechanicDao, collectionDao: CollectionDao) = MechanicRepository(context, mechanicDao, collectionDao)
+    fun provideMechanicRepository(@ApplicationContext context: Context, mechanicDao: MechanicDao, collectionDao: CollectionDao) =
+        MechanicRepository(context, mechanicDao, collectionDao)
 
     @Provides
     @Singleton
-    fun providePlayRepository(@ApplicationContext context: Context, @Named("noAuth") api: BggService, phpApi: PhpApi, playDao: PlayDao, playerColorDao: PlayerColorDao, userDao: UserDao, gameColorDao: GameColorDao, gameDao: GameDao, collectionDao: CollectionDao) =
+    fun providePlayRepository(
+        @ApplicationContext context: Context,
+        @Named("noAuth") api: BggService,
+        phpApi: PhpApi,
+        playDao: PlayDao,
+        playerColorDao: PlayerColorDao,
+        userDao: UserDao,
+        gameColorDao: GameColorDao,
+        gameDao: GameDao,
+        collectionDao: CollectionDao
+    ) =
         PlayRepository(context, api, phpApi, playDao, playerColorDao, userDao, gameColorDao, gameDao, collectionDao)
 
     @Provides
     @Singleton
-    fun providePublisherRepository(@ApplicationContext context: Context, @Named("noAuth") api: BggService, publisherDao: PublisherDao, collectionDao: CollectionDao, imageRepository: ImageRepository) =
+    fun providePublisherRepository(
+        @ApplicationContext context: Context,
+        @Named("noAuth") api: BggService,
+        publisherDao: PublisherDao,
+        collectionDao: CollectionDao,
+        imageRepository: ImageRepository
+    ) =
         PublisherRepository(context, api, publisherDao, collectionDao, imageRepository)
 
     @Provides
@@ -92,5 +158,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideUserRepository(@ApplicationContext context: Context, @Named("noAuth") api: BggService, userDao: UserDao) = UserRepository(context, api, userDao)
+    fun provideUserRepository(@ApplicationContext context: Context, @Named("noAuth") api: BggService, userDao: UserDao) =
+        UserRepository(context, api, userDao)
+
+    @Provides
+    @Singleton
+    fun provideFirebaseAnalytics() = Firebase.analytics
 }

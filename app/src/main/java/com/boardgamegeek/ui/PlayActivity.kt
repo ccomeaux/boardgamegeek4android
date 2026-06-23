@@ -132,12 +132,11 @@ class PlayActivity : BaseActivity() {
                                 },
                                 onEdit = {
                                     play?.let {
-                                        logDataManipulationAction("Edit", it)
+                                        viewModel.logDataManipulationAction("Edit")
                                         LogPlayActivity.editPlay(context, it)
                                     }
                                 },
                                 onSend = {
-                                    logDataManipulationAction("Send", play)
                                     viewModel.send()
                                 },
                                 onDelete = {
@@ -145,14 +144,14 @@ class PlayActivity : BaseActivity() {
                                 },
                                 onRematch = {
                                     play?.let {
-                                        logDataManipulationAction("Rematch", it)
+                                        viewModel.logDataManipulationAction("Rematch")
                                         LogPlayActivity.rematch(context, it)
                                         finish()
                                     }
                                 },
                                 onChangeGame = {
                                     play?.let {
-                                        logDataManipulationAction("ChangeGame", it)
+                                        viewModel.logDataManipulationAction("ChangeGame")
                                         PlayGameChangeActivity.start(context, it.internalId)
                                         finish()
                                     }
@@ -194,7 +193,6 @@ class PlayActivity : BaseActivity() {
                                 confirmButton = {
                                     TextButton(
                                         onClick = {
-                                            logDataManipulationAction("Discard", play)
                                             viewModel.discard()
                                         },
                                     ) {
@@ -220,7 +218,6 @@ class PlayActivity : BaseActivity() {
                                                 TAG_PLAY_TIMER,
                                                 play?.internalId ?: INVALID_ID.toLong()
                                             )
-                                            logDataManipulationAction("Delete", play)
                                             viewModel.delete()
                                             finish()
                                         },
@@ -256,14 +253,6 @@ class PlayActivity : BaseActivity() {
                 )
                 viewModel.hasBeenNotified = true
             }
-        }
-    }
-
-    private fun logDataManipulationAction(action: String, play: Play?) {
-        firebaseAnalytics.logEvent("DataManipulation") {
-            param(FirebaseAnalytics.Param.CONTENT_TYPE, "Play")
-            param("Action", action)
-            param("GameName", play?.gameName.orEmpty())
         }
     }
 
@@ -458,7 +447,7 @@ private fun PlayTopBarPreview() {
 }
 
 @Composable
-fun PlayScreen(
+private fun PlayScreen(
     play: Play?,
     isRefreshing: Boolean,
     internalId: Long,
