@@ -19,6 +19,7 @@ import kotlin.time.Duration.Companion.hours
 class PlayViewModel @Inject constructor(
     application: Application,
     private val repository: PlayRepository,
+    private val savedStateHandle: SavedStateHandle,
 ) : AndroidViewModel(application) {
     private val arePlaysRefreshing = AtomicBoolean()
     private val forceRefresh = AtomicBoolean()
@@ -111,7 +112,14 @@ class PlayViewModel @Inject constructor(
         }
     }
 
+    var hasBeenNotified: Boolean
+        get() = savedStateHandle[KEY_HAS_BEEN_NOTIFIED] ?: false
+        set(value) {
+            savedStateHandle[KEY_HAS_BEEN_NOTIFIED] = value
+        }
+
     companion object {
         private const val WORK_TAG = "PlayViewModel"
+        private const val KEY_HAS_BEEN_NOTIFIED = "HAS_BEEN_NOTIFIED"
     }
 }

@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
@@ -82,7 +81,6 @@ private val rowHeight = 36.dp
 @AndroidEntryPoint
 class PlayActivity : BaseActivity() {
     private val viewModel by viewModels<PlayViewModel>()
-    private var hasBeenNotified = false
 
     enum class DialogType {
         ConfirmDiscard,
@@ -91,7 +89,6 @@ class PlayActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        hasBeenNotified = savedInstanceState?.getBoolean(KEY_HAS_BEEN_NOTIFIED) ?: false
 
         val internalId = intent.getLongExtra(KEY_ID, INVALID_ID.toLong())
 
@@ -246,15 +243,9 @@ class PlayActivity : BaseActivity() {
         }
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        // TODO move this to the view model
-        outState.putBoolean(KEY_HAS_BEEN_NOTIFIED, hasBeenNotified)
-    }
-
     private fun maybeShowNotification(play: Play?) {
         play?.let {
-            if (it.hasStarted() && !hasBeenNotified) {
+            if (it.hasStarted() && !viewModel.hasBeenNotified) {
                 launchPlayingNotification(
                     it.internalId,
                     it.gameName,
@@ -263,7 +254,7 @@ class PlayActivity : BaseActivity() {
                     it.startTime,
                     it.heroImageUrl,
                 )
-                hasBeenNotified = true
+                viewModel.hasBeenNotified = true
             }
         }
     }
@@ -346,7 +337,6 @@ class PlayActivity : BaseActivity() {
 
     companion object {
         private const val KEY_ID = "ID"
-        private const val KEY_HAS_BEEN_NOTIFIED = "HAS_BEEN_NOTIFIED"
 
         fun start(context: Context, internalId: Long) {
             context.startActivity(createIntent(context, internalId))
