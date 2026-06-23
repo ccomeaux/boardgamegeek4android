@@ -31,6 +31,7 @@ import com.boardgamegeek.R
 import com.boardgamegeek.databinding.ActivityLogplayBinding
 import com.boardgamegeek.databinding.RowLogplayPlayerBinding
 import com.boardgamegeek.extensions.*
+import com.boardgamegeek.model.Play
 import com.boardgamegeek.model.PlayPlayer
 import com.boardgamegeek.model.Player
 import com.boardgamegeek.provider.BggContract.Companion.INVALID_ID
@@ -343,7 +344,7 @@ class LogPlayActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this) {
             setResult(RESULT_CANCELED)
-            if (viewModel.isDirty()) {
+            if (viewModel.isDirty()) { // TODO doesn't see dirty comments.
                 saveDraft(true)
                 toast(R.string.msg_saving_draft)
             } else {
@@ -1122,12 +1123,9 @@ class LogPlayActivity : AppCompatActivity() {
 
         fun editPlay(
             context: Context,
-            internalId: Long,
-            gameId: Int,
-            gameName: String,
-            heroImageUrl: String,
+            play: Play,
         ) {
-            context.startActivity(createIntent(context, internalId, gameId, gameName, heroImageUrl, false))
+            context.startActivity(createIntent(context, play.internalId, play.gameId, play.gameName, play.heroImageUrl, play.arePlayersCustomSorted()))
         }
 
         fun endPlay(context: Context, internalId: Long, gameId: Int, gameName: String, heroImageUrl: String) {
@@ -1138,13 +1136,18 @@ class LogPlayActivity : AppCompatActivity() {
 
         fun rematch(
             context: Context,
-            internalId: Long,
-            gameId: Int,
-            gameName: String,
-            heroImageUrl: String,
-            customPlayerSort: Boolean,
+            play: Play
         ) {
-            context.startActivity(createRematchIntent(context, internalId, gameId, gameName, heroImageUrl, customPlayerSort))
+            context.startActivity(
+                createRematchIntent(
+                    context,
+                    play.internalId,
+                    play.gameId,
+                    play.gameName,
+                    play.heroImageUrl,
+                    play.arePlayersCustomSorted(),
+                )
+            )
         }
 
         fun changeGame(

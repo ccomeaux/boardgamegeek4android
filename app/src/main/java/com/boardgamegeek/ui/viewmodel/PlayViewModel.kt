@@ -73,16 +73,13 @@ class PlayViewModel @Inject constructor(
                         repository.refreshPlay(play)?.let {
                             _errorMessage.postMessage(it)
                         }
+                        // TODO call refreshHeroImage
                         _isDownloading.value = false
                     }
                 }
                 arePlaysRefreshing.set(false)
             }
         }
-    }
-
-    fun reload() {
-        internalId.value = internalId.value
     }
 
     fun discard() {

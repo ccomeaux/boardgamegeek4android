@@ -44,8 +44,6 @@ data class Play(
     val isSynced
         get() = playId > 0
 
-    val heroImageUrls = listOf(heroImageUrl, thumbnailUrl, imageUrl).filter { it.isNotBlank() }
-
     val robustHeroImageUrl: String
         get() = heroImageUrl.ifBlank { thumbnailUrl.ifBlank { imageUrl } }
 
