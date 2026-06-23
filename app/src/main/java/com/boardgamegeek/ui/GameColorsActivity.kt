@@ -9,19 +9,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.annotation.ColorInt
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
@@ -132,7 +124,7 @@ private fun GameColorsContent(
     val resources = LocalResources.current
 
     var selectedColors by remember { mutableStateOf(setOf<String>()) }
-    val isSelectionMode = selectedColors.isNotEmpty()
+    val isSelectionMode by remember { derivedStateOf { selectedColors.isNotEmpty() } }
 
     BackHandler(enabled = isSelectionMode) {
         selectedColors = emptySet()
@@ -276,38 +268,36 @@ private fun GameColorsTopBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GameColorsFAB(
     iconColor: Int,
     isVisible: Boolean,
     onClick: () -> Unit = {},
 ) {
-    val fabColor = if (iconColor == Color.TRANSPARENT) {
+    val containerColor = if (iconColor == Color.TRANSPARENT) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        ComposeColor(iconColor)
+        remember(iconColor) { ComposeColor(iconColor) }
     }
     val contentColor = if (iconColor == Color.TRANSPARENT) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
-        if (fabColor.toArgb().isColorDark())
+        if (containerColor.toArgb().isColorDark())
             MaterialTheme.extendedColorScheme.current.onDarkBackground
         else
             MaterialTheme.extendedColorScheme.current.onLightBackground
     }
-    val durationMillis = 300
-    AnimatedVisibility(
-        visible = isVisible,
-        enter = scaleIn(animationSpec = tween(durationMillis, easing = LinearOutSlowInEasing)) + fadeIn(animationSpec = tween(durationMillis, easing = LinearOutSlowInEasing)),
-        exit = scaleOut(animationSpec = tween(durationMillis, easing = FastOutLinearInEasing)) + fadeOut(animationSpec = tween(durationMillis, easing = FastOutLinearInEasing))
+    FloatingActionButton(
+        onClick = onClick,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        modifier = Modifier.animateFloatingActionButton(
+            visible = isVisible,
+            alignment = Alignment.Center,
+        )
     ) {
-        FloatingActionButton(
-            onClick = onClick,
-            containerColor = fabColor,
-            contentColor = contentColor
-        ) {
-            Icon(painterResource(R.drawable.add_24px), contentDescription = stringResource(R.string.title_add_color))
-        }
+        Icon(painterResource(R.drawable.add_24px), contentDescription = stringResource(R.string.title_add_color))
     }
 }
 
@@ -347,7 +337,7 @@ private fun GameColorsList(
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                itemsIndexed(colors, key = { _, color -> color }) { _, color ->
+                items(colors, key = { it }) { color ->
                     val isSelected = selectedColors.contains(color)
                     val dismissState = rememberSwipeToDismissBoxState()
                     SwipeToDismissBox(
