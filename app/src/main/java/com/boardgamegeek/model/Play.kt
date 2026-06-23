@@ -3,8 +3,11 @@ package com.boardgamegeek.model
 import android.content.Context
 import android.text.format.DateUtils
 import com.boardgamegeek.R
-import com.boardgamegeek.extensions.*
+import com.boardgamegeek.extensions.asPastDaySpan
+import com.boardgamegeek.extensions.asTime
+import com.boardgamegeek.extensions.formatDateTime
 import com.boardgamegeek.provider.BggContract
+import com.boardgamegeek.util.XmlApiMarkupConverter
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -46,6 +49,10 @@ data class Play(
 
     val robustHeroImageUrl: String
         get() = heroImageUrl.ifBlank { thumbnailUrl.ifBlank { imageUrl } }
+
+    val commentsHtml: String by lazy {
+        XmlApiMarkupConverter().toHtml(comments, false)
+    }
 
     fun dateForDisplay(context: Context): CharSequence {
         return dateInMillis.asPastDaySpan(context, includeWeekDay = true)

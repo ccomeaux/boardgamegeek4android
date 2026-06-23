@@ -69,7 +69,6 @@ import com.boardgamegeek.ui.compose.PullToRefreshBox
 import com.boardgamegeek.ui.compose.UpAppBarAction
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.PlayViewModel
-import com.boardgamegeek.util.XmlApiMarkupConverter
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
@@ -458,9 +457,6 @@ private fun PlayScreen(
     onTimerEndClick: (Long, Int, String, String) -> Unit = { _, _, _, _ -> },
     onPlayerClick: (String, String) -> Unit = { _, _ -> },
 ) {
-    val context = LocalContext.current
-    val markupConverter = remember { XmlApiMarkupConverter(context) }
-
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
@@ -491,7 +487,6 @@ private fun PlayScreen(
         } else {
             PlayContent(
                 play = play,
-                markupConverter = markupConverter,
                 contentPadding = contentPadding,
                 onGameClick = onGameClick,
                 onTimerEndClick = onTimerEndClick,
@@ -504,7 +499,6 @@ private fun PlayScreen(
 @Composable
 private fun PlayContent(
     play: Play,
-    markupConverter: XmlApiMarkupConverter,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onGameClick: (Int, String) -> Unit = { _, _ -> },
@@ -613,8 +607,7 @@ private fun PlayContent(
             if (play.comments.isNotBlank()) {
                 SubHeader(stringResource(R.string.comments), horizontalPadding)
                 Text(
-                    // TODO move markupConvert to mapper
-                    text = AnnotatedString.fromHtml(markupConverter.toHtml(play.comments, prewrap = false)),
+                    text = AnnotatedString.fromHtml(play.commentsHtml),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = horizontalPadding.padding(bottom = 8.dp)
                 )
