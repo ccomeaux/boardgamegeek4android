@@ -70,7 +70,7 @@
 	<string name="pref_advanced_haptic_feedback_summary">The number pad vibrates when a key is pressed.</string>
 	<string name="pref_about">About</string>
 	<string name="pref_about_summary">Info about the app\'s creation</string>
-	<string name="pref_about_version">Version</string>
+	<string name="pref_about_version">Version %s</string>
 	<string name="pref_change_log">Release notes</string>
 	<string name="pref_about_authors">Authors</string>
 	<string name="pref_about_licenses">Open source licenses</string>
@@ -78,7 +78,6 @@
 	<string name="pref_about_contact_us_summary" translatable="false">bgg4android@gmail.com</string>
 	<string name="pref_feedback_title">Feedback</string>
 	<string name="pref_about_privacy_policy">Privacy Policy</string>
-	<string name="pref_about_trello_board">Trello Board</string>
 	<string name="pref_about_bgg_guild">BGG for Android Guild</string>
 	<string name="pref_about_powered_by_bgg">Powered by BGG</string>
 

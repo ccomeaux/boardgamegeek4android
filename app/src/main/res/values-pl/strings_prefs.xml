@@ -76,7 +76,6 @@
 	<string name="pref_about_contact_us">Skontaktuj się z nami</string>
 	<string name="pref_feedback_title">Opinia</string>
 	<string name="pref_about_privacy_policy">Polityka Prywatności</string>
-	<string name="pref_about_trello_board">Tablica Trello</string>
 	<string name="pref_about_bgg_guild">Gildia BGG for Android</string>
 
 </resources>

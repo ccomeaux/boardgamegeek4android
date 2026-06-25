@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias libs.plugins.android.application
+    alias libs.plugins.aboutlibraries
     alias libs.plugins.firebase.crashlytics
     alias libs.plugins.google.services
     alias libs.plugins.hilt
@@ -75,7 +76,8 @@ kotlin {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    implementation(libs.aboutlibraries) { transitive = true }
+    implementation libs.aboutlibraries.compose.core
+    implementation libs.aboutlibraries.compose.m3
     implementation libs.androidx.core
     implementation libs.androidx.activity.compose
     implementation libs.androidx.activity.ktx

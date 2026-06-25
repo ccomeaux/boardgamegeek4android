@@ -58,6 +58,7 @@ enum class DrawerItem(
     Sync(R.string.title_sync, R.drawable.sync_24px, true, onClick = { context -> context.startActivity<SyncActivity>() }),
     Backup(R.string.title_backup, R.drawable.backup_24px, onClick = { context -> context.startActivity<DataActivity>() }),
     Settings(R.string.title_settings, R.drawable.settings_24px, onClick = { context -> context.startActivity<SettingsActivity>() }),
+    About(R.string.pref_about, R.drawable.ic_outline_info_24, onClick = { it.startActivity<AboutActivity>() })
 }
 
 @Composable

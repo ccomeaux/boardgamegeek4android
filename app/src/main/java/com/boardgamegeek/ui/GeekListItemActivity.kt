@@ -305,7 +305,7 @@ private fun GeekListItemHeader(geekListItem: GeekListItem, rank: Int, geekListTi
         ),
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(dimensionResource(R.dimen.card_padding_openSource))) {
+        Column(modifier = Modifier.padding(dimensionResource(R.dimen.padding_extra))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = rank.toFormattedString(),

@@ -4,10 +4,9 @@ import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.os.Bundle
 import android.view.MenuItem
-import androidx.collection.arrayMapOf
-import androidx.core.os.bundleOf
-import androidx.fragment.app.DialogFragment
 import androidx.activity.addCallback
+import androidx.collection.arrayMapOf
+import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -21,8 +20,6 @@ import com.boardgamegeek.ui.viewmodel.SelfUserViewModel
 import com.boardgamegeek.work.SyncCollectionWorker
 import com.boardgamegeek.work.SyncPlaysWorker
 import com.boardgamegeek.work.SyncUsersWorker
-import com.mikepenz.aboutlibraries.Libs
-import com.mikepenz.aboutlibraries.LibsBuilder
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -33,7 +30,7 @@ class SettingsActivity : DrawerActivity() {
 
         onBackPressedDispatcher.addCallback(this) {
             if (!supportFragmentManager.popBackStackImmediate()) {
-               finish()
+                finish()
             }
         }
 
@@ -45,7 +42,7 @@ class SettingsActivity : DrawerActivity() {
                 getString(R.string.intent_action_data) -> ACTION_DATA
                 else -> null
             }?.let {
-                prefFragment.arguments = bundleOf(KEY_SETTINGS_FRAGMENT to it)
+                prefFragment.arguments = Bundle().apply { putString(KEY_SETTINGS_FRAGMENT, it) }
             }
             supportFragmentManager.beginTransaction().add(R.id.root_container, prefFragment, TAG_SINGLE_PANE).commit()
         }
@@ -65,7 +62,7 @@ class SettingsActivity : DrawerActivity() {
 
     internal fun replaceFragment(key: String) {
         val fragment = PrefFragment().apply {
-            arguments = bundleOf(KEY_SETTINGS_FRAGMENT to key)
+            arguments = Bundle().apply { putString(KEY_SETTINGS_FRAGMENT, key) }
         }
         supportFragmentManager.beginTransaction().replace(R.id.root_container, fragment).addToBackStack(null).commitAllowingStateLoss()
     }
@@ -104,22 +101,6 @@ class SettingsActivity : DrawerActivity() {
             when (fragmentKey) {
                 ACTION_SYNC -> {
                     updateSyncStatusSummary(PREFERENCES_KEY_SYNC_STATUSES)
-                }
-                ACTION_ABOUT -> {
-                    findPreference<Preference>("open_source_licenses")?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
-                        LibsBuilder()
-                            .withFields(R.string::class.java.fields)
-                            .withAutoDetect(true)
-                            .withLicenseShown(true)
-                            .withActivityTitle(getString(R.string.pref_about_licenses))
-                            .withActivityTheme(R.style.Theme_bgglight_About)
-                            .withActivityStyle(Libs.ActivityStyle.LIGHT_DARK_TOOLBAR)
-                            .withAboutIconShown(true)
-                            .withAboutAppName(getString(R.string.app_name))
-                            .withAboutVersionShownName(true)
-                            .start(requireContext())
-                        true
-                    }
                 }
             }
         }
@@ -219,8 +200,6 @@ class SettingsActivity : DrawerActivity() {
         private const val ACTION_DATA = ACTION_PREFIX + "DATA"
         private const val ACTION_LOG = ACTION_PREFIX + "LOG"
         private const val ACTION_ADVANCED = ACTION_PREFIX + "ADVANCED"
-        private const val ACTION_ABOUT = ACTION_PREFIX + "ABOUT"
-        private const val ACTION_AUTHORS = ACTION_PREFIX + "AUTHORS"
 
         private val FRAGMENT_MAP = arrayMapOf(
             ACTION_ACCOUNT to R.xml.preference_account,
@@ -228,8 +207,6 @@ class SettingsActivity : DrawerActivity() {
             ACTION_DATA to R.xml.preference_data,
             ACTION_LOG to R.xml.preference_log,
             ACTION_ADVANCED to R.xml.preference_advanced,
-            ACTION_ABOUT to R.xml.preference_about,
-            ACTION_AUTHORS to R.xml.preference_authors
         )
     }
 }
