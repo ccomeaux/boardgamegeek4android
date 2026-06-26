@@ -102,16 +102,16 @@ object BggColors {
     )
 
     val ratingColors = listOf(
-        -0x10000, // 1
-        -0xcc9a, // 2
-        -0x9967, // 3
-        -0x9934, // 4
-        -0x336601, // 5
-        -0x666601, // 6
-        -0x660001, // 7
-        -0x990067, // 8
-        -0xcc3367, // 9
-        -0xff3400, // 10
+        0xFFFF0000.toInt(), // 1
+        0xFFFF3366.toInt(), // 2
+        0xFFFF6699.toInt(), // 3
+        0xFFFF66CC.toInt(), // 4
+        0xFFCC99FF.toInt(), // 5
+        0xFF9999FF.toInt(), // 6
+        0xFF99FFFF.toInt(), // 7
+        0xFF66FF99.toInt(), // 8
+        0xFF33CC99.toInt(), // 9
+        0xFF00CBFF.toInt(), // 10
     )
 
     val fiveStageColors = listOf(
