@@ -1,0 +1,41 @@
+package com.boardgamegeek.ui.compose
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import com.boardgamegeek.ui.theme.ExtendedColorScheme
+
+fun Double.toComposeColor(colors: List<Color>, defaultColor: Color): Color {
+    return if (this < 1.0 || this > colors.size) {
+        defaultColor
+    } else {
+        val index = this.toInt()
+        val low = colors.getOrNull(index - 1) ?: defaultColor
+        val high = colors.getOrNull(index) ?: return low
+        lerp(low, high, (this - index).toFloat())
+    }
+}
+
+fun Color.darkenColor(ratio: Float = 0.25f): Color {
+    return if (this == Color.Transparent) {
+        Color.Gray.copy(alpha = ratio)
+    } else {
+        lerp(this, Color.Black, ratio)
+    }
+}
+
+fun Color.getTextColor(extendedColorScheme: ExtendedColorScheme): Color {
+    return when {
+        this == Color.Transparent -> Color.Unspecified
+        this.isDark() -> extendedColorScheme.onDarkBackground
+        else -> extendedColorScheme.onLightBackground
+    }
+}
+
+fun Color.isDark(): Boolean {
+    // This was the old method, but it seems to be working less well
+    //    return (299 * this.red +
+    //            587 * this.green +
+    //            114 * this.blue) / 1000f < 0.3
+    return luminance() < 0.3f
+}

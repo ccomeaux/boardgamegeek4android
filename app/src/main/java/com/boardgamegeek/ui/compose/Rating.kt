@@ -2,6 +2,7 @@ package com.boardgamegeek.ui.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -10,8 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -32,8 +31,7 @@ object RatingDefaults {
     val widthSmall = 48.dp
     val shape = RoundedCornerShape(4.dp)
     val borderWidth = 1.dp
-    val borderDarkenRatio = 0.75f
-    const val format = "#0.#"
+    const val FORMAT = "#0.#"
 
     @Composable
     fun textStyleLarge() = MaterialTheme.typography.titleMedium
@@ -85,18 +83,20 @@ fun SmallRating(
 fun Rating(
     rating: Double,
     modifier: Modifier = Modifier,
-    textColor: Color = MaterialTheme.colorScheme.onSurface,
-    format: DecimalFormat = remember { DecimalFormat(RatingDefaults.format) },
+    format: DecimalFormat = remember { DecimalFormat(RatingDefaults.FORMAT) },
     style: TextStyle = RatingDefaults.textStyleLarge(),
     width: Dp = RatingDefaults.widthLarge,
 ) {
-    val backgroundColor = remember(rating) { rating.ratingToColor() }
-    val borderColor = remember(backgroundColor) { backgroundColor.darkenColor(RatingDefaults.borderDarkenRatio) }
+    val colorScheme = MaterialTheme.colorScheme
+    val extendedColorScheme = MaterialTheme.extendedColorScheme.current
     val shape = RatingDefaults.shape
+    val backgroundColor = remember(rating) { rating.ratingToColor(colorScheme.surface) }
+    val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
+    val textColor = remember(backgroundColor) { backgroundColor.getTextColor(extendedColorScheme) }
 
     Text(
         text = rating.asBoundedRating(LocalContext.current, format, R.string.unrated_abbr),
-        color = backgroundColor.getTextColor(textColor).takeUnless { it == Color.Transparent } ?: textColor,
+        color = textColor,
         textAlign = TextAlign.Center,
         modifier = modifier
             .widthIn(min = width)
@@ -108,41 +108,7 @@ fun Rating(
     )
 }
 
-fun Double.ratingToColor(): Color = toComposeColor(RatingDefaults.colors)
-
-fun Double.toComposeColor(colors: List<Color>, defaultColor: Color = Color.Transparent): Color {
-    return if (this < 1.0 || this > colors.size) {
-        defaultColor
-    } else {
-        val index = this.toInt()
-        val low = colors.getOrNull(index - 1) ?: defaultColor
-        val high = colors.getOrNull(index) ?: return low
-        lerp(low, high, (this - index).toFloat())
-    }
-}
-
-fun Color.darkenColor(ratio: Float = 0.5f): Color {
-    return if (this == Color.Transparent) {
-        Color.Gray.copy(alpha = ratio)
-    } else {
-        lerp(this, Color.Black, ratio)
-    }
-}
-
-@Composable
-fun Color.getTextColor(transparentColor: Color = Color.Black): Color {
-    return if (this == Color.Transparent) {
-        transparentColor
-    } else if (this.isDark()) {
-        MaterialTheme.extendedColorScheme.current.onDarkBackground
-    } else {
-        MaterialTheme.extendedColorScheme.current.onLightBackground
-    }
-}
-
-fun Color.isDark(): Boolean {
-    return luminance() < 0.3f
-}
+fun Double.ratingToColor(defaultColor: Color): Color = toComposeColor(RatingDefaults.colors, defaultColor)
 
 @PreviewLightDark
 @Composable
@@ -152,7 +118,7 @@ private fun RatingPreview(
     BggAppTheme {
         Rating(
             rating = rating,
-            modifier = Modifier.background(MaterialTheme.colorScheme.background)
+            modifier = Modifier.padding(12.dp)
         )
     }
 }

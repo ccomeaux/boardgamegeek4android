@@ -2,37 +2,21 @@
 
 package com.boardgamegeek.ui.game
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
-import com.boardgamegeek.extensions.LINK_AMAZON_COM
-import com.boardgamegeek.extensions.LINK_AMAZON_DE
-import com.boardgamegeek.extensions.LINK_AMAZON_UK
-import com.boardgamegeek.extensions.linkAmazon
-import com.boardgamegeek.extensions.linkBgPrices
-import com.boardgamegeek.extensions.linkBgg
-import com.boardgamegeek.extensions.linkEbay
-import com.boardgamegeek.extensions.linkToBgg
+import com.boardgamegeek.extensions.*
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.ui.theme.BggAppTheme
 
@@ -41,13 +25,13 @@ fun GameLinksScreen(
     gameId: Int,
     gameName: String,
     modifier: Modifier = Modifier,
-    iconColor: Int = android.graphics.Color.TRANSPARENT,
+    iconColor: Int = Color.Transparent.toArgb(),
 ) {
     val context = LocalContext.current
-    val tint = if (iconColor == android.graphics.Color.TRANSPARENT)
-        LocalContentColor.current
-    else
-        Color(iconColor)
+    val defaultColor = LocalContentColor.current
+    val tint = remember(iconColor) {
+        if (iconColor == Color.Transparent.toArgb()) defaultColor else Color(iconColor)
+    }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -55,53 +39,48 @@ fun GameLinksScreen(
         if (gameId != BggContract.INVALID_ID) {
             LinkButton(
                 textResId = R.string.link_geekbuddy_analysis,
-                painterResource(R.drawable.geekbuddy_24px),
+                icon = painterResource(R.drawable.geekbuddy_24px),
                 tint = tint,
-                onClick = { context.linkToBgg("geekbuddy/analyze/thing", gameId) }
+                onClick = { context.linkToBgg("geekbuddy/analyze/thing", gameId) },
             )
             LinkButton(
                 textResId = R.string.link_bgg,
-                painterResource(R.drawable.open_in_browser_24px),
+                icon = painterResource(R.drawable.open_in_browser_24px),
                 tint = tint,
-                onClick = { context.linkBgg(gameId) }
+                onClick = { context.linkBgg(gameId) },
             )
         }
         if (gameName.isNotBlank()) {
             Text(
-                stringResource(R.string.title_acquire),
+                text = stringResource(R.string.title_acquire),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
                 color = tint,
             )
             LinkButton(
                 textResId = R.string.link_bg_prices,
-                painterResource(R.drawable.shopping_cart_24px),
+                icon = painterResource(R.drawable.shopping_cart_24px),
                 tint = tint,
-                onClick = { context.linkBgPrices(gameName) }
+                onClick = { context.linkBgPrices(gameName) },
             )
-            LinkButton(
-                textResId = R.string.link_amazon,
-                painterResource(R.drawable.amazon_24px),
-                tint = tint,
-                onClick = { context.linkAmazon(gameName, LINK_AMAZON_COM) }
-            )
-            LinkButton(
-                textResId = R.string.link_amazon_uk,
-                painterResource(R.drawable.amazon_24px),
-                tint = tint,
-                onClick = { context.linkAmazon(gameName, LINK_AMAZON_UK) }
-            )
-            LinkButton(
-                textResId = R.string.link_amazon_de,
-                painterResource(R.drawable.amazon_24px),
-                tint = tint,
-                onClick = { context.linkAmazon(gameName, LINK_AMAZON_DE) }
-            )
+            val amazonIcon = painterResource(R.drawable.amazon_24px)
+            listOf(
+                R.string.link_amazon to LINK_AMAZON_COM,
+                R.string.link_amazon_uk to LINK_AMAZON_UK,
+                R.string.link_amazon_de to LINK_AMAZON_DE
+            ).forEach { (resId, region) ->
+                LinkButton(
+                    textResId = resId,
+                    icon = amazonIcon,
+                    tint = tint,
+                    onClick = { context.linkAmazon(gameName, region) },
+                )
+            }
             LinkButton(
                 textResId = R.string.link_ebay,
-                painterResource(R.drawable.ebay_24px),
+                icon = painterResource(R.drawable.ebay_24px),
                 tint = tint,
-                onClick = { context.linkEbay(gameName) }
+                onClick = { context.linkEbay(gameName) },
             )
         }
     }

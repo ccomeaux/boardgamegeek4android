@@ -30,10 +30,14 @@ import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.*
 import com.boardgamegeek.ui.GameCommentsActivity
 import com.boardgamegeek.ui.compose.Rating
+import com.boardgamegeek.ui.compose.darkenColor
+import com.boardgamegeek.ui.compose.getTextColor
+import com.boardgamegeek.ui.compose.toComposeColor
 import com.boardgamegeek.ui.dialog.GameAgePollDialogFragment
 import com.boardgamegeek.ui.dialog.GameLanguagePollDialogFragment
 import com.boardgamegeek.ui.dialog.GameSuggestedPlayerCountPollDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
+import com.boardgamegeek.ui.theme.extendedColorScheme
 import java.text.DecimalFormat
 
 @Composable
@@ -48,7 +52,7 @@ fun GameInfoScreen(
     host: Fragment? = null
 ) {
     val context = LocalContext.current
-    val iconColor = Color(game.iconColor.addAlphaToColor())
+    val iconColor = remember(game.iconColor) { Color(game.iconColor.addAlphaToColor()) }
     Column(
         modifier = modifier.verticalScroll(rememberScrollState())
     ) {
@@ -349,20 +353,24 @@ private fun WeightRow(
         R.string.weight,
         iconColor = iconColor,
     ) {
-        val weightColor = averageWeight.toColor(BggColors.fiveStageColors)
-        val textColor = weightColor.getTextColor()
+        val colorScheme = MaterialTheme.colorScheme
+        val extendedColorScheme = MaterialTheme.extendedColorScheme.current
+        val backgroundColor = remember(averageWeight) { averageWeight.toComposeColor(BggColors.fiveStageColors2, colorScheme.surface) }
+        val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
+        val textColor = remember(backgroundColor, extendedColorScheme) { backgroundColor.getTextColor(extendedColorScheme) }
+
         Row(
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier
-                .background(Color(weightColor), MaterialTheme.shapes.extraSmall)
-                .border(width = 1.dp, color = Color(weightColor.darkenColor()), shape = MaterialTheme.shapes.extraSmall)
+                .background(backgroundColor, MaterialTheme.shapes.extraSmall)
+                .border(width = 1.dp, color = borderColor, shape = MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = 16.dp),
         ) {
             Text(
                 text = averageWeight.toDescription(LocalContext.current, R.array.game_weight, R.string.unknown_weight).toString(),
                 maxLines = 1,
                 style = MaterialTheme.typography.titleMedium,
-                color = Color(textColor),
+                color = textColor,
                 modifier = Modifier.alignByBaseline(),
             )
             if (averageWeight != Game.UNWEIGHTED) {
@@ -370,7 +378,7 @@ private fun WeightRow(
                     text = averageWeight.asScore(LocalContext.current, format = DecimalFormat("0.00")),
                     maxLines = 1,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(textColor),
+                    color = textColor,
                     modifier = Modifier
                         .padding(start = 16.dp)
                         .alignByBaseline()
@@ -394,20 +402,24 @@ private fun LanguageRow(
         Modifier.clickable(onClick = onClick),
         iconColor,
     ) {
-        val levelColor = score.toColor(BggColors.fiveStageColors)
-        val textColor = levelColor.getTextColor()
+        val colorScheme = MaterialTheme.colorScheme
+        val extendedColorScheme = MaterialTheme.extendedColorScheme.current
+        val backgroundColor = remember(score) { score.toComposeColor(BggColors.fiveStageColors2, colorScheme.surface) }
+        val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
+        val textColor = remember(backgroundColor, extendedColorScheme) { backgroundColor.getTextColor(extendedColorScheme) }
+
         Row(
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier
-                .background(Color(levelColor), MaterialTheme.shapes.extraSmall)
-                .border(width = 1.dp, color = Color(levelColor.darkenColor()), shape = MaterialTheme.shapes.extraSmall)
+                .background(backgroundColor, MaterialTheme.shapes.extraSmall)
+                .border(width = 1.dp, color = borderColor, shape = MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = 16.dp),
         ) {
             Text(
                 text = score.toDescription(LocalContext.current, R.array.language_poll, R.string.unknown_language).toString(),
                 maxLines = 1,
                 style = MaterialTheme.typography.titleMedium,
-                color = Color(textColor),
+                color = textColor,
                 modifier = Modifier.alignByBaseline(),
             )
             if (score != 0.0) {
@@ -415,7 +427,7 @@ private fun LanguageRow(
                     text = score.asScore(LocalContext.current, format = DecimalFormat("0.00")),
                     maxLines = 1,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(textColor),
+                    color = textColor,
                     modifier = Modifier
                         .padding(start = 16.dp)
                         .alignByBaseline()

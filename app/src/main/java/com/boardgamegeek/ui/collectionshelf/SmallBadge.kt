@@ -16,7 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.extensions.BggColors
 import com.boardgamegeek.extensions.asWishListPriority
-import com.boardgamegeek.extensions.toColor
+import com.boardgamegeek.ui.compose.toComposeColor
 
 @Composable
 fun SmallBadge(text: String, backgroundColor: Color = MaterialTheme.colorScheme.surface) {
@@ -46,6 +46,6 @@ private fun SmallBadgeWishlistPreview() {
     val level = 1
     SmallBadge(
         level.asWishListPriority(LocalContext.current),
-        Color(level.toDouble().toColor(BggColors.fiveStageColors)),
+        level.toDouble().toComposeColor(BggColors.fiveStageColors2, MaterialTheme.colorScheme.surface),
     )
 }

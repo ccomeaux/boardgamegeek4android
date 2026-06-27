@@ -1,6 +1,5 @@
 package com.boardgamegeek.extensions
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
@@ -8,10 +7,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.widget.ImageView
-import android.widget.LinearLayout
-import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
-import androidx.core.view.setMargins
 import androidx.palette.graphics.Palette
 import com.boardgamegeek.R
 import com.boardgamegeek.provider.BggContract
@@ -23,10 +19,6 @@ import com.squareup.picasso.Target
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.util.*
-
-fun ImageView.setOrClearColorFilter(@ColorInt color: Int) {
-    if (color == Color.TRANSPARENT) clearColorFilter() else setColorFilter(color)
-}
 
 /**
  * Call back from loading an image.
@@ -43,10 +35,6 @@ interface ImageLoadCallback {
  */
 fun ImageView.loadImage(url: String?, @DrawableRes errorResId: Int = 0, callback: ImageLoadCallback? = null) {
     safelyLoadImage(LinkedList(listOf(url)), errorResId, callback)
-}
-
-fun ImageView.loadImage(urls: List<String>, @DrawableRes errorResId: Int = 0, callback: ImageLoadCallback? = null) {
-    safelyLoadImage(LinkedList(urls.filter { it.isNotBlank() }), errorResId, callback)
 }
 
 /**
@@ -112,10 +100,6 @@ fun ImageView.loadThumbnail(imageUrl: String?, @DrawableRes errorResId: Int = R.
             callback?.onFailedImageLoad()
         }
     })
-}
-
-fun ImageView.loadThumbnail(vararg urls: String, lifecycleScope: CoroutineScope? = null) {
-    safelyLoadThumbnail(LinkedList(urls.toList()), lifecycleScope)
 }
 
 private fun ImageView.safelyLoadThumbnail(imageUrls: Queue<String>, lifecycleScope: CoroutineScope?) {
@@ -190,16 +174,4 @@ fun ImageView.setColorViewValue(color: Int, disabled: Boolean = false) {
     )
 
     setImageDrawable(colorChoiceDrawable)
-}
-
-/**
- * Create an ImageView that is a small circle, useful for showing a color.
- */
-fun Context.createSmallCircle(): ImageView {
-    val size = resources.getDimensionPixelSize(R.dimen.color_circle_diameter_small)
-    val view = ImageView(this)
-    view.layoutParams = LinearLayout.LayoutParams(size, size).apply {
-        setMargins(resources.getDimensionPixelSize(R.dimen.color_circle_diameter_small_margin))
-    }
-    return view
 }

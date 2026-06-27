@@ -4,7 +4,6 @@ package com.boardgamegeek.ui
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -15,16 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -55,7 +50,7 @@ class GamePlaysActivity : BaseActivity() {
         val arePlayersCustomSorted = intent.getBooleanExtra(KEY_CUSTOM_PLAYER_SORT, false)
 
         @ColorInt
-        val iconColor = intent.getIntExtra(KEY_ICON_COLOR, Color.TRANSPARENT)
+        val iconColor = intent.getIntExtra(KEY_ICON_COLOR, Color.Transparent.toArgb())
 
         setContent {
             val snackbarHostState = remember { SnackbarHostState() }
@@ -154,7 +149,7 @@ class GamePlaysActivity : BaseActivity() {
             heroImageUrl: String,
             thumbnailUrl: String = heroImageUrl,
             arePlayersCustomSorted: Boolean = false,
-            @ColorInt iconColor: Int = Color.TRANSPARENT,
+            @ColorInt iconColor: Int = Color.Transparent.toArgb(),
         ): Intent {
             return context.intentFor<GamePlaysActivity>(
                 KEY_GAME_ID to gameId,
@@ -208,6 +203,8 @@ private fun Fab(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
+    val containerColor = remember(color) { Color(color.addAlphaToColor()) }
+    val contentColor = remember(color) { Color(color.getTextColor().addAlphaToColor()) }
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(text) } },
@@ -216,8 +213,8 @@ private fun Fab(
     ) {
         FloatingActionButton(
             onClick = onClick,
-            containerColor = androidx.compose.ui.graphics.Color(color.addAlphaToColor()),
-            contentColor = androidx.compose.ui.graphics.Color(color.getTextColor().addAlphaToColor()),
+            containerColor = containerColor,
+            contentColor = contentColor,
         ) {
             Icon(
                 iconPainter,

@@ -114,28 +114,39 @@ object BggColors {
         0xFF00CBFF.toInt(), // 10
     )
 
+    // TODO remove this and rename fiveStageColors2
     val fiveStageColors = listOf(
-        -0xdb6a9d, // 0xFFDB303B - alternate red color
-        -0xd03b7e,
-        -0xe27533,
-        -0xac965e,
-        -0x20b8af,
+        // 0xFFDB303B - alternate red color
+        0xFF249563.toInt(),
+        0xFF2FC482.toInt(),
+        0xFF1D8ACC.toInt(),
+        0xFF5369A2.toInt(),
+        0xFFDF4751.toInt(),
+    )
+
+    val fiveStageColors2 = listOf(
+        androidx.compose.ui.graphics.Color(0xFF249563),
+        androidx.compose.ui.graphics.Color(0xFF2FC482),
+        androidx.compose.ui.graphics.Color(0xFF1D8ACC),
+        androidx.compose.ui.graphics.Color(0xFF5369A2),
+        androidx.compose.ui.graphics.Color(0xFFDF4751),
+        // 0xFFDB303B - alternate red color
     )
 
     /** 12 contrasting colors useful in charts showing up to 12 data points */
     val twelveStageColors = listOf(
-        -0x201434,
-        -0x442333,
-        -0x673433,
-        -0x874331,
-        -0x9f5736,
-        -0xad6f46,
-        -0xba8957,
-        -0xc7a167,
-        -0xd4bb77,
-        -0xe1d386,
-        -0xe7de9f,
-        -0xede7b8,
+        0xFFDFEBCB.toInt(),
+        0xFFBBDCCD.toInt(),
+        0xFF98CBCC.toInt(),
+        0xFF78BCCF.toInt(),
+        0xFF60A8CA.toInt(),
+        0xFF5290B9.toInt(),
+        0xFF4576A8.toInt(),
+        0xFF385E98.toInt(),
+        0xFF2B4488.toInt(),
+        0xFF1E2C79.toInt(),
+        0xFF182160.toInt(),
+        0xFF121847.toInt(),
     )
 
     internal val colorNameMap = colorList.associate { it.first.formatColorKey() to it.second }

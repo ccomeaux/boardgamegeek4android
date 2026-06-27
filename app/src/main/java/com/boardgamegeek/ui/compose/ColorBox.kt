@@ -22,8 +22,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.extensions.asColorRgb
-import com.boardgamegeek.extensions.darkenColor
-import com.boardgamegeek.extensions.isColorDark
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
 
@@ -31,8 +29,8 @@ object ColorBoxDefaults {
     val sizeSmall = 24.dp
     val sizeMedium = 40.dp
     val sizeLarge = 64.dp
-    val Padding = 4.dp
-    val BorderWidth = 1.dp
+    val padding = 4.dp
+    val borderWidth = 1.dp
 }
 
 /**
@@ -76,25 +74,20 @@ fun ColorBox(
     size: Dp = ColorBoxDefaults.sizeMedium,
     content: @Composable BoxScope.(Color) -> Unit = {},
 ) {
+    val extendedColorScheme = MaterialTheme.extendedColorScheme.current
     val backgroundColor = remember(colorRgb) { Color(colorRgb) }
-    val borderColor = remember(colorRgb) { Color(colorRgb.darkenColor(0.75)) }
-    val isDark = remember(colorRgb) { colorRgb.isColorDark() }
-
-    val onColor = if (colorRgb == 0) {
-        Color.Unspecified
-    } else if (isDark) {
-        MaterialTheme.extendedColorScheme.current.onDarkBackground
-    } else {
-        MaterialTheme.extendedColorScheme.current.onLightBackground
+    val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
+    val onColor = remember(backgroundColor, extendedColorScheme) {
+        backgroundColor.getTextColor(extendedColorScheme)
     }
 
     Box(
         modifier = modifier
-            .padding(ColorBoxDefaults.Padding)
+            .padding(ColorBoxDefaults.padding)
             .size(size)
             .clip(CircleShape)
             .background(backgroundColor)
-            .border(ColorBoxDefaults.BorderWidth, borderColor, CircleShape)
+            .border(ColorBoxDefaults.borderWidth, borderColor, CircleShape)
     ) {
         content(onColor)
     }

@@ -3,9 +3,9 @@ package com.boardgamegeek.ui.collectionshelf
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -14,10 +14,10 @@ import com.boardgamegeek.R
 import com.boardgamegeek.extensions.BggColors
 import com.boardgamegeek.extensions.asPercentage
 import com.boardgamegeek.extensions.asWishListPriority
-import com.boardgamegeek.extensions.toColor
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionStatus
 import com.boardgamegeek.ui.compose.SmallRating
+import com.boardgamegeek.ui.compose.toComposeColor
 import com.boardgamegeek.ui.viewmodel.CollectionDetailsViewModel
 
 @Composable
@@ -80,7 +80,7 @@ fun AcquireScreen(
                     badgeContent = { item ->
                         SmallBadge(
                             item.wishListPriority.asWishListPriority(LocalContext.current),
-                            backgroundColor = Color(item.wishListPriority.toDouble().toColor(BggColors.fiveStageColors))
+                            backgroundColor = item.wishListPriority.toDouble().toComposeColor(BggColors.fiveStageColors2, MaterialTheme.colorScheme.surface)
                         )
                     },
                     acquiredFromList = acquiredFromList,

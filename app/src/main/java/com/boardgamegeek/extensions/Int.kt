@@ -1,6 +1,7 @@
 package com.boardgamegeek.extensions
 
 import android.content.Context
+import android.graphics.Color
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.core.graphics.toColorInt
@@ -169,10 +170,11 @@ fun Int.toFormattedString(): String {
 }
 
 fun Int.addAlphaToColor(alpha: Int = 255): Int {
-    val red = android.graphics.Color.red(this)
-    val green = android.graphics.Color.green(this)
-    val blue = android.graphics.Color.blue(this)
-    return android.graphics.Color.argb(alpha, red, green, blue)
+    if (this == Color.TRANSPARENT) return Color.TRANSPARENT
+    val red = Color.red(this)
+    val green = Color.green(this)
+    val blue = Color.blue(this)
+    return Color.argb(alpha, red, green, blue)
 }
 
 class IntervalDelegate(var value: Int, private val minValue: Int, private val maxValue: Int) {
