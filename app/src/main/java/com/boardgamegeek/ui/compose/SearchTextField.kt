@@ -22,7 +22,10 @@ fun SearchTextField(
     onSearchClick: () -> Unit = {},
     onClearClick: () -> Unit = { textFieldState.clearText() },
     leadingIcon: @Composable (() -> Unit)? = {
-        Icon(painterResource(R.drawable.search_24px), contentDescription = null)
+        Icon(
+            painter = painterResource(R.drawable.search_24px),
+            contentDescription = null
+        )
     },
     placeholderText: String = stringResource(R.string.menu_search)
 ) {
@@ -40,23 +43,28 @@ fun SearchTextField(
         shape = MaterialTheme.shapes.extraLarge,
         colors = TextFieldDefaults.colors(
             focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            errorIndicatorColor = Color.Transparent
         ),
         leadingIcon = leadingIcon,
         trailingIcon = {
             if (textFieldState.text.isNotEmpty()) {
-                IconButton(onClick = { onClearClick() }) {
-                    Icon(painterResource(R.drawable.clear_24px), contentDescription = stringResource(R.string.clear))
+                IconButton(onClick = onClearClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.clear_24px),
+                        contentDescription = stringResource(R.string.clear)
+                    )
                 }
             }
         },
     )
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 private fun SearchTextFieldPreview() {
-    BggAppTheme() {
+    BggAppTheme {
         SearchTextField(TextFieldState("ticket"))
     }
 }
