@@ -36,6 +36,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
+import com.boardgamegeek.extensions.getSerializableCompat
 import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.model.Player
 import com.boardgamegeek.ui.compose.*
@@ -48,6 +49,8 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class PlayersActivity : BaseActivity() {
+    private val viewModel by viewModels<PlayersViewModel>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
@@ -56,10 +59,12 @@ class PlayersActivity : BaseActivity() {
             }
         }
 
+        val initialSort = intent.getSerializableCompat<Player.SortType>(KEY_SORT_TYPE) ?: Player.SortType.Name
+        viewModel.sort(initialSort)
+
         setContent {
             val context = LocalContext.current
-            val viewModel by viewModels<PlayersViewModel>()
-            val sortBy by viewModel.sortType.observeAsState(Player.SortType.PlayCount)
+            val sortBy by viewModel.sortType.observeAsState(initialSort)
             val players by viewModel.playersMap.observeAsState()
             val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
 
@@ -157,7 +162,7 @@ private fun PlayersTopBar(
         actions = {
             IconButton(onClick = { onFilterClick() }) {
                 Icon(
-                    if (isFilterOpen)
+                    painter = if (isFilterOpen)
                         painterResource(R.drawable.filter_list_off_24px)
                     else
                         painterResource(R.drawable.filter_list_24px),
@@ -167,7 +172,7 @@ private fun PlayersTopBar(
             }
             IconButton(onClick = { expandedMenu = true }) {
                 Icon(
-                    painterResource(R.drawable.sort_24px),
+                    painter = painterResource(R.drawable.sort_24px),
                     contentDescription = stringResource(R.string.menu_sort),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -230,7 +235,7 @@ private fun PlayersScreen(
             ) {
                 var textFieldValue by remember { mutableStateOf("") }
                 AnimatedVisibility(
-                    showFilter,
+                    visibleState = showFilter,
                 ) {
                     TextField(
                         value = textFieldValue,
@@ -267,12 +272,12 @@ private fun PlayersScreen(
                     }
                 }
                 LazyColumn(modifier = modifier.fillMaxSize()) {
-                    players.forEach { (headerText, players) ->
+                    players.forEach { (headerText, playerList) ->
                         stickyHeader {
                             ListHeader(headerText)
                         }
                         items(
-                            items = players,
+                            items = playerList,
                             key = { it.id }
                         ) { player ->
                             PlayerListItem(
@@ -303,6 +308,18 @@ private fun PlayersScreenPreview() {
                         name = "Craig",
                         username = "cberg",
                         userFullName = "Craig Berg"
+                    ),
+                ),
+                "S" to listOf(
+                    Player(
+                        name = "Steve",
+                        username = "",
+                        userFullName = ""
+                    ),
+                    Player(
+                        name = "Stewart",
+                        username = "madmax",
+                        userFullName = "Meat Hook"
                     )
                 )
             )
@@ -329,23 +346,28 @@ private fun PlayerListItem(
     ) {
         val primaryText = buildAnnotatedString {
             withStyle(style = ListItemDefaults.primaryTextStyle().toSpanStyle()) {
-                if (player.userFullName.isNullOrBlank()) {
-                    append(player.name)
-                } else if (player.userFullName.contains(player.name)) {
-                    val splits = player.userFullName.split(player.name)
-                    splits.forEachIndexed { i, split ->
-                        if (i > 0)
-                            withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) {
-                                append(player.name)
+                val fullName = player.userFullName
+                val name = player.name
+                when {
+                    fullName.isNullOrBlank() -> append(name)
+                    fullName.contains(name) -> {
+                        val splits = fullName.split(name)
+                        splits.forEachIndexed { i, split ->
+                            if (i > 0) {
+                                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) {
+                                    append(name)
+                                }
                             }
-                        append(split)
+                            append(split)
+                        }
                     }
-                } else {
-                    append(player.userFullName + " (")
-                    withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) {
-                        append(player.name)
+                    else -> {
+                        append("$fullName (")
+                        withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) {
+                            append(name)
+                        }
+                        append(")")
                     }
-                    append(")")
                 }
             }
         }
