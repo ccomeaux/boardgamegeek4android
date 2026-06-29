@@ -27,6 +27,7 @@
 	<string name="pref_log_player_new">New</string>
 	<string name="pref_log_player_win">Win</string>
 	<string name="pref_stats">Stats</string>
+	<string name="pref_stats_play_settings">Play stats settings</string>
 	<string name="pref_log_stats_incomplete">Include incomplete plays</string>
 	<string name="pref_log_stats_expansions">Include board game expansions</string>
 	<string name="pref_log_stats_accessories">Include board game accessories</string>
