@@ -1,33 +1,39 @@
 package com.boardgamegeek.ui
 
 import android.content.Context
-import android.graphics.Color
-import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
-import androidx.core.view.isVisible
-import com.boardgamegeek.R
-import com.boardgamegeek.databinding.ActivityImageBinding
-import com.boardgamegeek.extensions.ensureHttpsScheme
+import androidx.palette.graphics.Palette
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.toBitmap
 import com.boardgamegeek.extensions.startActivity
-import com.boardgamegeek.util.PaletteTransformation
+import com.boardgamegeek.ui.compose.BggLoadingIndicator
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
-import com.squareup.picasso.Callback
-import com.squareup.picasso.Picasso
+import dagger.hilt.android.AndroidEntryPoint
+import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
+import me.saket.telephoto.zoomable.rememberZoomableImageState
 import timber.log.Timber
 
-class ImageActivity : AppCompatActivity() {
-    private lateinit var firebaseAnalytics: FirebaseAnalytics
-    private lateinit var binding : ActivityImageBinding
-
+@AndroidEntryPoint
+class ImageActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        firebaseAnalytics = FirebaseAnalytics.getInstance(this)
-
-        binding = ActivityImageBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
         val imageUrl = intent.getStringExtra(KEY_IMAGE_URL)
         if (imageUrl.isNullOrBlank()) {
@@ -36,6 +42,9 @@ class ImageActivity : AppCompatActivity() {
             return
         }
 
+        val cacheKey = intent.getStringExtra(KEY_CACHE_KEY)
+        val gameName = intent.getStringExtra(KEY_GAME_NAME)
+
         if (savedInstanceState == null) {
             firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "Image")
@@ -43,36 +52,86 @@ class ImageActivity : AppCompatActivity() {
             }
         }
 
-        Picasso.with(this)
-            .load(imageUrl.ensureHttpsScheme())
-            .error(R.drawable.thumbnail_image_empty)
-            .fit()
-            .centerInside()
-            .transform(PaletteTransformation.instance())
-            .into(binding.imageView, object : Callback.EmptyCallback() {
-                override fun onSuccess() {
-                    setBackgroundColor()
-                    binding.progressBar.isVisible = false
-                }
-            })
-    }
-
-    private fun setBackgroundColor() {
-        val bitmap = (binding.imageView.drawable as BitmapDrawable).bitmap
-        val palette = PaletteTransformation.getPalette(bitmap)
-        val swatch = palette?.darkMutedSwatch ?: palette?.darkVibrantSwatch ?: palette?.mutedSwatch
-        binding.imageView.setBackgroundColor(swatch?.rgb ?: Color.BLACK)
+        setContent {
+            ImageScreen(imageUrl, cacheKey, gameName)
+        }
     }
 
     companion object {
         private const val KEY_IMAGE_URL = "IMAGE_URL"
+        private const val KEY_CACHE_KEY = "CACHE_KEY"
+        private const val KEY_GAME_NAME = "GAME_NAME"
+        private const val ANIMATION_DURATION = 500
 
-        fun start(context: Context, imageUrl: String?) {
+        fun start(context: Context, imageUrl: String?, cacheKey: String? = null, gameName: String? = null) {
             if (imageUrl.isNullOrBlank()) {
                 Timber.w("Missing the required image URL.")
                 return
             }
-            context.startActivity<ImageActivity>(KEY_IMAGE_URL to imageUrl)
+            context.startActivity<ImageActivity>(
+                KEY_IMAGE_URL to imageUrl,
+                KEY_CACHE_KEY to cacheKey,
+                KEY_GAME_NAME to gameName,
+            )
+        }
+    }
+
+    @Composable
+    private fun ImageScreen(imageUrl: String, cacheKey: String? = null, contentDescription: String? = null) {
+        val defaultBackgroundColor = Color.Transparent
+        var backgroundColor by remember { mutableStateOf(defaultBackgroundColor) }
+        val animatedBackgroundColor by animateColorAsState(
+            targetValue = backgroundColor,
+            animationSpec = tween(
+                durationMillis = ANIMATION_DURATION,
+                easing = LinearEasing,
+            ),
+            label = "Background Color"
+        )
+
+        val context = LocalContext.current
+        val request = remember(imageUrl, cacheKey) {
+            ImageRequest.Builder(context)
+                .data(imageUrl)
+                .allowHardware(false)
+                .placeholderMemoryCacheKey(cacheKey)
+                .crossfade(ANIMATION_DURATION)
+                .listener(
+                    onSuccess = { _, result ->
+                        val bitmap = result.image.toBitmap()
+                        Palette.Builder(bitmap).generate { palette ->
+                            val swatch = palette?.run {
+                                darkMutedSwatch ?: darkVibrantSwatch ?: mutedSwatch
+                            }
+                            backgroundColor = swatch?.rgb?.let { Color(it) } ?: defaultBackgroundColor
+                        }
+                        Timber.d("Successfully loaded image: $imageUrl")
+                    },
+                    onError = { _, _ ->
+                        Timber.w("Failed to load image: $imageUrl")
+                    },
+                )
+                .build()
+        }
+
+        val imageState = rememberZoomableImageState()
+        val showLoadingIndicator = !imageState.isImageDisplayed
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(animatedBackgroundColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            ZoomableAsyncImage(
+                model = request,
+                contentDescription = contentDescription,
+                state = imageState,
+                modifier = Modifier.fillMaxSize()
+            )
+            AnimatedVisibility(visible = showLoadingIndicator) {
+                BggLoadingIndicator()
+            }
         }
     }
 }

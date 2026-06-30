@@ -13,7 +13,7 @@ import com.boardgamegeek.ui.theme.BggAppTheme
 
 @Composable
 fun BggLoadingIndicatorBox(modifier: Modifier = Modifier) {
-    Box(modifier = modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         BggLoadingIndicator(
             Modifier.align(Alignment.Center)
         )
@@ -21,7 +21,7 @@ fun BggLoadingIndicatorBox(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BggLoadingIndicator(modifier: Modifier = Modifier) {
+fun BggLoadingIndicator(modifier: Modifier = Modifier) {
     CircularProgressIndicator(
         modifier = modifier.size(64.dp),
         strokeWidth = 8.dp,

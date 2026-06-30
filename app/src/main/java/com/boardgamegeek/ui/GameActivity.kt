@@ -46,6 +46,7 @@ import androidx.palette.graphics.Palette
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
 import coil3.compose.useExistingImageAsPlaceholder
+import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
@@ -258,6 +259,7 @@ class GameActivity : BaseActivity() {
                                         }
                                     }
                                 } // TODO iterate through URLs until an image is loaded
+                                var memoryCacheKey by remember { mutableStateOf<MemoryCache.Key?>(null) }
                                 AsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)
                                         .data(url)
@@ -273,8 +275,9 @@ class GameActivity : BaseActivity() {
                                         .padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal))
                                         .heightIn(max = 128.dp)
                                         .clip(MaterialTheme.shapes.medium)
-                                        .clickable(onClick = { ImageActivity.start(context, url) }),
+                                        .clickable(onClick = { ImageActivity.start(context, url, memoryCacheKey?.key, game?.name) }),
                                     onSuccess = { state ->
+                                        memoryCacheKey = state.result.memoryCacheKey
                                         coroutineScope.launch(Dispatchers.IO) {
                                             Palette.Builder(state.result.image.toBitmap()).generate { palette ->
                                                 palette?.let { viewModel.updateGameColors(it) }

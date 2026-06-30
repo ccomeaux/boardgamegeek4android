@@ -122,7 +122,6 @@ dependencies {
     implementation libs.kotlinx.coroutines.android
     implementation libs.material
     implementation libs.mp.android.chart
-    implementation libs.photoview
     implementation libs.okhttp
     implementation libs.okhttp.logging.interceptor
     implementation libs.picasso
@@ -137,6 +136,7 @@ dependencies {
     }
     implementation libs.stetho
     implementation libs.stetho.okhttp3
+    implementation libs.telephoto
     implementation libs.timber
 
     testImplementation platform(libs.androidx.compose.bom)
