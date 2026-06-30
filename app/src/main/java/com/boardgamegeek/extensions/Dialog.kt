@@ -3,21 +3,15 @@ package com.boardgamegeek.extensions
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
-import android.text.SpannableString
-import android.text.method.LinkMovementMethod
-import android.text.util.Linkify
-import android.widget.TextView
-import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import com.boardgamegeek.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.util.*
+import java.util.Locale
 
 fun FragmentActivity.showAndSurvive(dialog: DialogFragment, tag: String = "dialog") {
     showAndSurvive(dialog, supportFragmentManager, tag)
@@ -66,28 +60,4 @@ fun Activity.createDiscardDialog(
 
 fun Context.createThemedBuilder(): AlertDialog.Builder {
     return MaterialAlertDialogBuilder(this, R.style.Theme_bgglight_Dialog_Alert)
-}
-
-fun Context.showClickableAlertDialog(@StringRes titleResId: Int, message: String) {
-    val spannableMessage = SpannableString(message)
-    showClickableAlertDialog(titleResId, spannableMessage)
-}
-
-fun Context.showClickableAlertDialog(@StringRes titleResId: Int, @StringRes messageResId: Int, vararg formatArgs: Any) {
-    val spannableMessage = SpannableString(getString(messageResId, *formatArgs))
-    showClickableAlertDialog(titleResId, spannableMessage)
-}
-
-fun Context.showClickableAlertDialogPlural(@StringRes titleResId: Int, @PluralsRes messageResId: Int, quantity: Int, vararg formatArgs: Any) {
-    val spannableMessage = SpannableString(resources.getQuantityString(messageResId, quantity, *formatArgs))
-    showClickableAlertDialog(titleResId, spannableMessage)
-}
-
-private fun Context.showClickableAlertDialog(@StringRes titleResId: Int, spannableMessage: SpannableString) {
-    Linkify.addLinks(spannableMessage, Linkify.WEB_URLS)
-    val dialog = AlertDialog.Builder(this)
-        .setMessage(spannableMessage)
-        .show()
-    if (titleResId != ResourcesCompat.ID_NULL) dialog.setTitle(titleResId)
-    dialog.findViewById<TextView>(android.R.id.message)?.movementMethod = LinkMovementMethod.getInstance()
 }

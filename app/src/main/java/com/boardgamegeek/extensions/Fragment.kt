@@ -12,5 +12,3 @@ inline fun <reified T : Activity> Fragment.startActivity(vararg params: Pair<Str
 inline fun Fragment.toast(messageResourceId: Int) = requireActivity().toast(messageResourceId)
 
 inline fun Fragment.toast(message: CharSequence) = requireActivity().toast(message)
-
-inline fun Fragment.longToast(message: CharSequence) = requireActivity().toast(message)

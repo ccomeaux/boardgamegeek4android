@@ -156,7 +156,7 @@ const val LOG_PLAY_TYPE_WIZARD = "wizard"
 
 fun SharedPreferences.logPlayPreference(): String {
     return this.getString(PREFERENCES_KEY_LOG_PLAY_TYPE, null)
-        ?: return when {
+        ?: when {
             showLogPlayField("logPlay", "logHideLog", true) -> LOG_PLAY_TYPE_FORM
             showLogPlayField("quickLogPlay", "logHideQuickLog", true) -> LOG_PLAY_TYPE_QUICK
             else -> LOG_PLAY_TYPE_WIZARD

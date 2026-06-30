@@ -13,9 +13,7 @@ import android.text.Html
 import android.text.SpannedString
 import android.widget.Toast
 import androidx.annotation.DrawableRes
-import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.toBitmap
@@ -38,13 +36,6 @@ else
 fun Context.getText(@StringRes id: Int, vararg args: Any): CharSequence {
     val encodedArgs = encodeArgs(args)
     val htmlString = String.format(Html.toHtml(SpannedString(getText(id))), *encodedArgs.toTypedArray())
-    return Html.fromHtml(htmlString).trimTrailingWhitespace()
-}
-
-@Suppress("DEPRECATION")
-fun Context.getQuantityText(@PluralsRes id: Int, quantity: Int, vararg args: Any?): CharSequence {
-    val encodedArgs = encodeArgs(args)
-    val htmlString = String.format(Html.toHtml(SpannedString(resources.getQuantityText(id, quantity))), *encodedArgs.toTypedArray())
     return Html.fromHtml(htmlString).trimTrailingWhitespace()
 }
 
@@ -71,7 +62,7 @@ fun Context.versionName(): String {
     val unknownVersionName = "?.?"
     return try {
         packageManager.getPackageInfoCompat(packageName).versionName ?: unknownVersionName
-    } catch (e: PackageManager.NameNotFoundException) {
+    } catch (_: PackageManager.NameNotFoundException) {
         unknownVersionName
     }
 }
@@ -106,7 +97,6 @@ fun <T> Context.createIntent(clazz: Class<out T>, params: Array<out Pair<String,
     return intent
 }
 
-
 inline fun Context.toast(message: Int): Toast = Toast
     .makeText(this, message, Toast.LENGTH_SHORT)
     .apply {
@@ -124,15 +114,6 @@ inline fun Context.longToast(message: Int): Toast = Toast
     .apply {
         show()
     }
-
-fun Context.showDialog(message: String, okButtonResId: Int = R.string.ok, okListener: DialogInterface.OnClickListener) {
-    AlertDialog.Builder(this)
-        .setMessage(message)
-        .setCancelable(true)
-        .setNegativeButton(R.string.cancel, null)
-        .setPositiveButton(okButtonResId, okListener)
-        .show()
-}
 
 fun Context.getBitmap(@DrawableRes resId: Int, tintColor: Int? = null): Bitmap {
     return AppCompatResources.getDrawable(this, resId)!!.apply {

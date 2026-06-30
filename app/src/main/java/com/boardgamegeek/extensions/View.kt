@@ -19,8 +19,6 @@ import android.view.View.VISIBLE
 import android.view.ViewGroup
 import android.view.animation.Animation
 import android.view.animation.AnimationUtils
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.alpha
@@ -94,39 +92,6 @@ fun View.slideDownOut() {
         override fun onAnimationRepeat(animation: Animation) {}
     })
     this.startAnimation(animation)
-}
-
-@Suppress("SpellCheckingInspection")
-        /**
-         * Set the background of an {@link android.widget.ImageView} to an oval of the specified color, with a darker
-         * version of the color as a border. For a {@link android.widget.TextView}, changes the text color instead. Doesn't
-         * do anything for other views. Modified from Roman Nurik's DashClock (https://code.google.com/p/dashclock/).
-         */
-fun View.setColorViewValue(color: Int) {
-    if (this is ImageView) {
-        val currentDrawable = drawable
-        val colorChoiceDrawable = if (currentDrawable is GradientDrawable) {
-            // Reuse drawable
-            currentDrawable
-        } else {
-            GradientDrawable().apply { shape = GradientDrawable.OVAL }
-        }
-
-        colorChoiceDrawable.setColor(color)
-        colorChoiceDrawable.setStroke(
-            TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                1f,
-                resources.displayMetrics
-            ).toInt(), color.darkenColor()
-        )
-
-        setImageDrawable(colorChoiceDrawable)
-    } else if (this is TextView) {
-        if (color != Color.TRANSPARENT) {
-            setTextColor(color)
-        }
-    }
 }
 
 fun View.applyDarkScrim() {
@@ -205,38 +170,9 @@ fun View.setSelectableBackground(backgroundResId: Int = android.R.attr.selectabl
     visibility = VISIBLE
 }
 
-fun View.setOrClearOnClickListener(clickable: Boolean = false, l: (View) -> Unit = { }) {
-    if (clickable) {
-        setOnClickListener(l)
-    } else {
-        setOnClickListener { }
-        isClickable = false
-    }
-}
-
-@Suppress("NOTHING_TO_INLINE")
-inline fun View.snackbar(messageResourceId: Int) = Snackbar
-    .make(this, messageResourceId, Snackbar.LENGTH_SHORT)
-    .apply { show() }
-
-@Suppress("NOTHING_TO_INLINE")
-inline fun View.snackbar(message: CharSequence) = Snackbar
-    .make(this, message, Snackbar.LENGTH_SHORT)
-    .apply { show() }
-
-@Suppress("NOTHING_TO_INLINE")
-inline fun View.longSnackbar(messageResourceId: Int) = Snackbar
-    .make(this, messageResourceId, Snackbar.LENGTH_LONG)
-    .apply { show() }
-
 @Suppress("NOTHING_TO_INLINE")
 inline fun View.longSnackbar(message: CharSequence) = Snackbar
     .make(this, message, Snackbar.LENGTH_LONG)
-    .apply { show() }
-
-@Suppress("NOTHING_TO_INLINE")
-inline fun View.indefiniteSnackbar(message: CharSequence) = Snackbar
-    .make(this, message, Snackbar.LENGTH_INDEFINITE)
     .apply { show() }
 
 @Suppress("NOTHING_TO_INLINE")

@@ -18,7 +18,7 @@ fun EditText.getInt(defaultValue: Int = 0): Int {
     return if (text.isNullOrBlank()) defaultValue else {
         try {
             numberFormat.parse(text.trim().toString())?.toInt() ?: defaultValue
-        } catch (e: ParseException) {
+        } catch (_: ParseException) {
             defaultValue
         }
     }
@@ -29,7 +29,7 @@ fun EditText.getIntOrNull(): Int? {
     return if (text.isNullOrBlank()) null else {
         try {
             numberFormat.parse(text.trim().toString())?.toInt()
-        } catch (e: ParseException) {
+        } catch (_: ParseException) {
             null
         }
     }
@@ -40,7 +40,7 @@ fun EditText.getDoubleOrNull(): Double? {
     return if (text.isNullOrBlank()) null else {
         try {
             numberFormat.parse(text.trim().toString())?.toDouble()
-        } catch (e: ParseException) {
+        } catch (_: ParseException) {
             null
         }
     }
