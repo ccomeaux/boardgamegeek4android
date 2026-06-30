@@ -29,7 +29,9 @@ fun AnalyzeScreen(
     onUpdateComment: (Long, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
-    val headerModifier = Modifier.padding(top = 16.dp)
+    val headerModifier = Modifier
+        .padding(horizontal = 16.dp)
+        .padding(top = 16.dp)
     Column(
         modifier = modifier,
     ) {

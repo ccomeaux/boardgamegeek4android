@@ -231,9 +231,10 @@ fun CollectionItemCard(
                 )
             }
             DialogType.AddComment -> {
-                AddCommentDialog(
+                AddTextDialog(
+                    label = stringResource(R.string.comment),
                     gameName = item.robustName,
-                    comment = comment,
+                    initialText = comment,
                     onDismiss = { dialogType = null },
                     onConfirmation = { comment ->
                         dialogType = null

@@ -84,7 +84,6 @@ fun DivestScreen(
                     badgeContent = { item -> SmallRating(item.geekRating) },
                     onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
                     statusToRemove = CollectionStatus.ForTrade,
-                    // TODO add condition text - modal with text, similar to the AddCommentDialog
                     onTradeClick = { internalId -> onTrade(internalId) },
                     onAddTradeConditionClick = { internalId, text -> onAddTradeCondition(internalId, text) }
                 )
