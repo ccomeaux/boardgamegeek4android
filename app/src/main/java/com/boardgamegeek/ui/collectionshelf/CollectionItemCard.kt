@@ -220,7 +220,7 @@ fun CollectionItemCard(
     dialogType?.let {
         when (it) {
             DialogType.AddRating -> {
-                AddRatingDialog(
+                EditRatingDialog(
                     gameName = item.robustName,
                     rating = rating,
                     onDismiss = { dialogType = null },

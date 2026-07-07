@@ -3,20 +3,8 @@ package com.boardgamegeek.ui.collectionshelf
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -24,6 +12,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import com.boardgamegeek.R
@@ -31,43 +21,46 @@ import com.boardgamegeek.model.Game
 import kotlinx.coroutines.android.awaitFrame
 
 @Composable
-fun AddRatingDialog(
+fun EditRatingDialog(
     gameName: String,
-    rating: Double,
+    rating: Double?,
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit = {},
     onConfirmation: (rating: Double) -> Unit = {},
 ) {
-    var textFieldValue by remember { mutableStateOf(if (rating == Game.UNRATED) "" else rating.toString()) }
+    var textFieldValue by remember {
+        val initialText = if (rating == null || rating == Game.UNRATED) "" else rating.toString()
+        mutableStateOf(TextFieldValue(initialText, selection = TextRange(initialText.length)))
+    }
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+
     val textFieldHasErrors by remember {
         derivedStateOf {
-            if (textFieldValue.isNotEmpty()) {
-                val rating = textFieldValue.toDoubleOrNull()
-                if (rating != null) {
-                    rating !in 1.0..10.0
-                } else true
-            } else {
-                false
-            }
+            val text = textFieldValue.text
+            if (text.isEmpty()) return@derivedStateOf false
+            val ratingValue = text.toDoubleOrNull()
+            ratingValue == null || ratingValue !in 1.0..10.0
         }
     }
+
     AlertDialog(
         modifier = modifier,
-        onDismissRequest = { onDismiss() },
+        onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
                 enabled = !textFieldHasErrors,
                 onClick = {
-                    onConfirmation(textFieldValue.toDoubleOrNull() ?: Game.UNRATED)
-                },
+                    onConfirmation(textFieldValue.text.toDoubleOrNull() ?: Game.UNRATED)
+                }
             ) {
                 Text(stringResource(R.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
         },
         title = { Text(gameName) },
         text = {
@@ -81,14 +74,14 @@ fun AddRatingDialog(
                         vertical = dimensionResource(R.dimen.material_margin_vertical)
                     )
                     .focusRequester(focusRequester),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 shape = MaterialTheme.shapes.small,
                 label = { Text(stringResource(R.string.menu_rate_item)) },
                 singleLine = true,
                 isError = textFieldHasErrors,
                 supportingText = { Text(stringResource(R.string.rate_item_suggestion)) },
                 trailingIcon = {
-                    IconButton(onClick = { textFieldValue = "" }) {
+                    IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
                         Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
                     }
                 }
@@ -104,8 +97,8 @@ fun AddRatingDialog(
 
 @Preview(showBackground = true)
 @Composable
-private fun RatingDialogPreview() {
-    AddRatingDialog(
+private fun EditRatingDialogPreview() {
+    EditRatingDialog(
         "Legacy of Yu",
         6.0,
     )

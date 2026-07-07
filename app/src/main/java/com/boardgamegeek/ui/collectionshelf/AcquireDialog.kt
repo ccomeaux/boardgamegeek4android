@@ -2,7 +2,6 @@
 
 package com.boardgamegeek.ui.collectionshelf
 
-import android.annotation.SuppressLint
 import android.os.Build
 import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
@@ -50,15 +49,15 @@ fun AcquireDialog(
 ) {
     val pricePaidCurrency = remember { mutableStateOf(item.pricePaidCurrency) }
     val pricePaid = remember { mutableStateOf(item.pricePaid) }
-    val quantity: MutableState<Int?> = remember { mutableStateOf(item.quantity) }
-    val acquisitionDate = remember { mutableStateOf(item.acquisitionDate) }
+    val quantity = remember { mutableStateOf<Int?>(item.quantity) }
+    val acquisitionDate = remember { mutableLongStateOf(item.acquisitionDate) }
     val acquiredFrom = remember { mutableStateOf(item.acquiredFrom) }
 
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     AlertDialog(
         modifier = modifier,
-        onDismissRequest = { onDismiss() },
+        onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = {
                 onConfirmation(
@@ -66,7 +65,7 @@ fun AcquireDialog(
                         pricePaidCurrency.value,
                         pricePaid.value,
                         quantity.value,
-                        acquisitionDate.value,
+                        acquisitionDate.longValue,
                         acquiredFrom.value,
                     )
                 )
@@ -75,7 +74,7 @@ fun AcquireDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
         title = { Text(item.robustName) },
         text = {
@@ -94,21 +93,21 @@ private fun AcquireDialogText(
     pricePaidCurrency: MutableState<String>,
     pricePaid: MutableState<Double?>,
     quantity: MutableState<Int?>,
-    acquisitionDate: MutableState<Long>,
+    acquisitionDate: MutableLongState,
     acquiredFrom: MutableState<String>,
     acquiredFromList: List<String> = emptyList(),
 ) {
-    val currencyFormat = DecimalFormat("0.00")
-    var pricePaidText by remember { mutableStateOf(if (pricePaid.value == null) "" else currencyFormat.format(pricePaid.value)) }
-    var quantityText by remember { mutableStateOf(if (quantity.value == null) "" else quantity.value.toString()) }
+    val currencyFormat = remember { DecimalFormat("0.00") }
+    var pricePaidText by remember { mutableStateOf(pricePaid.value?.let { currencyFormat.format(it) } ?: "") }
+    var quantityText by remember { mutableStateOf(quantity.value?.toString() ?: "") }
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState(
         initialSelectedDate =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                if (acquisitionDate.value == 0L) {
+                if (acquisitionDate.longValue == 0L) {
                     LocalDate.now()
                 } else {
-                    Instant.ofEpochMilli(acquisitionDate.value)
+                    Instant.ofEpochMilli(acquisitionDate.longValue)
                         .atZone(ZoneId.systemDefault())
                         .toLocalDate()
                 }
@@ -124,7 +123,8 @@ private fun AcquireDialogText(
             ),
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.material_margin_vertical))
     ) {
-        val annotatedString = AnnotatedString.fromHtml(stringResource(R.string.message_acquiring))
+        val message = stringResource(R.string.message_acquiring)
+        val annotatedString = remember(message) { AnnotatedString.fromHtml(message) }
         Text(text = annotatedString)
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -171,18 +171,20 @@ private fun AcquireDialogText(
                 onValueChange = { input ->
                     if (input.isEmpty() || input.toDoubleOrNull() != null) {
                         pricePaidText = input
-                        pricePaid.value = input.toDoubleOrNull() ?: 0.0
+                        pricePaid.value = input.toDoubleOrNull()
                     }
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 shape = MaterialTheme.shapes.small,
                 label = { Text(stringResource(R.string.price)) },
                 trailingIcon = {
-                    IconButton(onClick = {
-                        pricePaidText = ""
-                        pricePaid.value = null
-                    }) {
-                        Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
+                    if (pricePaidText.isNotEmpty()) {
+                        IconButton(onClick = {
+                            pricePaidText = ""
+                            pricePaid.value = null
+                        }) {
+                            Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
+                        }
                     }
                 }
             )
@@ -198,11 +200,13 @@ private fun AcquireDialogText(
             shape = MaterialTheme.shapes.small,
             label = { Text(stringResource(R.string.quantity)) },
             trailingIcon = {
-                IconButton(onClick = {
-                    quantityText = ""
-                    quantity.value = null
-                }) {
-                    Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
+                if (quantityText.isNotEmpty()) {
+                    IconButton(onClick = {
+                        quantityText = ""
+                        quantity.value = null
+                    }) {
+                        Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
+                    }
                 }
             }
         )
@@ -226,10 +230,10 @@ private fun AcquireDialogText(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (acquisitionDate.value == 0L)
+                    text = if (acquisitionDate.longValue == 0L)
                         stringResource(R.string.acquisition_date)
                     else
-                        acquisitionDate.value.formatDateTime(
+                        acquisitionDate.longValue.formatDateTime(
                             LocalContext.current,
                             ResourcesCompat.ID_NULL,
                             DateUtils.FORMAT_SHOW_DATE
@@ -237,7 +241,7 @@ private fun AcquireDialogText(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (acquisitionDate.value == 0L) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                    color = if (acquisitionDate.longValue == 0L) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
                 Icon(
                     painter = painterResource(R.drawable.ic_baseline_calendar_today_24),
@@ -247,7 +251,11 @@ private fun AcquireDialogText(
             }
         }
         var isAcquiredFromExpanded by remember { mutableStateOf(false) }
-        val acquiredFromFilteredList by remember { derivedStateOf { acquiredFromList.filter { it.contains(acquiredFrom.value, true) } } }
+        val acquiredFromFilteredList by remember {
+            derivedStateOf {
+                acquiredFromList.filter { it.contains(acquiredFrom.value, true) }
+            }
+        }
         ExposedDropdownMenuBox(
             expanded = isAcquiredFromExpanded,
             onExpandedChange = { isAcquiredFromExpanded = it },
@@ -264,8 +272,10 @@ private fun AcquireDialogText(
                 label = { Text(stringResource(R.string.acquired_from)) },
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                 trailingIcon = {
-                    IconButton(onClick = { acquiredFrom.value = "" }) {
-                        Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
+                    if (acquiredFrom.value.isNotEmpty()) {
+                        IconButton(onClick = { acquiredFrom.value = "" }) {
+                            Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
+                        }
                     }
                 }
             )
@@ -282,7 +292,8 @@ private fun AcquireDialogText(
                         onClick = {
                             acquiredFrom.value = label
                             isAcquiredFromExpanded = false
-                        }
+                        },
+                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                     )
                 }
             }
@@ -295,7 +306,7 @@ private fun AcquireDialogText(
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { timestamp ->
                         val timeZone = TimeZone.getDefault()
-                        acquisitionDate.value = timestamp - timeZone.getOffset(timestamp)
+                        acquisitionDate.longValue = timestamp - timeZone.getOffset(timestamp)
                     }
                     showDatePicker = false
                 }) {
@@ -304,7 +315,7 @@ private fun AcquireDialogText(
             },
             dismissButton = {
                 TextButton(onClick = {
-                    datePickerState.selectedDateMillis = acquisitionDate.value // reset back to the initial value
+                    datePickerState.selectedDateMillis = acquisitionDate.longValue // reset back to the initial value
                     showDatePicker = false
                 }) {
                     Text(stringResource(R.string.cancel))
@@ -316,15 +327,14 @@ private fun AcquireDialogText(
     }
 }
 
-@SuppressLint("UnrememberedMutableState")
 @Preview(showBackground = true)
 @Composable
 private fun DialogTextPreview() {
     AcquireDialogText(
-        mutableStateOf("USD"),
-        mutableStateOf(24.99),
-        mutableStateOf(1),
-        mutableStateOf(0L), // 1234567890L
-        mutableStateOf("Store"),
+        remember { mutableStateOf("USD") },
+        remember { mutableStateOf(24.99) },
+        remember { mutableStateOf(1) },
+        remember { mutableLongStateOf(0L) },
+        remember { mutableStateOf("Store") },
     )
 }
