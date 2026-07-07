@@ -29,7 +29,7 @@ class LargeIconLoader(private val context: Context, vararg urls: String, private
 
     @WorkerThread
     fun executeInBackground() {
-        if (imageUrls.size == 0) {
+        if (imageUrls.isEmpty()) {
             callback?.onFailedIconLoad()
             return
         }
@@ -39,7 +39,7 @@ class LargeIconLoader(private val context: Context, vararg urls: String, private
         } else {
             try {
                 onBitmapLoaded(requestCreator.get(), null)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 Timber.i("Didn't find an image at %s", currentImageUrl)
                 executeInBackground()
             }
@@ -48,7 +48,7 @@ class LargeIconLoader(private val context: Context, vararg urls: String, private
 
     @MainThread
     fun executeOnMainThread() {
-        if (imageUrls.size == 0) {
+        if (imageUrls.isEmpty()) {
             callback?.onFailedIconLoad()
             return
         }
