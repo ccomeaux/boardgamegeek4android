@@ -121,7 +121,8 @@
 	<string name="msg_fragment_error">You shouldn’t be seeing this message. But if you are, please send a screenshot of this to bgg4android@gmail.com. Thanks!</string>
 	<string name="are_you_sure_title">Are You Sure?</string>
 	<string name="discard_new_message">"Are you sure you want to discard this %s?"</string>
-	<string name="discard_changes_message">"Are you sure you want to discard changes to this %s?"</string><string name="are_you_sure_delete_play">Delete this play?</string>
+	<string name="discard_changes_message">"Are you sure you want to discard changes to this %s?"</string>
+	<string name="are_you_sure_delete_play">Delete this play?</string>
 	<string name="confirm_delete_play_title">Delete this play?</string>
 	<string name="confirm_delete_play_text">Permanently delete this play from your logged play list?</string>
 	<string name="confirm_discard_title">Discard changes?</string>
@@ -131,6 +132,9 @@
 	<string name="are_you_sure_timer_reset">Do you want to continue the timer where you left off or reset it and lose the current play length?</string>
 	<string name="are_you_sure_clear_colors">Are you sure you want to clear the list of colors?</string>
 	<string name="are_you_sure_delete_collection_item">Are you sure you want to remove this item from your collection?</string>
+	<string name="are_you_sure_discard_collection_item">Discard unsynced changes and reload collection data from BGG?</string>
+	<string name="confirm_delete_item_title">Delete this item?</string>
+	<string name="confirm_delete_item_text">Permanently delete this item from your collection?</string>
 	<string name="are_you_sure_log_quick_play">Are you sure you want to log a play of %s?</string>
 	<string name="are_you_sure_log_quick_plays">Are you sure you want to log a play of the selected games?</string>
 	<string name="app_name" translatable="false">BGG4A</string>

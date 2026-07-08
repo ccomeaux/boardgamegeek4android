@@ -35,7 +35,7 @@ data class CollectionItem(
     val wantToPlay: Boolean = false,
     val wantToBuy: Boolean = false,
     val wishList: Boolean = false,
-    val wishListPriority: Int = WISHLIST_PRIORITY_UNKNOWN,
+    val wishListPriority: Int = WISHLIST_PRIORITY_UNKNOWN, // TODO replace with enum
     val preOrdered: Boolean = false,
     val lastModifiedDate: Long = 0L,
     val lastViewedDate: Long = 0L,

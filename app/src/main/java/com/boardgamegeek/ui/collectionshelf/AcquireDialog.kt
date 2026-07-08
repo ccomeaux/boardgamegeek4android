@@ -50,7 +50,7 @@ fun AcquireDialog(
     val pricePaidCurrency = remember { mutableStateOf(item.pricePaidCurrency) }
     val pricePaid = remember { mutableStateOf(item.pricePaid) }
     val quantity = remember { mutableStateOf<Int?>(item.quantity) }
-    val acquisitionDate = remember { mutableLongStateOf(item.acquisitionDate) }
+    val acquisitionDate = remember { mutableStateOf(item.acquisitionDate) }
     val acquiredFrom = remember { mutableStateOf(item.acquiredFrom) }
 
     val focusRequester = remember { FocusRequester() }
@@ -65,7 +65,7 @@ fun AcquireDialog(
                         pricePaidCurrency.value,
                         pricePaid.value,
                         quantity.value,
-                        acquisitionDate.longValue,
+                        acquisitionDate.value,
                         acquiredFrom.value,
                     )
                 )
@@ -93,7 +93,7 @@ private fun AcquireDialogText(
     pricePaidCurrency: MutableState<String>,
     pricePaid: MutableState<Double?>,
     quantity: MutableState<Int?>,
-    acquisitionDate: MutableLongState,
+    acquisitionDate: MutableState<Long>,
     acquiredFrom: MutableState<String>,
     acquiredFromList: List<String> = emptyList(),
 ) {
@@ -104,10 +104,10 @@ private fun AcquireDialogText(
     val datePickerState = rememberDatePickerState(
         initialSelectedDate =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                if (acquisitionDate.longValue == 0L) {
+                if (acquisitionDate.value == 0L) {
                     LocalDate.now()
                 } else {
-                    Instant.ofEpochMilli(acquisitionDate.longValue)
+                    Instant.ofEpochMilli(acquisitionDate.value)
                         .atZone(ZoneId.systemDefault())
                         .toLocalDate()
                 }
@@ -171,7 +171,7 @@ private fun AcquireDialogText(
                 onValueChange = { input ->
                     if (input.isEmpty() || input.toDoubleOrNull() != null) {
                         pricePaidText = input
-                        pricePaid.value = input.toDoubleOrNull()
+                        pricePaid.value = input.toDoubleOrNull() ?: 0.0
                     }
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -230,10 +230,10 @@ private fun AcquireDialogText(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (acquisitionDate.longValue == 0L)
+                    text = if (acquisitionDate.value == 0L)
                         stringResource(R.string.acquisition_date)
                     else
-                        acquisitionDate.longValue.formatDateTime(
+                        acquisitionDate.value.formatDateTime(
                             LocalContext.current,
                             ResourcesCompat.ID_NULL,
                             DateUtils.FORMAT_SHOW_DATE
@@ -241,7 +241,7 @@ private fun AcquireDialogText(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (acquisitionDate.longValue == 0L) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                    color = if (acquisitionDate.value == 0L) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
                 Icon(
                     painter = painterResource(R.drawable.ic_baseline_calendar_today_24),
@@ -306,7 +306,7 @@ private fun AcquireDialogText(
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { timestamp ->
                         val timeZone = TimeZone.getDefault()
-                        acquisitionDate.longValue = timestamp - timeZone.getOffset(timestamp)
+                        acquisitionDate.value = timestamp - timeZone.getOffset(timestamp)
                     }
                     showDatePicker = false
                 }) {
@@ -315,7 +315,7 @@ private fun AcquireDialogText(
             },
             dismissButton = {
                 TextButton(onClick = {
-                    datePickerState.selectedDateMillis = acquisitionDate.longValue // reset back to the initial value
+                    datePickerState.selectedDateMillis = acquisitionDate.value // reset back to the initial value
                     showDatePicker = false
                 }) {
                     Text(stringResource(R.string.cancel))

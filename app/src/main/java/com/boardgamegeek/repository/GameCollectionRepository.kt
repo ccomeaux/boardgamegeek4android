@@ -555,7 +555,7 @@ class GameCollectionRepository(
         statusWishlistPriority: Int = WISHLIST_PRIORITY_UNKNOWN,
     ): Int = withContext(Dispatchers.IO) {
         val priority = if (status.contains(CollectionStatus.Wishlist))
-            statusWishlistPriority.coerceIn(1..5)
+            statusWishlistPriority.takeIf { statusWishlistPriority in 1..5 } ?: 3 // Like to have
         else null
         val entity = CollectionStatusEntity(
             internalId = internalId,
@@ -568,37 +568,6 @@ class GameCollectionRepository(
             statusWishlist = status.contains(CollectionStatus.Wishlist),
             statusWishlistPriority = priority,
             statusPreordered = status.contains(CollectionStatus.Preordered),
-            statusDirtyTimestamp = System.currentTimeMillis(),
-        )
-        collectionDao.updateStatuses(entity)
-    }
-
-    suspend fun updateStatus(
-        internalId: Long,
-        statusOwn: Boolean = false,
-        statusPreordered: Boolean = false,
-        statusPreviouslyOwned: Boolean = false,
-        statusForTrade: Boolean = false,
-        statusWant: Boolean = false,
-        statusWantToPlay: Boolean = false,
-        statusWantToBuy: Boolean = false,
-        statusWishlist: Boolean = false,
-        statusWishlistPriority: Int = WISHLIST_PRIORITY_UNKNOWN,
-    ): Int = withContext(Dispatchers.IO) {
-        val priority = if (statusWishlist)
-            statusWishlistPriority.coerceIn(1..5)
-        else null
-        val entity = CollectionStatusEntity(
-            internalId = internalId,
-            statusOwn = statusOwn,
-            statusPreviouslyOwned = statusPreviouslyOwned,
-            statusForTrade = statusForTrade,
-            statusWant = statusWant,
-            statusWantToPlay = statusWantToPlay,
-            statusWantToBuy = statusWantToBuy,
-            statusWishlist = statusWishlist,
-            statusWishlistPriority = priority,
-            statusPreordered = statusPreordered,
             statusDirtyTimestamp = System.currentTimeMillis(),
         )
         collectionDao.updateStatuses(entity)

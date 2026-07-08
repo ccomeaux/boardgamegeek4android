@@ -24,7 +24,3 @@ private fun FloatingActionButton.colorImageTint(backgroundColor: Int) {
         }
     )
 }
-
-fun FloatingActionButton.ensureShown() {
-    postDelayed({ show() }, 2000)
-}
