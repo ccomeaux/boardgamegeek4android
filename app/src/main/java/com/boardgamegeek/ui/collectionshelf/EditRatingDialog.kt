@@ -76,7 +76,7 @@ fun EditRatingDialog(
                     .focusRequester(focusRequester),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 shape = MaterialTheme.shapes.small,
-                label = { Text(stringResource(R.string.menu_rate_item)) },
+                label = { Text(stringResource(R.string.rating)) },
                 singleLine = true,
                 isError = textFieldHasErrors,
                 supportingText = { Text(stringResource(R.string.rate_item_suggestion)) },

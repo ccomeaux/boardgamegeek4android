@@ -67,7 +67,7 @@ fun Double.inverseCdf(lambda: Double): Double {
 }
 
 fun Double.asMoney(currency: String, format: DecimalFormat = MONEY_FORMAT): String {
-    return if (currency.isBlank() && this == 0.0) "" else currency.asCurrency() + format.format(this)
+    return currency.asCurrency() + format.format(this)
 }
 
 private val MONEY_FORMAT: DecimalFormat
