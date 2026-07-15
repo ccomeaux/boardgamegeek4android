@@ -93,6 +93,7 @@ dependencies {
     implementation libs.androidx.compose.ui.util
     implementation libs.androidx.compose.ui.tooling.preview
     implementation libs.androidx.constraintlayout
+    implementation libs.androidx.fragment.comopse
     implementation libs.androidx.fragment.ktx
     implementation libs.androidx.hilt.work
     implementation libs.androidx.lifecycle.livedata.ktx

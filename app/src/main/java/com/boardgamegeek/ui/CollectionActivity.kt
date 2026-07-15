@@ -1,97 +1,177 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.boardgamegeek.ui
 
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
-import android.view.View
-import android.widget.AdapterView
-import android.widget.AdapterView.OnItemSelectedListener
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.appcompat.widget.AppCompatSpinner
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.graphics.drawable.IconCompat
-import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.fragment.compose.AndroidFragment
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.*
+import com.boardgamegeek.filterer.CollectionFilterer
+import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionView
-import com.boardgamegeek.ui.adapter.CollectionViewAdapter
+import com.boardgamegeek.sorter.CollectionSorter
+import com.boardgamegeek.sorter.CollectionSorterFactory
+import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.dialog.CollectionFilterDialogFragment
+import com.boardgamegeek.ui.dialog.CollectionSortDialogFragment
+import com.boardgamegeek.ui.dialog.DeleteViewDialogFragment
+import com.boardgamegeek.ui.dialog.SaveViewDialogFragment
+import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.CollectionViewViewModel
-import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
 
 @AndroidEntryPoint
-class CollectionActivity : TopLevelSinglePaneActivity() {
-    private var viewId: Int = CollectionViewPrefs.DEFAULT_DEFAULT_ID
-    private var snackbar: Snackbar? = null
-
+class CollectionActivity : BaseActivity() {
     private val viewModel by viewModels<CollectionViewViewModel>()
-    private val adapter: CollectionViewAdapter by lazy { CollectionViewAdapter(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        supportActionBar?.let {
-            it.setDisplayShowTitleEnabled(false)
-            it.setDisplayShowCustomEnabled(true)
-            it.setCustomView(R.layout.actionbar_collection)
-        }
-
-        viewModel.errorMessage.observe(this) {
-            it.getContentIfNotHandled()?.let { message ->
-                if (message.isBlank()) {
-                    snackbar?.dismiss()
-                } else {
-                    snackbar = rootContainer?.longSnackbar(message)
-                }
-            }
-        }
-        viewModel.toastMessage.observe(this) {
-            it.getContentIfNotHandled()?.let { message ->
-                toast(message)
-            }
-        }
-        viewModel.loggedPlayResult.observe(this) { event ->
-            event.getContentIfNotHandled()?.let {
-                notifyLoggedPlay(it)
-            }
-        }
-        viewModel.selectedViewId.observe(this) { id -> id?.let { viewId = it } }
         if (savedInstanceState == null) {
             firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM_LIST) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "Collection")
             }
-            selectView(
-                intent.getIntExtra(KEY_VIEW_ID, viewModel.defaultViewId.value ?: CollectionViewPrefs.DEFAULT_DEFAULT_ID),
-                false
-            )
         }
-    }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        super.onCreateOptionsMenu(menu)
-        findViewById<AppCompatSpinner>(R.id.menu_spinner)?.let {
-            it.onItemSelectedListener = object : OnItemSelectedListener {
-                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    selectView(id.toInt())
-                }
+        setContent {
+            val context = LocalContext.current
+            val coroutineScope = rememberCoroutineScope()
+            val drawerState = rememberDrawerState(DrawerValue.Closed)
+            val snackbarHostState = remember { SnackbarHostState() }
 
-                override fun onNothingSelected(parent: AdapterView<*>?) { // Do nothing
+            val loggedPlayResult by viewModel.loggedPlayResult.observeAsState()
+            val errorMessage by viewModel.errorMessage.observeAsState()
+            val toastMessage by viewModel.toastMessage.observeAsState()
+
+            val initialViewId = intent.getIntExtra(KEY_VIEW_ID, viewModel.defaultViewId.value ?: CollectionViewPrefs.DEFAULT_DEFAULT_ID)
+            val views by viewModel.views.observeAsState(emptyList())
+            val selectedViewId by viewModel.selectedViewId.observeAsState(initialViewId)
+            val selectedViewName by viewModel.selectedViewName.observeAsState()
+            selectView(initialViewId, false)
+
+            val sorter by viewModel.effectiveSort.observeAsState()
+            val filters by viewModel.effectiveFilters.observeAsState(emptyList())
+
+            val items by viewModel.items.observeAsState(emptyList())
+
+            LaunchedEffect(toastMessage) {
+                toastMessage?.getContentIfNotHandled()?.let { toast(it) }
+            }
+            LaunchedEffect(errorMessage) {
+                errorMessage?.getContentIfNotHandled()?.let {
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar(it)
+                    }
                 }
             }
-            it.adapter = adapter
-            viewModel.views.observe(this) { collectionViews: List<CollectionView?> ->
-                if (collectionViews.isNotEmpty()) {
-                    adapter.clear()
-                    adapter.addAll(collectionViews)
+            LaunchedEffect(loggedPlayResult) {
+                loggedPlayResult?.getContentIfNotHandled()?.let {
+                    context.notifyLoggedPlay(it)
                 }
-                it.setSelection(adapter.findIndexOf(viewId))
+            }
+
+            BggAppTheme {
+                val activity = LocalActivity.current as? FragmentActivity
+                Drawer(
+                    drawerState = drawerState,
+                    selectedItem = DrawerItem.Collection,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            CollectionTopBar(
+                                views = views,
+                                selectedViewId = selectedViewId,
+                                drawerState = drawerState,
+                                onViewSelected = {
+                                    selectView(it, true)
+                                },
+                            )
+                        },
+                        bottomBar = {
+                            CollectionBottomAppBar(
+                                items,
+                                views,
+                                sorter,
+                                filters,
+                                selectedViewId,
+                                onSort = {
+                                    activity?.supportFragmentManager?.let {
+                                        CollectionSortDialogFragment.newInstance(
+                                            sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_DEFAULT
+                                        ).show(it, "collection_sort")
+                                    }
+                                },
+                                onFilter = {
+                                    activity?.supportFragmentManager?.let {
+                                        CollectionFilterDialogFragment().show(it, "collection_filter")
+                                    }
+                                },
+                                onSaveView = {
+                                    activity?.supportFragmentManager?.let {
+                                        val name = if (selectedViewId <= 0) "" else selectedViewName.orEmpty()
+                                        val dialog = SaveViewDialogFragment.newInstance(name, createViewDescription(sorter, filters))
+                                        dialog.show(it, "view_save")
+                                    }
+                                },
+                                onDeleteView = {
+                                    activity?.supportFragmentManager?.let {
+                                        DeleteViewDialogFragment.newInstance().show(it, "view_delete")
+                                    }
+                                },
+                                onShareView = {
+                                    shareCollection(
+                                        selectedViewId,
+                                        selectedViewName.orEmpty(),
+                                        sorter,
+                                        filters,
+                                        items,
+                                    )
+                                },
+                                onRandomGame = {
+                                    firebaseAnalytics.logEvent("RandomGame", null)
+                                    items.random().let {
+                                        GameActivity.start(context, it.gameId, it.gameName, it.thumbnailUrl, it.heroImageUrl)
+                                    }
+                                },
+                                onCreateShortcut = {
+                                    viewModel.createShortcut()
+                                }
+                            )
+                        },
+                        snackbarHost = { SnackbarHost(snackbarHostState) },
+                    ) { contentPadding ->
+                        AndroidFragment<CollectionFragment>(modifier = Modifier.padding(contentPadding))
+                    }
+                }
             }
         }
-        return true
     }
 
     private fun selectView(id: Int, logEvent: Boolean = true) {
@@ -103,20 +183,54 @@ class CollectionActivity : TopLevelSinglePaneActivity() {
         }
     }
 
-    override val navigationItemId: Int = R.id.collection
-
-    override val optionsMenuId: Int = R.menu.search
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return if (item.itemId == R.id.menu_search) {
-            startActivity(intentFor<SearchResultsActivity>())
-            true
-        } else {
-            super.onOptionsItemSelected(item)
+    private fun createViewDescription(sort: Pair<CollectionSorter, Boolean>?, filters: List<CollectionFilterer>): String {
+        val text = StringBuilder()
+        if (filters.isNotEmpty()) {
+            text.append(getString(R.string.filtered_by))
+            filters.map { "\n\u2022 ${it.description()}" }.forEach { text.append(it) }
         }
+        text.append("\n\n")
+        sort?.let {
+            if (it.first.getType(it.second) != CollectionSorterFactory.TYPE_DEFAULT) text.append(
+                getString(
+                    R.string.sort_description,
+                    it.first.description
+                )
+            )
+        }
+        return text.trim().toString()
     }
 
-    override fun onCreatePane(): Fragment = CollectionFragment.newInstance()
+    private fun shareCollection(
+        viewId: Int, viewName: String,
+        sorter: Pair<CollectionSorter, Boolean>?,
+        filters: List<CollectionFilterer>,
+        items: List<CollectionItem>,
+    ) {
+        val description: String = when {
+            viewId > 0 && viewName.isNotEmpty() -> viewName
+            filters.isNotEmpty() -> getString(R.string.title_filtered_collection)
+            else -> getString(R.string.title_collection)
+        }
+        val text = StringBuilder(description)
+            .append("\n")
+            .append("-".repeat(description.length))
+            .append("\n")
+
+        val maxGames = 10
+        items.take(maxGames).forEach { text.append("\u2022 ${formatGameLink(it.gameId, it.collectionName)}") }
+        val leftOverCount = items.size - maxGames
+        if (leftOverCount > 0) text.append(getString(R.string.and_more, leftOverCount)).append("\n")
+
+        val username = preferences()[AccountPreferences.KEY_USERNAME, ""]
+        val fullName = preferences()[AccountPreferences.KEY_FULL_NAME, ""]
+        text.append("\n")
+            .append(createViewDescription(sorter, filters))
+            .append("\n")
+            .append("\n")
+            .append(getString(R.string.share_collection_complete_footer, "https://www.boardgamegeek.com/collection/user/${username.encodeForUrl()}"))
+        this.share(getString(R.string.share_collection_subject, fullName, username), text, R.string.title_share_collection)
+    }
 
     companion object {
         private const val KEY_VIEW_ID = "VIEW_ID"
@@ -135,5 +249,195 @@ class CollectionActivity : TopLevelSinglePaneActivity() {
         }
 
         fun createShortcutName(viewId: Int) = "collection_view-$viewId"
+    }
+}
+
+@Composable
+private fun CollectionTopBar(
+    views: List<CollectionView>,
+    selectedViewId: Int,
+    modifier: Modifier = Modifier,
+    drawerState: DrawerState = rememberDrawerState(DrawerValue.Closed),
+    onViewSelected: (Int) -> Unit = {},
+) {
+    val coroutineScope = rememberCoroutineScope()
+    var isMenuExpanded by remember { mutableStateOf(false) }
+    TopAppBar(
+        title = {
+            Box {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clickable { isMenuExpanded = !isMenuExpanded }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Text(
+                        text = views.find { it.id == selectedViewId }?.name ?: stringResource(R.string.title_collection),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = isMenuExpanded)
+                }
+                DropdownMenu(
+                    expanded = isMenuExpanded,
+                    onDismissRequest = { isMenuExpanded = false }
+                ) {
+                    views.forEach { view ->
+                        DropdownMenuItem(
+                            text = { Text(text = view.name) },
+                            onClick = {
+                                onViewSelected(view.id)
+                                isMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        },
+        modifier = modifier,
+        scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState()),
+        navigationIcon = { MenuAppBarAction { coroutineScope.launch { drawerState.open() } } },
+    )
+}
+
+@Preview
+@Composable
+private fun CollectionTopBarPreview() {
+    BggAppTheme {
+        CollectionTopBar(
+            listOf(
+                CollectionView(42, "View Name")
+            ),
+            42
+        )
+    }
+}
+
+@Composable
+private fun CollectionBottomAppBar(
+    items: List<CollectionItem>,
+    views: List<CollectionView>,
+    sorter: Pair<CollectionSorter, Boolean>?,
+    filters: List<CollectionFilterer>,
+    selectedViewId: Int,
+    modifier: Modifier = Modifier,
+    onSort: () -> Unit = {},
+    onFilter: () -> Unit = {},
+    onSaveView: () -> Unit = {},
+    onDeleteView: () -> Unit = {},
+    onShareView: () -> Unit = {},
+    onRandomGame: () -> Unit = {},
+    onCreateShortcut: () -> Unit = {},
+) {
+    val itemCount by remember(items) { derivedStateOf { items.size } }
+    val hasFiltersApplied = filters.isNotEmpty()
+    val hasSortApplied = sorter?.let { it.first.getType(it.second) != CollectionSorterFactory.TYPE_DEFAULT } ?: false
+    BottomAppBar(
+        modifier = modifier,
+        actions = {
+            Text(
+                NumberFormat.getInstance().format(itemCount),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .padding(start = dimensionResource(R.dimen.material_margin_horizontal))
+                    .weight(1f)
+            )
+            SortAppBarAction { onSort() }
+            IconButton(onFilter) {
+                Icon(
+                    painterResource(R.drawable.filter_list_24px),
+                    contentDescription = stringResource(R.string.menu_collection_filter_add),
+                )
+            }
+            var showMenu by remember { mutableStateOf(false) }
+            OverflowAppBarAction { showMenu = !showMenu }
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.save)) },
+                    enabled = hasSortApplied || hasFiltersApplied,
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.save_24px),
+                            contentDescription = stringResource(R.string.save)
+                        )
+                    },
+                    onClick = {
+                        onSaveView()
+                        showMenu = false
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.delete)) },
+                    enabled = views.isNotEmpty(),
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.delete_24px),
+                            contentDescription = stringResource(R.string.delete)
+                        )
+                    },
+                    onClick = {
+                        onDeleteView()
+                        showMenu = false
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_share)) },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.share_24px),
+                            contentDescription = stringResource(R.string.menu_share)
+                        )
+                    },
+                    onClick = {
+                        onShareView()
+                        showMenu = false
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_collection_random_game)) },
+                    enabled = itemCount > 0,
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.random_24px),
+                            contentDescription = stringResource(R.string.menu_collection_random_game)
+                        )
+                    },
+                    onClick = {
+                        onRandomGame()
+                        showMenu = false
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_create_shortcut)) },
+                    enabled = selectedViewId != CollectionViewPrefs.DEFAULT_DEFAULT_ID,
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.pin_shortcut_24px),
+                            contentDescription = stringResource(R.string.menu_create_shortcut)
+                        )
+                    },
+                    onClick = {
+                        onCreateShortcut()
+                        showMenu = false
+                    },
+                )
+            }
+        }
+    )
+}
+
+@Preview
+@Composable
+private fun CollectionBottomAppBarPreview() {
+    BggAppTheme {
+        CollectionBottomAppBar(
+            listOf(CollectionItem(), CollectionItem()),
+            emptyList(),
+            null,
+            emptyList(),
+            42,
+        )
     }
 }

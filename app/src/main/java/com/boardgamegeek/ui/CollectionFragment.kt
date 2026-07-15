@@ -10,7 +10,6 @@ import android.view.*
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.appcompat.widget.Toolbar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
@@ -34,7 +33,7 @@ import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
 import com.boardgamegeek.ui.CollectionFragment.CollectionAdapter.CollectionItemViewHolder
 import com.boardgamegeek.ui.compose.CollectionItemListItem
-import com.boardgamegeek.ui.dialog.*
+import com.boardgamegeek.ui.dialog.CollectionFilterDialogFactory
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.CollectionViewViewModel
 import com.boardgamegeek.ui.widget.RecyclerSectionItemDecoration.SectionCallback
@@ -44,14 +43,11 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
-import java.text.NumberFormat
 
 @AndroidEntryPoint
 class CollectionFragment : Fragment(), ActionMode.Callback {
     private var _binding: FragmentCollectionBinding? = null
     private val binding get() = _binding!!
-    private var viewId = CollectionViewPrefs.DEFAULT_DEFAULT_ID
-    private var viewName = ""
     private var sorter: Pair<CollectionSorter, Boolean>? = null
     private val filters = mutableListOf<CollectionFilterer>()
     private var actionMode: ActionMode? = null
@@ -60,7 +56,6 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
     private val viewModel by activityViewModels<CollectionViewViewModel>()
     private val adapter by lazy { CollectionAdapter() }
     private val prefs: SharedPreferences by lazy { requireContext().preferences() }
-    private val numberFormat = NumberFormat.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,16 +73,6 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
 
         binding.listView.adapter = adapter
 
-        binding.footerToolbar.inflateMenu(R.menu.collection_fragment)
-        binding.footerToolbar.setOnMenuItemClickListener(footerMenuListener)
-        binding.footerToolbar.menu.apply {
-            findItem(R.id.menu_collection_random_game)?.isVisible = true
-            findItem(R.id.menu_create_shortcut)?.isVisible = true
-            findItem(R.id.menu_collection_view_save)?.isVisible = true
-            findItem(R.id.menu_collection_view_delete)?.isVisible = true
-            findItem(R.id.menu_share)?.isVisible = true
-        }
-
         setEmptyText()
         binding.emptyButton.setOnClickListener {
             startActivity(Intent(context, SettingsActivity::class.java))
@@ -99,18 +84,6 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
         }
 
         binding.progressBar.show()
-        viewModel.selectedViewId.observe(viewLifecycleOwner) {
-            it?.let {
-                binding.progressBar.show()
-                binding.listView.isVisible = false
-                viewId = it
-                binding.footerToolbar.menu.findItem(R.id.menu_create_shortcut)?.isEnabled = it > 0
-            }
-        }
-        viewModel.selectedViewName.observe(viewLifecycleOwner) { it?.let { viewName = it } }
-        viewModel.views.observe(viewLifecycleOwner) {
-            binding.footerToolbar.menu.findItem(R.id.menu_collection_view_delete)?.isEnabled = it?.isNotEmpty() == true
-        }
         viewModel.effectiveSort.observe(viewLifecycleOwner) {
             sorter = it
             bindSortAndFilterButtons()
@@ -137,83 +110,12 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
 
     private fun showData(items: List<CollectionItem>) {
         adapter.items = items
-        binding.footerToolbar.menu.apply {
-            findItem(R.id.menu_collection_random_game)?.isEnabled = items.isNotEmpty()
-            findItem(R.id.menu_share)?.isEnabled = items.isNotEmpty()
-        }
 
         binding.listView.addHeader(adapter)
-        binding.rowCountView.text = numberFormat.format(items.size)
 
         binding.emptyContainer.isVisible = items.isEmpty()
         binding.listView.isVisible = items.isNotEmpty()
         binding.progressBar.hide()
-    }
-
-    private val footerMenuListener = Toolbar.OnMenuItemClickListener { item ->
-        when (item.itemId) {
-            R.id.menu_collection_random_game -> {
-                firebaseAnalytics.logEvent("RandomGame", null)
-                adapter.items.random().let {
-                    GameActivity.start(requireContext(), it.gameId, it.gameName, it.thumbnailUrl, it.heroImageUrl)
-                }
-                return@OnMenuItemClickListener true
-            }
-            R.id.menu_create_shortcut -> if (viewId > 0) {
-                viewModel.createShortcut()
-                return@OnMenuItemClickListener true
-            }
-            R.id.menu_collection_view_save -> {
-                val name = if (viewId <= 0) "" else viewName
-                val dialog = SaveViewDialogFragment.newInstance(name, createViewDescription(sorter, filters))
-                dialog.show(this@CollectionFragment.parentFragmentManager, "view_save")
-                return@OnMenuItemClickListener true
-            }
-            R.id.menu_collection_view_delete -> {
-                DeleteViewDialogFragment.newInstance().show(this@CollectionFragment.parentFragmentManager, "view_delete")
-                return@OnMenuItemClickListener true
-            }
-            R.id.menu_share -> {
-                shareCollection()
-                return@OnMenuItemClickListener true
-            }
-            R.id.menu_collection_sort -> {
-                CollectionSortDialogFragment.newInstance(sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_DEFAULT)
-                    .show(this@CollectionFragment.parentFragmentManager, "collection_sort")
-                return@OnMenuItemClickListener true
-            }
-            R.id.menu_collection_filter -> {
-                CollectionFilterDialogFragment().show(this@CollectionFragment.parentFragmentManager, "collection_filter")
-                return@OnMenuItemClickListener true
-            }
-        }
-        launchFilterDialog(item.itemId)
-    }
-
-    private fun shareCollection() {
-        val description: String = when {
-            viewId > 0 && viewName.isNotEmpty() -> viewName
-            filters.isNotEmpty() -> getString(R.string.title_filtered_collection)
-            else -> getString(R.string.title_collection)
-        }
-        val text = StringBuilder(description)
-            .append("\n")
-            .append("-".repeat(description.length))
-            .append("\n")
-
-        val maxGames = 10
-        adapter.items.take(maxGames).map { text.append("\u2022 ${formatGameLink(it.gameId, it.collectionName)}") }
-        val leftOverCount = adapter.itemCount - maxGames
-        if (leftOverCount > 0) text.append(getString(R.string.and_more, leftOverCount)).append("\n")
-
-        val username = prefs[AccountPreferences.KEY_USERNAME, ""]
-        text.append("\n")
-            .append(createViewDescription(sorter, filters))
-            .append("\n")
-            .append("\n")
-            .append(getString(R.string.share_collection_complete_footer, "https://www.boardgamegeek.com/collection/user/${username.encodeForUrl()}"))
-        val fullName = prefs[AccountPreferences.KEY_FULL_NAME, ""]
-        requireActivity().share(getString(R.string.share_collection_subject, fullName, username), text, R.string.title_share_collection)
     }
 
     private fun setEmptyText() {
@@ -323,9 +225,6 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
             bottom = if (show) resources.getDimensionPixelSize(R.dimen.chip_group_height) else 0
         )
 
-        val hasFiltersApplied = filters.isNotEmpty()
-        val hasSortApplied = sorter?.let { it.first.getType(it.second) != CollectionSorterFactory.TYPE_DEFAULT } ?: false
-        binding.footerToolbar.menu.findItem(R.id.menu_collection_view_save)?.isEnabled = hasFiltersApplied || hasSortApplied
     }
 
     private fun launchFilterDialog(filterType: Int): Boolean {
@@ -445,7 +344,7 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
 
         override fun getSectionHeader(position: Int): CharSequence {
             val item = items.getOrNull(position) ?: return "-"
-            return sorter?.first?.getHeaderText(item) ?: return "-"
+            return sorter?.first?.getHeaderText(item) ?: "-"
         }
     }
 
@@ -499,7 +398,8 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
             R.id.menu_share -> {
                 val shareMethod = "Collection"
                 if (items.size == 1) {
-                    items.firstOrNull()?.let { requireActivity().shareGame(it.gameId, it.gameName, shareMethod, firebaseAnalytics) }
+                    items.firstOrNull()
+                        ?.let { requireActivity().shareGame(it.gameId, it.gameName, shareMethod, firebaseAnalytics) }
                 } else {
                     requireActivity().shareGames(items.map { it.gameId to it.gameName }, shareMethod, firebaseAnalytics)
                 }
@@ -511,24 +411,6 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
         }
         mode.finish()
         return true
-    }
-
-    private fun createViewDescription(sort: Pair<CollectionSorter, Boolean>?, filters: List<CollectionFilterer>): String {
-        val text = StringBuilder()
-        if (filters.isNotEmpty()) {
-            text.append(getString(R.string.filtered_by))
-            filters.map { "\n\u2022 ${it.description()}" }.forEach { text.append(it) }
-        }
-        text.append("\n\n")
-        sort?.let {
-            if (it.first.getType(it.second) != CollectionSorterFactory.TYPE_DEFAULT) text.append(
-                getString(
-                    R.string.sort_description,
-                    it.first.description
-                )
-            )
-        }
-        return text.trim().toString()
     }
 
     companion object {
