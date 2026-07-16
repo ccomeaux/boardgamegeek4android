@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+	<style name="Theme.App.DialogActivity" parent="Theme.AppCompat.DayNight.Dialog">
+		<!-- Removes the legacy XML action bar so Compose occupies the whole window -->
+		<item name="windowActionBar">false</item>
+		<item name="windowNoTitle">true</item>
+		<!-- Forces the window layout bounds to fill the entire horizontal screen width -->
+		<item name="android:windowIsFloating">true</item>
+		<item name="android:windowBackground">@android:color/transparent</item>
+		<item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+		<item name="android:windowMinWidthMajor">90%</item>
+		<item name="android:windowMinWidthMinor">90%</item>
+	</style>
+</resources>

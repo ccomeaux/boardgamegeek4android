@@ -28,10 +28,10 @@ class LoginViewModel @Inject constructor(
     val authenticationResult: LiveData<AuthToken?>
         get() = _authenticationResult
 
-    fun login(username: String?, password: String?) {
+    fun login(username: String, password: String) {
         _isAuthenticating.value = true
         authenticationJob = viewModelScope.launch(Dispatchers.IO) {
-            val authEntity = authRepository.authenticate(username.orEmpty(), password.orEmpty(), "Dialog")
+            val authEntity = authRepository.authenticate(username, password, "Dialog")
             _authenticationResult.postValue(authEntity)
             _isAuthenticating.postValue(false)
         }

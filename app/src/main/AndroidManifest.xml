@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest
-	package="com.boardgamegeek"
-	xmlns:android="http://schemas.android.com/apk/res/android"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:tools="http://schemas.android.com/tools"
+	package="com.boardgamegeek"
 	android:installLocation="auto">
 
 	<uses-permission android:name="android.permission.GET_ACCOUNTS" />
 	<uses-permission android:name="android.permission.MANAGE_ACCOUNTS" />
-	<uses-permission android:name="android.permission.AUTHENTICATE_ACCOUNTS" />
 	<uses-permission android:name="android.permission.USE_CREDENTIALS" />
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -395,7 +393,7 @@
 			android:configChanges="orientation|screenSize"
 			android:excludeFromRecents="true"
 			android:label="@string/title_login"
-			android:theme="@style/Theme.bgglight.Dialog.NoTitle"
+			android:theme="@style/Theme.App.DialogActivity"
 			android:windowSoftInputMode="adjustResize|stateVisible" />
 
 		<service
