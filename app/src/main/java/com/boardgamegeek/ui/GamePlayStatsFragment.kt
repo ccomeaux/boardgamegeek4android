@@ -757,13 +757,9 @@ class GamePlayStatsFragment : Fragment() {
         private const val KEY_HEADER_COLOR = "HEADER_COLOR"
         private const val INVALID_SCORE = Int.MIN_VALUE.toDouble()
 
-        fun newInstance(gameId: Int, @ColorInt headerColor: Int): GamePlayStatsFragment {
-            return GamePlayStatsFragment().apply {
-                arguments = Bundle().apply {
-                    putInt(KEY_GAME_ID, gameId)
-                    putInt(KEY_HEADER_COLOR, headerColor)
-                }
-            }
+        fun createArguments(gameId: Int, headerColor: Int): Bundle = Bundle().apply {
+            putInt(KEY_GAME_ID, gameId)
+            putInt(KEY_HEADER_COLOR, headerColor)
         }
     }
 }
