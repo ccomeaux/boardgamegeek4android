@@ -1,16 +1,23 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.boardgamegeek.ui.collectionview
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionViewSortType
 import com.boardgamegeek.ui.theme.BggAppTheme
+import kotlinx.coroutines.launch
 
 private enum class SortOrder {
     Ascending,
@@ -50,6 +58,7 @@ fun CollectionSortBottomSheet(
     modifier: Modifier = Modifier,
     playsAreSynced: Boolean = false,
     onSort: (sortType: Int) -> Unit = {},
+    onDismissRequest: () -> Unit = {},
 ) {
     val sections = remember {
         listOf(
@@ -205,10 +214,39 @@ fun CollectionSortBottomSheet(
         )
     }
 
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        modifier = modifier,
+    ) {
+        CollectionSortContent(
+            sections = sections,
+            selectedSort = selectedSort,
+            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal)),
+            onSortClick = {
+                onSort(it)
+                scope.launch { sheetState.hide() }.invokeOnCompletion {
+                    if (!sheetState.isVisible) onDismissRequest()
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CollectionSortContent(
+    sections: List<SortSection>,
+    selectedSort: Int,
+    modifier: Modifier = Modifier,
+    onSortClick: (sortType: Int) -> Unit,
+) {
     Column(modifier = modifier.verticalScroll(rememberScrollState())) {
         Text(
             stringResource(R.string.title_sort_by),
             style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(16.dp)
         )
         sections.forEach { section ->
             Text(
@@ -216,17 +254,19 @@ fun CollectionSortBottomSheet(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
+                    .padding(horizontal = 16.dp)
                     .heightIn(40.dp)
                     .wrapContentHeight(Alignment.Bottom),
             )
             FlowRow(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 section.entries.forEach { entry ->
                     SortChip(
                         entry = entry,
                         selectedSort = selectedSort,
-                        onSort = onSort
+                        onSort = onSortClick
                     )
                 }
             }
@@ -263,8 +303,24 @@ private fun SortChip(
 
 @Preview(showBackground = true)
 @Composable
-private fun CollectionBottomSheetPreview() {
+private fun CollectionSortContentPreview() {
     BggAppTheme {
-        CollectionSortBottomSheet(CollectionViewSortType.LastModifiedAscending.key)
+        CollectionSortContent(
+            sections = listOf(
+                SortSection(
+                    R.string.collection_sort_personal,
+                    listOf(
+                        SortEntry(
+                            R.string.collection_sort_my_rating,
+                            CollectionViewSortType.MyRatingAscending,
+                            CollectionViewSortType.MyRatingDescending,
+                            SortOrder.Descending,
+                        )
+                    )
+                )
+            ),
+            selectedSort = CollectionViewSortType.MyRatingDescending.key,
+            onSortClick = {}
+        )
     }
 }

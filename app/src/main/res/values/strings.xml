@@ -219,6 +219,8 @@
 	<string name="title_error">Error!</string>
 	<string name="title_save_view">Save View</string>
 	<string name="title_delete_view">Delete View</string>
+	<string name="confirm_delete_view_title">Delete View?</string>
+	<string name="confirm_delete_view_text">Are you sure you want to delete the \"%s\" view from your device?</string>
 	<string name="title_add_color">Add Color</string>
 	<string name="title_add_team_color">Add Team/Color</string>
 	<string name="title_sync">Sync</string>

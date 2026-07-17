@@ -35,9 +35,9 @@ import com.boardgamegeek.model.CollectionView
 import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
 import com.boardgamegeek.ui.collectionview.CollectionSortBottomSheet
+import com.boardgamegeek.ui.collectionview.DeleteViewBottomSheet
 import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.dialog.CollectionFilterDialogFragment
-import com.boardgamegeek.ui.dialog.DeleteViewDialogFragment
 import com.boardgamegeek.ui.dialog.SaveViewDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.CollectionViewViewModel
@@ -55,6 +55,7 @@ class CollectionActivity : BaseActivity() {
 
     private enum class BottomSheetType {
         Sort,
+        DeleteView,
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,11 +143,7 @@ class CollectionActivity : BaseActivity() {
                                         dialog.show(it, "view_save")
                                     }
                                 },
-                                onDeleteView = {
-                                    activity?.supportFragmentManager?.let {
-                                        DeleteViewDialogFragment.newInstance().show(it, "view_delete")
-                                    }
-                                },
+                                onDeleteView = { bottomSheet = BottomSheetType.DeleteView },
                                 onShareView = {
                                     shareCollection(
                                         selectedViewId,
@@ -157,7 +154,7 @@ class CollectionActivity : BaseActivity() {
                                     )
                                 },
                                 onRandomGame = {
-                                    firebaseAnalytics.logEvent("RandomGame", null)
+                                    Firebase.analytics.logEvent("RandomGame", null)
                                     items.random().let {
                                         GameActivity.start(context, it.gameId, it.gameName, it.thumbnailUrl, it.heroImageUrl)
                                     }
@@ -174,20 +171,17 @@ class CollectionActivity : BaseActivity() {
                 }
                 bottomSheet?.let {
                     when (it) {
-                        BottomSheetType.Sort -> ModalBottomSheet(
+                        BottomSheetType.Sort -> CollectionSortBottomSheet(
+                            selectedSort = sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_UNKNOWN,
+                            playsAreSynced = syncPlays,
+                            onSort = { type -> viewModel.setSort(type) },
                             onDismissRequest = { bottomSheet = null },
-                            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                        ) {
-                            CollectionSortBottomSheet(
-                                sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_UNKNOWN,
-                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal)),
-                                playsAreSynced = syncPlays,
-                                onSort = { type ->
-                                    viewModel.setSort(type)
-                                    bottomSheet = null
-                                }
-                            )
-                        }
+                        )
+                        BottomSheetType.DeleteView -> DeleteViewBottomSheet(
+                            views = views,
+                            onDelete = { view -> viewModel.deleteView(view.id, view.name) },
+                            onDismissRequest = { bottomSheet = null }
+                        )
                     }
                 }
             }
@@ -197,7 +191,7 @@ class CollectionActivity : BaseActivity() {
     private fun selectView(id: Int, logEvent: Boolean = true) {
         viewModel.selectView(id)
         if (logEvent) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SELECT_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.SELECT_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "CollectionView")
             }
         }
@@ -369,80 +363,82 @@ private fun CollectionBottomAppBar(
                 )
             }
             var showMenu by remember { mutableStateOf(false) }
-            OverflowAppBarAction { showMenu = !showMenu }
-            DropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.save)) },
-                    enabled = hasSortApplied || hasFiltersApplied,
-                    leadingIcon = {
-                        Icon(
-                            painterResource(R.drawable.save_24px),
-                            contentDescription = stringResource(R.string.save)
-                        )
-                    },
-                    onClick = {
-                        onSaveView()
-                        showMenu = false
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.delete)) },
-                    enabled = views.isNotEmpty(),
-                    leadingIcon = {
-                        Icon(
-                            painterResource(R.drawable.delete_24px),
-                            contentDescription = stringResource(R.string.delete)
-                        )
-                    },
-                    onClick = {
-                        onDeleteView()
-                        showMenu = false
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_share)) },
-                    leadingIcon = {
-                        Icon(
-                            painterResource(R.drawable.share_24px),
-                            contentDescription = stringResource(R.string.menu_share)
-                        )
-                    },
-                    onClick = {
-                        onShareView()
-                        showMenu = false
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_collection_random_game)) },
-                    enabled = itemCount > 0,
-                    leadingIcon = {
-                        Icon(
-                            painterResource(R.drawable.random_24px),
-                            contentDescription = stringResource(R.string.menu_collection_random_game)
-                        )
-                    },
-                    onClick = {
-                        onRandomGame()
-                        showMenu = false
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_create_shortcut)) },
-                    enabled = selectedViewId != CollectionViewPrefs.DEFAULT_DEFAULT_ID,
-                    leadingIcon = {
-                        Icon(
-                            painterResource(R.drawable.pin_shortcut_24px),
-                            contentDescription = stringResource(R.string.menu_create_shortcut)
-                        )
-                    },
-                    onClick = {
-                        onCreateShortcut()
-                        showMenu = false
-                    },
-                )
+            Box(modifier = Modifier.padding(16.dp)) {
+                OverflowAppBarAction { showMenu = !showMenu }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.save)) },
+                        enabled = hasSortApplied || hasFiltersApplied,
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.save_24px),
+                                contentDescription = stringResource(R.string.save)
+                            )
+                        },
+                        onClick = {
+                            onSaveView()
+                            showMenu = false
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.title_delete_view)) },
+                        enabled = views.isNotEmpty(),
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.delete_24px),
+                                contentDescription = stringResource(R.string.title_delete_view)
+                            )
+                        },
+                        onClick = {
+                            onDeleteView()
+                            showMenu = false
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_share)) },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.share_24px),
+                                contentDescription = stringResource(R.string.menu_share)
+                            )
+                        },
+                        onClick = {
+                            onShareView()
+                            showMenu = false
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_collection_random_game)) },
+                        enabled = itemCount > 0,
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.random_24px),
+                                contentDescription = stringResource(R.string.menu_collection_random_game)
+                            )
+                        },
+                        onClick = {
+                            onRandomGame()
+                            showMenu = false
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_create_shortcut)) },
+                        enabled = selectedViewId != CollectionViewPrefs.DEFAULT_DEFAULT_ID,
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.pin_shortcut_24px),
+                                contentDescription = stringResource(R.string.menu_create_shortcut)
+                            )
+                        },
+                        onClick = {
+                            onCreateShortcut()
+                            showMenu = false
+                        },
+                    )
+                }
             }
         }
     )
