@@ -7,6 +7,7 @@ import androidx.lifecycle.*
 import com.boardgamegeek.BggApplication
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.CollectionViewPrefs
+import com.boardgamegeek.extensions.PREFERENCES_KEY_SYNC_PLAYS
 import com.boardgamegeek.extensions.isStatusSetToSync
 import com.boardgamegeek.extensions.preferences
 import com.boardgamegeek.filterer.CollectionFilterer
@@ -31,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
@@ -43,6 +45,8 @@ class CollectionViewViewModel @Inject constructor(
     private val firebaseAnalytics = FirebaseAnalytics.getInstance(getApplication())
 
     private val prefs: SharedPreferences by lazy { application.preferences() }
+    val syncPlays = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_PLAYS, defaultValue = false)
+
     val defaultViewId: LiveSharedPreference<Int> = LiveSharedPreference(getApplication(), CollectionViewPrefs.PREFERENCES_KEY_DEFAULT_ID, defaultValue = CollectionViewPrefs.DEFAULT_DEFAULT_ID)
 
     private val collectionSorterFactory: CollectionSorterFactory by lazy { CollectionSorterFactory(application) }
@@ -175,6 +179,11 @@ class CollectionViewViewModel @Inject constructor(
     fun findViewId(viewName: String) = views.value?.find { it.name == viewName }?.id ?: BggContract.INVALID_ID
 
     fun setSort(sortType: Int) {
+        Timber.d("Sort by $sortType")
+        firebaseAnalytics.logEvent("Sort") {
+            param(FirebaseAnalytics.Param.CONTENT_TYPE, "Collection")
+            param("SortBy", sortType.toString())
+        }
         val type = when (sortType) {
             CollectionSorterFactory.TYPE_UNKNOWN -> CollectionSorterFactory.TYPE_DEFAULT
             else -> sortType

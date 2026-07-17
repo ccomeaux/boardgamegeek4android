@@ -3,17 +3,16 @@ package com.boardgamegeek.sorter
 import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.asPastDaySpan
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 
 class LastViewedSorter(context: Context) : CollectionSorter(context) {
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_last_viewed_asc
+    override val ascendingSortType: Int
+        get() = CollectionViewSortType.LastViewedAscending.key
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_last_viewed
+    override val descendingSortType: Int
+        get() = CollectionViewSortType.LastViewedDescending.key
 
     override val descriptionResId: Int
         @StringRes

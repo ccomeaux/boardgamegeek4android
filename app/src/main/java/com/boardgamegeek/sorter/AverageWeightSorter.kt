@@ -4,18 +4,17 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 import java.text.DecimalFormat
 
 class AverageWeightSorter(context: Context) : CollectionSorter(context) {
     private val defaultValue = context.getString(R.string.text_unknown)
 
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_average_weight_asc
+    override val ascendingSortType: Int
+        get() = CollectionViewSortType.AverageWeightAscending.key
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_average_weight_desc
+    override val descendingSortType: Int
+        get() = CollectionViewSortType.AverageWeightDescending.key
 
     override val descriptionResId: Int
         @StringRes

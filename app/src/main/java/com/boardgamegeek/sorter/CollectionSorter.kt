@@ -11,17 +11,9 @@ abstract class CollectionSorter(protected val context: Context) {
     val description: String
         get() = context.getString(descriptionResId)
 
-    @get:StringRes
-    protected abstract val ascendingSortTypeResId: Int
+    abstract val ascendingSortType: Int
 
-    @get:StringRes
-    protected abstract val descendingSortTypeResId: Int
-
-    val ascendingSortType: Int
-        get() = context.getString(ascendingSortTypeResId).toIntOrNull() ?: CollectionSorterFactory.TYPE_DEFAULT
-
-    val descendingSortType: Int
-        get() = context.getString(descendingSortTypeResId).toIntOrNull() ?: CollectionSorterFactory.TYPE_DEFAULT
+    abstract val descendingSortType: Int
 
     fun getType(direction: Boolean) = if (direction) descendingSortType else ascendingSortType
 

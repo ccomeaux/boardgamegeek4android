@@ -4,16 +4,15 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 import java.text.DecimalFormat
 
 class AverageRatingSorter(context: Context) : RatingSorter(context) {
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_average_rating_asc
+    override val ascendingSortType: Int
+        get() = CollectionViewSortType.AverageRatingAscending.key
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_average_rating
+    override val descendingSortType: Int
+        get() = CollectionViewSortType.AverageRatingDescending.key
 
     override val descriptionResId: Int
         @StringRes

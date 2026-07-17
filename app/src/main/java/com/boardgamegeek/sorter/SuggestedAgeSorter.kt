@@ -4,17 +4,16 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 
 class SuggestedAgeSorter(context: Context) : CollectionSorter(context) {
     private val defaultValue = context.getString(R.string.text_unknown)
 
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_suggested_age_asc
+    override val ascendingSortType: Int
+        get() = CollectionViewSortType.SuggestedAgeAscending.key
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_suggested_age_desc
+    override val descendingSortType: Int
+        get() = CollectionViewSortType.SuggestedAgeDescending.key
 
     override val descriptionResId: Int
         @StringRes

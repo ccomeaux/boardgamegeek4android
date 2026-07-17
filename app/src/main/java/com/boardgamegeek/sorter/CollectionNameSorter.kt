@@ -6,18 +6,17 @@ import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.asBoundedRating
 import com.boardgamegeek.extensions.firstChar
+import com.boardgamegeek.model.CollectionViewSortType
 import java.text.DecimalFormat
 
 class CollectionNameSorter(context: Context) : CollectionSorter(context) {
     private val displayFormat = DecimalFormat("0.00")
 
-    public override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_collection_name
+    override val ascendingSortType: Int
+        get() = CollectionViewSortType.NameAscending.key
 
-    public override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_collection_name_desc
+    override val descendingSortType: Int
+        get() = CollectionViewSortType.NameDescending.key
 
     override val descriptionResId: Int
         @StringRes

@@ -42,7 +42,7 @@
 					style="@style/FilterChip"
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
-					android:tag="@string/collection_sort_type_collection_name"
+					android:tag="@string/collection_filter_type_collection_name"
 					android:text="@string/menu_collection_status"
 					tools:checked="true"
 					tools:checkedIcon="@drawable/ic_baseline_library_books_24"

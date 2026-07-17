@@ -853,6 +853,8 @@
 	<string name="play_count_by_sort">%1$,d %3$s sorted by %2$s</string>
 	<string name="whitmore_score_prefix">Whitmore score of %s</string>
 	<string name="selected_suffix">%,d selected</string>
+	<string name="ascending">Ascending</string>
+	<string name="descending">Descending</string>
 
 	<plurals name="msg_colors_selected">
 		<item quantity="one">%s color</item>

@@ -5,15 +5,14 @@ import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.asYear
+import com.boardgamegeek.model.CollectionViewSortType
 
 class YearPublishedSorter(context: Context) : CollectionSorter(context) {
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_year_published_asc
+    override val ascendingSortType: Int
+        get() = CollectionViewSortType.YearPublishedAscending.key
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_year_published_desc
+    override val descendingSortType: Int
+        get() = CollectionViewSortType.YearPublishedDescending.key
 
     override val descriptionResId: Int
         @StringRes

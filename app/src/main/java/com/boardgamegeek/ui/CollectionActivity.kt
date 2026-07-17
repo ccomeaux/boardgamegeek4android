@@ -34,14 +34,16 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionView
 import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
+import com.boardgamegeek.ui.collectionview.CollectionSortBottomSheet
 import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.dialog.CollectionFilterDialogFragment
-import com.boardgamegeek.ui.dialog.CollectionSortDialogFragment
 import com.boardgamegeek.ui.dialog.DeleteViewDialogFragment
 import com.boardgamegeek.ui.dialog.SaveViewDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.CollectionViewViewModel
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -51,16 +53,21 @@ import java.text.NumberFormat
 class CollectionActivity : BaseActivity() {
     private val viewModel by viewModels<CollectionViewViewModel>()
 
+    private enum class BottomSheetType {
+        Sort,
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM_LIST) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM_LIST) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "Collection")
             }
         }
 
         setContent {
+            var bottomSheet by remember { mutableStateOf<BottomSheetType?>(null) }
             val context = LocalContext.current
             val coroutineScope = rememberCoroutineScope()
             val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -80,6 +87,7 @@ class CollectionActivity : BaseActivity() {
             val filters by viewModel.effectiveFilters.observeAsState(emptyList())
 
             val items by viewModel.items.observeAsState(emptyList())
+            val syncPlays by viewModel.syncPlays.observeAsState(false)
 
             LaunchedEffect(toastMessage) {
                 toastMessage?.getContentIfNotHandled()?.let { toast(it) }
@@ -121,13 +129,7 @@ class CollectionActivity : BaseActivity() {
                                 sorter,
                                 filters,
                                 selectedViewId,
-                                onSort = {
-                                    activity?.supportFragmentManager?.let {
-                                        CollectionSortDialogFragment.newInstance(
-                                            sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_DEFAULT
-                                        ).show(it, "collection_sort")
-                                    }
-                                },
+                                onSort = { bottomSheet = BottomSheetType.Sort },
                                 onFilter = {
                                     activity?.supportFragmentManager?.let {
                                         CollectionFilterDialogFragment().show(it, "collection_filter")
@@ -168,6 +170,24 @@ class CollectionActivity : BaseActivity() {
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                     ) { contentPadding ->
                         AndroidFragment<CollectionFragment>(modifier = Modifier.padding(contentPadding))
+                    }
+                }
+                bottomSheet?.let {
+                    when (it) {
+                        BottomSheetType.Sort -> ModalBottomSheet(
+                            onDismissRequest = { bottomSheet = null },
+                            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                        ) {
+                            CollectionSortBottomSheet(
+                                sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_UNKNOWN,
+                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal)),
+                                playsAreSynced = syncPlays,
+                                onSort = { type ->
+                                    viewModel.setSort(type)
+                                    bottomSheet = null
+                                }
+                            )
+                        }
                     }
                 }
             }

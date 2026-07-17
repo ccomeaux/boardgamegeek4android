@@ -4,15 +4,14 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 
 class CurrentValueSorter(context: Context) : MoneySorter(context) {
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_current_value_asc
+    override val ascendingSortType: Int
+        get() = CollectionViewSortType.CurrentValueAscending.key
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_current_value
+    override val descendingSortType: Int
+        get() = CollectionViewSortType.CurrentValueDescending.key
 
     override val descriptionResId: Int
         @StringRes
