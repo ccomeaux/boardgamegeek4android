@@ -3,11 +3,12 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
 class ExpansionStatusFilterer(context: Context) : CollectionFilterer(context) {
     var selectedSubtype = ALL
 
-    override val typeResourceId = R.string.collection_filter_type_subtype
+    override val type = CollectionViewFilterType.Subtype.key
 
     override fun inflate(data: String) {
         selectedSubtype = data.toIntOrNull() ?: ALL
@@ -23,8 +24,7 @@ class ExpansionStatusFilterer(context: Context) : CollectionFilterer(context) {
     override fun filter(item: CollectionItem): Boolean {
         val value = getFromArray(R.array.expansion_status_filter_values)
         return if (value.isNotEmpty()) {
-            (item.subtype == null) ||
-            (item.subtype.databaseValue == value)
+            (item.subtype == null) || (item.subtype.databaseValue == value)
         } else true
     }
 

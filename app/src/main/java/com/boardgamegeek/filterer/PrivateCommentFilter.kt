@@ -3,9 +3,10 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
 class PrivateCommentFilter(context: Context) : CollectionTextFilter(context) {
-    override val typeResourceId = R.string.collection_filter_type_private_comment
+    override val type = CollectionViewFilterType.PrivateComment.key
 
     override val iconResourceId: Int
         get() = R.drawable.ic_baseline_3p_24

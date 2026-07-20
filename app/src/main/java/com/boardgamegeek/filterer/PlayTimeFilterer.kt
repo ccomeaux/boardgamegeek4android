@@ -3,18 +3,19 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.IntervalDelegate
 import com.boardgamegeek.extensions.andLess
 import com.boardgamegeek.extensions.andMore
 import com.boardgamegeek.extensions.asTime
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
 class PlayTimeFilterer(context: Context) : CollectionFilterer(context) {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var includeUndefined = false
 
-    override val typeResourceId = R.string.collection_filter_type_play_time
+    override val type = CollectionViewFilterType.PlayTime.key
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)

@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.IntervalDelegate
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.model.Game
 import java.util.Locale
 
@@ -13,7 +14,7 @@ class GeekRankingFilterer(context: Context) : CollectionFilterer(context) {
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var includeUnranked = false
 
-    override val typeResourceId = R.string.collection_filter_type_geek_ranking
+    override val type = CollectionViewFilterType.GeekRanking.key
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)

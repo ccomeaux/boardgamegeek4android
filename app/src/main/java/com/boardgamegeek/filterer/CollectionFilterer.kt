@@ -2,18 +2,11 @@ package com.boardgamegeek.filterer
 
 import android.content.Context
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.core.content.res.ResourcesCompat
 import com.boardgamegeek.model.CollectionItem
 
 abstract class CollectionFilterer(protected val context: Context) {
-
-    @get:StringRes
-    abstract val typeResourceId: Int
-
-    val type: Int
-        get() = context.getString(typeResourceId, CollectionFiltererFactory.TYPE_UNKNOWN)
-            .toIntOrNull() ?: CollectionFiltererFactory.TYPE_UNKNOWN
+    open val type: Int = CollectionFiltererFactory.TYPE_UNKNOWN
 
     @get:DrawableRes
     open val iconResourceId: Int

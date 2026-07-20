@@ -2,9 +2,10 @@ package com.boardgamegeek.filterer
 
 import android.content.Context
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.DoubleIntervalDelegate
-import java.util.*
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
+import java.util.Locale
 
 class AverageWeightFilterer(context: Context) : CollectionFilterer(context) {
     var min by DoubleIntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
@@ -12,7 +13,7 @@ class AverageWeightFilterer(context: Context) : CollectionFilterer(context) {
     var includeUndefined = false
     var ignoreRange = false
 
-    override val typeResourceId = R.string.collection_filter_type_average_weight
+    override val type = CollectionViewFilterType.AverageWeight.key
 
     override fun inflate(data: String) {
         data.split(DELIMITER).run {

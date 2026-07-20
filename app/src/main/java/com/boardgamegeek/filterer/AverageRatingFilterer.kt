@@ -3,10 +3,11 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.provider.BggContract.Games
 
 class AverageRatingFilterer(context: Context) : RatingFilterer(context) {
-    override val typeResourceId = R.string.collection_filter_type_average_rating
+    override val type = CollectionViewFilterType.AverageRating.key
 
     override val columnName = Games.Columns.STATS_AVERAGE
 

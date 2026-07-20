@@ -34,10 +34,11 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionView
 import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
+import com.boardgamegeek.ui.collectionview.CollectionFilterBottomSheet
 import com.boardgamegeek.ui.collectionview.CollectionSortBottomSheet
 import com.boardgamegeek.ui.collectionview.DeleteViewBottomSheet
 import com.boardgamegeek.ui.compose.*
-import com.boardgamegeek.ui.dialog.CollectionFilterDialogFragment
+import com.boardgamegeek.ui.dialog.CollectionFilterDialogFactory
 import com.boardgamegeek.ui.dialog.SaveViewDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.CollectionViewViewModel
@@ -47,6 +48,7 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.text.NumberFormat
 
 @AndroidEntryPoint
@@ -55,6 +57,7 @@ class CollectionActivity : BaseActivity() {
 
     private enum class BottomSheetType {
         Sort,
+        Filter,
         DeleteView,
     }
 
@@ -131,11 +134,7 @@ class CollectionActivity : BaseActivity() {
                                 filters,
                                 selectedViewId,
                                 onSort = { bottomSheet = BottomSheetType.Sort },
-                                onFilter = {
-                                    activity?.supportFragmentManager?.let {
-                                        CollectionFilterDialogFragment().show(it, "collection_filter")
-                                    }
-                                },
+                                onFilter = { bottomSheet = BottomSheetType.Filter },
                                 onSaveView = {
                                     activity?.supportFragmentManager?.let {
                                         val name = if (selectedViewId <= 0) "" else selectedViewName.orEmpty()
@@ -170,12 +169,22 @@ class CollectionActivity : BaseActivity() {
                     }
                 }
                 bottomSheet?.let {
+                    val context = LocalContext.current
                     when (it) {
                         BottomSheetType.Sort -> CollectionSortBottomSheet(
                             selectedSort = sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_UNKNOWN,
                             playsAreSynced = syncPlays,
                             onSort = { type -> viewModel.setSort(type) },
                             onDismissRequest = { bottomSheet = null },
+                        )
+                        BottomSheetType.Filter -> CollectionFilterBottomSheet(
+                            filters = filters,
+                            onFilter = { type ->
+                                CollectionFilterDialogFactory().create(context, type)?.let { dialog ->
+                                    dialog.createDialog(this@CollectionActivity, filters.find { filter -> filter.type == type })
+                                } ?: Timber.w("Couldn't find a filter dialog of type %s", type)
+                            },
+                            onDismissRequest = { bottomSheet = null }
                         )
                         BottomSheetType.DeleteView -> DeleteViewBottomSheet(
                             views = views,

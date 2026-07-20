@@ -3,11 +3,12 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
 class FavoriteFilterer(context: Context) : CollectionFilterer(context) {
     var isFavorite = false
 
-    override val typeResourceId = R.string.collection_filter_type_favorite
+    override val type = CollectionViewFilterType.Favorite.key
 
     override fun inflate(data: String) {
         isFavorite = data == FAVORITE

@@ -3,10 +3,11 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.provider.BggContract.Collection
 
 class MyRatingFilterer(context: Context) : RatingFilterer(context) {
-    override val typeResourceId = R.string.collection_filter_type_my_rating
+    override val type = CollectionViewFilterType.MyRating.key
 
     override val columnName = Collection.Columns.RATING
 

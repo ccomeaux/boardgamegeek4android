@@ -3,9 +3,10 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
 class InventoryLocationFilter(context: Context) : CollectionTextFilter(context) {
-    override val typeResourceId = R.string.collection_filter_type_inventory_location
+    override val type = CollectionViewFilterType.InventoryLocation.key
 
     override val iconResourceId: Int
         get() = R.drawable.ic_baseline_location_on_24

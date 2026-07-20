@@ -3,9 +3,10 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
 class AcquiredFromFilter(context: Context) : CollectionTextFilter(context) {
-    override val typeResourceId = R.string.collection_filter_type_acquired_from
+    override val type = CollectionViewFilterType.AcquiredFrom.key
 
     override val iconResourceId: Int
         get() = R.drawable.ic_baseline_shopping_cart_24

@@ -3,12 +3,13 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
 class CollectionNameFilter(context: Context) : CollectionFilterer(context) {
     var filterText = ""
     var startsWith = false
 
-    override val typeResourceId = R.string.collection_filter_type_collection_name
+    override val type = CollectionViewFilterType.CollectionName.key
 
     override fun inflate(data: String) {
         filterText = data.substringBeforeLast(DELIMITER)

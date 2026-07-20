@@ -3,17 +3,18 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.IntervalDelegate
 import com.boardgamegeek.extensions.andLess
 import com.boardgamegeek.extensions.andMore
-import java.util.*
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
+import java.util.Calendar
 
 class YearPublishedFilterer(context: Context) : CollectionFilterer(context) {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, upperBound)
     var max by IntervalDelegate(upperBound, LOWER_BOUND, upperBound)
 
-    override val typeResourceId = R.string.collection_filter_type_year_published
+    override val type = CollectionViewFilterType.YearPublished.key
 
     override val iconResourceId: Int
         get() = R.drawable.ic_baseline_calendar_today_24
@@ -30,7 +31,7 @@ class YearPublishedFilterer(context: Context) : CollectionFilterer(context) {
     override fun chipText(): String {
         val year = describeRange("-")
         return when {
-            min == LOWER_BOUND && max == upperBound -> return ""
+            min == LOWER_BOUND && max == upperBound -> ""
             min == LOWER_BOUND -> year.andLess()
             max == upperBound -> year.andMore()
             else -> year
@@ -52,7 +53,7 @@ class YearPublishedFilterer(context: Context) : CollectionFilterer(context) {
     @Suppress("SameParameterValue")
     private fun describeRange(rangeSeparator: String = " - "): String {
         return when {
-            min == LOWER_BOUND && max == upperBound -> return ""
+            min == LOWER_BOUND && max == upperBound -> ""
             min == LOWER_BOUND -> max.toString()
             max == upperBound -> min.toString()
             min == max -> max.toString()

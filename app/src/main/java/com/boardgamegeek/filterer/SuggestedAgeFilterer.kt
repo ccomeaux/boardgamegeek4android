@@ -3,9 +3,10 @@ package com.boardgamegeek.filterer
 import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.IntervalDelegate
-import java.util.*
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
+import java.util.Locale
 
 class SuggestedAgeFilterer(context: Context) : CollectionFilterer(context) {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
@@ -13,7 +14,7 @@ class SuggestedAgeFilterer(context: Context) : CollectionFilterer(context) {
     var includeUndefined = false
     var ignoreRange = false
 
-    override val typeResourceId = R.string.collection_filter_type_suggested_age
+    override val type = CollectionViewFilterType.SuggestedAge.key
 
     override fun inflate(data: String) {
         data.split(DELIMITER).run {

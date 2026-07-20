@@ -2,16 +2,17 @@ package com.boardgamegeek.filterer
 
 import android.content.Context
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.joinTo
 import com.boardgamegeek.mappers.mapToEnum
+import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionStatus
+import com.boardgamegeek.model.CollectionViewFilterType
 
 class CollectionStatusFilterer(context: Context) : CollectionFilterer(context) {
     var shouldJoinWithOr = false
     var selectedStatuses = BooleanArray(0)
 
-    override val typeResourceId = R.string.collection_filter_type_collection_status
+    override val type = CollectionViewFilterType.CollectionStatus.key
 
     override fun inflate(data: String) {
         shouldJoinWithOr = data.substringBefore(DELIMITER, "0") == "1"
@@ -29,7 +30,9 @@ class CollectionStatusFilterer(context: Context) : CollectionFilterer(context) {
 
     override fun chipText(): String {
         val entries = context.resources.getStringArray(R.array.collection_status_filter_entries)
-        return selectedStatuses.indices
+        return if (selectedStatuses.isEmpty())
+            ""
+        else selectedStatuses.indices
             .filter { selectedStatuses[it] }
             .map { entries[it] }
             .joinTo(if (shouldJoinWithOr) " | " else " & ")
