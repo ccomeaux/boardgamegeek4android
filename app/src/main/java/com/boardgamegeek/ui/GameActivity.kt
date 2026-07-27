@@ -67,7 +67,9 @@ import com.boardgamegeek.ui.game.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.ForumsViewModel
 import com.boardgamegeek.ui.viewmodel.GameViewModel
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +93,7 @@ class GameActivity : BaseActivity() {
         val wasOpenedFromShortcut = intent.getBooleanExtra(KEY_FROM_SHORTCUT, false)
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "Game")
                 param(FirebaseAnalytics.Param.ITEM_ID, gameId.toString())
                 param(FirebaseAnalytics.Param.ITEM_NAME, gameName)
@@ -213,7 +215,7 @@ class GameActivity : BaseActivity() {
                                 },
                                 onFavoriteToggled = { game?.let { viewModel.updateFavorite(!it.isFavorite) } },
                                 onViewUsers = { GameUsersDialogFragment.launch(this) },
-                                onShare = { shareGame(gameId, gameName, "Game", firebaseAnalytics) },
+                                onShare = { shareGame(gameId, gameName, "Game", Firebase.analytics) },
                                 onPinShortcut = { viewModel.createShortcut() }
                             )
                         },

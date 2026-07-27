@@ -69,7 +69,9 @@ import com.boardgamegeek.ui.compose.PullToRefreshBox
 import com.boardgamegeek.ui.compose.UpAppBarAction
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.PlayViewModel
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
@@ -92,7 +94,7 @@ class PlayActivity : BaseActivity() {
         val internalId = intent.getLongExtra(KEY_ID, INVALID_ID.toLong())
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "Play")
                 param(FirebaseAnalytics.Param.ITEM_ID, internalId.toString())
             }
@@ -304,7 +306,7 @@ class PlayActivity : BaseActivity() {
         }
         val text = sb.toString()
         share(subject, text, R.string.share_play_title)
-        firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SHARE) {
+        Firebase.analytics.logEvent(FirebaseAnalytics.Event.SHARE) {
             param(FirebaseAnalytics.Param.CONTENT_TYPE, "Play")
             param(FirebaseAnalytics.Param.ITEM_ID, play.playId.toString())
             param(FirebaseAnalytics.Param.ITEM_NAME, subject)

@@ -48,7 +48,9 @@ import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.GeekListViewModel
 import com.boardgamegeek.util.XmlApiMarkupConverter
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -67,7 +69,7 @@ class GeekListActivity : BaseActivity() {
         geekListTitle = intent.getStringExtra(KEY_TITLE).orEmpty()
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "GeekList")
                 param(FirebaseAnalytics.Param.ITEM_ID, geekListId.toString())
                 param(FirebaseAnalytics.Param.ITEM_NAME, geekListTitle)
@@ -205,7 +207,7 @@ class GeekListActivity : BaseActivity() {
         val uri = createBggUri("geeklist", geekListId)
         share(getString(R.string.share_geeklist_subject), "$description\n\n$uri")
 
-        firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SHARE) {
+        Firebase.analytics.logEvent(FirebaseAnalytics.Event.SHARE) {
             param(FirebaseAnalytics.Param.CONTENT_TYPE, "GeekList")
             param(FirebaseAnalytics.Param.ITEM_ID, geekListId.toString())
             param(FirebaseAnalytics.Param.ITEM_ID, geekListTitle)

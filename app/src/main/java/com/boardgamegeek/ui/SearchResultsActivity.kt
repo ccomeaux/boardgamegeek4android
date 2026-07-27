@@ -39,6 +39,8 @@ import com.boardgamegeek.model.Status
 import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.SearchViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.analytics
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -103,7 +105,7 @@ class SearchResultsActivity : BaseActivity() {
                                     },
                                     onShare = {
                                         context.getActivity()
-                                            ?.shareGames(selectedIds.map { it to nameFromId(it).orEmpty() }, "Search", firebaseAnalytics)
+                                            ?.shareGames(selectedIds.map { it to nameFromId(it).orEmpty() }, "Search", Firebase.analytics)
                                         selectedIds.clear()
                                     },
                                     onView = {

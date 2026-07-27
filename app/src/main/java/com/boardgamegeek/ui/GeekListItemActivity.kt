@@ -46,7 +46,9 @@ import com.boardgamegeek.ui.GameActivity.Companion.start
 import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.util.XmlApiMarkupConverter
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
@@ -69,7 +71,7 @@ class GeekListItemActivity : BaseActivity() {
         geekListItem = intent.getParcelableCompat(KEY_ITEM) ?: GeekListItem()
 
         if (savedInstanceState == null && geekListItem.objectId != BggContract.INVALID_ID) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "GeekListItem")
                 param(FirebaseAnalytics.Param.ITEM_ID, geekListItem.objectId.toString())
                 param(FirebaseAnalytics.Param.ITEM_NAME, geekListItem.objectName)

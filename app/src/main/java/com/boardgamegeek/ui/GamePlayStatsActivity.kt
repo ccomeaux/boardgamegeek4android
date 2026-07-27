@@ -19,7 +19,9 @@ import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.ui.compose.UpAppBarAction
 import com.boardgamegeek.ui.theme.BggAppTheme
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -55,7 +57,7 @@ class GamePlayStatsActivity : BaseActivity() {
     }
 
     private fun logViewItemEvent() {
-        firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+        Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
             param(FirebaseAnalytics.Param.CONTENT_TYPE, "GamePlayStats")
             param(FirebaseAnalytics.Param.ITEM_ID, gameId.toString())
             param(FirebaseAnalytics.Param.ITEM_NAME, gameName)

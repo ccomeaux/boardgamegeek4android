@@ -43,7 +43,9 @@ import com.boardgamegeek.ui.person.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.ForumsViewModel
 import com.boardgamegeek.ui.viewmodel.PersonViewModel
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -58,7 +60,7 @@ class PersonActivity : BaseActivity() {
         val personType = intent.getSerializableCompat(KEY_PERSON_TYPE) ?: Type.Designer
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "Person")
                 param(FirebaseAnalytics.Param.ITEM_ID, id.toString())
                 param(FirebaseAnalytics.Param.ITEM_NAME, name)

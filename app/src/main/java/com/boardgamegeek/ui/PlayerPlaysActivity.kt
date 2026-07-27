@@ -26,7 +26,9 @@ import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.PlayerPlaysViewModel
 import com.boardgamegeek.util.XmlApiMarkupConverter
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -39,7 +41,7 @@ class PlayerPlaysActivity : BaseActivity() {
         val playerName = intent.getStringExtra(KEY_PLAYER_NAME).orEmpty()
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM_LIST) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM_LIST) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "PlayerPlays")
                 param(FirebaseAnalytics.Param.ITEM_NAME, playerName)
             }

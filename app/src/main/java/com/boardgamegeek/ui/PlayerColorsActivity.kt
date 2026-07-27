@@ -69,6 +69,8 @@ import com.boardgamegeek.ui.compose.EmptyContent
 import com.boardgamegeek.ui.compose.ListItemDefaults
 import com.boardgamegeek.ui.compose.SwipeToDeleteBackground
 import com.boardgamegeek.ui.compose.UpAppBarAction
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.analytics
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -100,7 +102,7 @@ class PlayerColorsActivity : BaseActivity() {
         }
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "PlayerColors")
                 param(FirebaseAnalytics.Param.ITEM_ID, username.orEmpty())
                 param(FirebaseAnalytics.Param.ITEM_NAME, playerName.orEmpty())

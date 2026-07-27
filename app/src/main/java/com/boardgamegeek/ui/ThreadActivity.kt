@@ -43,7 +43,9 @@ import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.compose.ListItemDefaults
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.ThreadViewModel
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.FlowPreview
@@ -84,7 +86,7 @@ class ThreadActivity : BaseActivity() {
         }
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "Thread")
                 param(FirebaseAnalytics.Param.ITEM_ID, threadId.toString())
                 param(FirebaseAnalytics.Param.ITEM_NAME, threadSubject)
@@ -245,7 +247,7 @@ class ThreadActivity : BaseActivity() {
                         $link
                         """.trimIndent(), R.string.title_share
         )
-        firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SHARE) {
+        Firebase.analytics.logEvent(FirebaseAnalytics.Event.SHARE) {
             param(FirebaseAnalytics.Param.CONTENT_TYPE, "Thread")
             param(FirebaseAnalytics.Param.ITEM_ID, threadId.toString())
             param(
@@ -265,7 +267,7 @@ class ThreadActivity : BaseActivity() {
     
             ${article.link}""".trimIndent()
         share(getString(R.string.share_thread_subject), message, R.string.title_share)
-        firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SHARE) {
+        Firebase.analytics.logEvent(FirebaseAnalytics.Event.SHARE) {
             param(FirebaseAnalytics.Param.ITEM_ID, article.id.toString())
             param(
                 FirebaseAnalytics.Param.ITEM_NAME,

@@ -23,7 +23,9 @@ import coil3.request.crossfade
 import coil3.toBitmap
 import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.ui.compose.BggLoadingIndicator
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
@@ -46,7 +48,7 @@ class ImageActivity : BaseActivity() {
         val gameName = intent.getStringExtra(KEY_GAME_NAME)
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "Image")
                 param(FirebaseAnalytics.Param.ITEM_ID, imageUrl.toUri().lastPathSegment.orEmpty())
             }
