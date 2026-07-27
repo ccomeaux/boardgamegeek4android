@@ -6,6 +6,7 @@ import android.accounts.AccountManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -89,6 +90,10 @@ class LoginActivity : BaseActivity() {
                 } else {
                     // do nothing?
                 }
+            }
+
+            BackHandler(enabled = isAuthenticating) {
+                viewModel.cancel()
             }
 
             BggAppTheme {
@@ -212,7 +217,7 @@ class LoginActivity : BaseActivity() {
 }
 
 @Composable
-fun LoginScreen(
+private fun LoginScreen(
     initialUsername: String?,
     isRequestingNewAccount: Boolean,
     isAuthenticating: Boolean,
@@ -308,7 +313,7 @@ fun LoginScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun LoginScreenPreview() {
+private fun LoginScreenPreview() {
     BggAppTheme {
         LoginScreen(
             initialUsername = "Username",
