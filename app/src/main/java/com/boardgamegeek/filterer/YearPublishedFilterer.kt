@@ -17,7 +17,7 @@ class YearPublishedFilterer(context: Context) : CollectionFilterer(context) {
     override val type = CollectionViewFilterType.YearPublished.key
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_calendar_today_24
+        get() = R.drawable.year_24px
 
     override fun inflate(data: String) {
         data.split(DELIMITER).run {

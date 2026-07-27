@@ -546,7 +546,7 @@ private fun ArticleScreen(
                                 relativeEditTimestamp,
                                 article.numberOfEdits.toFormattedString(),
                             ),
-                            icon = painterResource(id = R.drawable.ic_outline_edit_18),
+                            icon = painterResource(id = R.drawable.edit_24px),
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }

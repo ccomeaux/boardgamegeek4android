@@ -12,7 +12,7 @@ class GeekRatingFilterer(context: Context) : RatingFilterer(context) {
     override val columnName = Games.Columns.STATS_BAYES_AVERAGE
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_hotel_class_24
+        get() = R.drawable.geek_rating_24px
 
     override fun chipText() = describe(R.string.unrated_abbr)
 

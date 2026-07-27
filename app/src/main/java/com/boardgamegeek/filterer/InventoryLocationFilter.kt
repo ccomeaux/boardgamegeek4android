@@ -9,7 +9,7 @@ class InventoryLocationFilter(context: Context) : CollectionTextFilter(context) 
     override val type = CollectionViewFilterType.InventoryLocation.key
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_location_on_24
+        get() = R.drawable.location_24px
 
     override fun chipText() = chipText(context.getString(R.string.at))
 

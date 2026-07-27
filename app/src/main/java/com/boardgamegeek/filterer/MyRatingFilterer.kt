@@ -12,7 +12,7 @@ class MyRatingFilterer(context: Context) : RatingFilterer(context) {
     override val columnName = Collection.Columns.RATING
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_star_rate_24
+        get() = R.drawable.star_rate_24px
 
     override fun chipText() = describe(R.string.unrated_abbr)
 

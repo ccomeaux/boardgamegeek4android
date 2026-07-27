@@ -20,7 +20,7 @@ class RecommendedPlayerCountFilterer(context: Context) : CollectionFilterer(cont
     override fun deflate() = "$playerCount$DELIMITER$recommendation"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_group_24
+        get() = R.drawable.recommended_player_count_24px
 
     override fun chipText(): String {
         return context.getString(

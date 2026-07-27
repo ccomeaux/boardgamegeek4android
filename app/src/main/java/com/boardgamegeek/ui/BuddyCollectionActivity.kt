@@ -159,7 +159,7 @@ private fun BuddyCollectionTopBar(
                 onClick = { onRandomClick() },
                 enabled = hasCollectionItems,
             ) {
-                Icon(painterResource(R.drawable.ic_baseline_casino_24), contentDescription = stringResource(R.string.menu_collection_random_game))
+                Icon(painterResource(R.drawable.random_24px), contentDescription = stringResource(R.string.menu_collection_random_game))
             }
             DropdownMenu(
                 expanded = expandedMenu,

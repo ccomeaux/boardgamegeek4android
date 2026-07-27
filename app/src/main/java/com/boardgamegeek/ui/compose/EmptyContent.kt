@@ -117,7 +117,7 @@ private fun EmptyContentFullSizeScrollablePreview() {
     BggAppTheme {
         EmptyFullSizeScrollableContent(
             R.string.search_initial_help,
-            painterResource(R.drawable.ic_twotone_comment_48),
+            painterResource(R.drawable.comment_24px),
             Modifier.padding(0.dp)
         )
     }
@@ -129,7 +129,7 @@ private fun EmptyListContentPreviewLightDark() {
     BggAppTheme {
         EmptyFullSizeScrollableContent(
             R.string.empty_comments,
-            painterResource(R.drawable.ic_twotone_comment_48),
+            painterResource(R.drawable.comment_24px),
         )
     }
 }

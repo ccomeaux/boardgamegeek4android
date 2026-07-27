@@ -407,6 +407,7 @@
 	<string name="collection_filter_community">Community</string>
 	<string name="collection_filter_personal">Collection</string>
 	<string name="collection_filter_private_info">Private Info</string>
+	<string name="collection_filter_local">Local</string>
 	<string name="collection_sort_stats">Info</string>
 	<string name="collection_sort_community">Community</string>
 	<string name="collection_sort_personal">Collection</string>

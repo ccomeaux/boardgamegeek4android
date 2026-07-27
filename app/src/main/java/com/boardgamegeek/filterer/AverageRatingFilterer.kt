@@ -12,7 +12,7 @@ class AverageRatingFilterer(context: Context) : RatingFilterer(context) {
     override val columnName = Games.Columns.STATS_AVERAGE
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_star_half_24
+        get() = R.drawable.average_rating_24px
 
     override fun chipText() = describe(R.string.unrated_abbr)
 

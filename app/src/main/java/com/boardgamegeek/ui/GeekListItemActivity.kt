@@ -265,7 +265,7 @@ private fun GeekListItemCommentContent(
     if (comments.isEmpty()) {
         EmptyFullSizeScrollableContent(
             textResource = R.string.empty_comments,
-            iconPainter = painterResource(R.drawable.ic_twotone_comment_48),
+            iconPainter = painterResource(R.drawable.comment_24px),
             scrollState = scrollState,
             padding = contentPadding,
         )

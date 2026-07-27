@@ -9,7 +9,7 @@ class CommentFilter(context: Context) : CollectionTextFilter(context) {
     override val type = CollectionViewFilterType.Comment.key
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_twotone_comment_48
+        get() = R.drawable.comment_24px
 
     override fun chipText() = chipText("")
 

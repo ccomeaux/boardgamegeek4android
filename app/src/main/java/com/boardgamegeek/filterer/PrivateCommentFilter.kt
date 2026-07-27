@@ -9,7 +9,7 @@ class PrivateCommentFilter(context: Context) : CollectionTextFilter(context) {
     override val type = CollectionViewFilterType.PrivateComment.key
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_3p_24
+        get() = R.drawable.private_comment_24px
 
     override fun chipText() = chipText("")
 

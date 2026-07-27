@@ -19,7 +19,7 @@ class CollectionNameFilter(context: Context) : CollectionFilterer(context) {
     override fun deflate() = "$filterText$DELIMITER${if (startsWith) "1" else "0"}"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_format_quote_24
+        get() = R.drawable.quote_24px
 
     override fun chipText() = if (startsWith) "$filterText*" else "*$filterText*"
 

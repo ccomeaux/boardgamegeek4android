@@ -121,7 +121,7 @@ private val sections = listOf(
             FilterEntry(
                 R.string.menu_collection_status,
                 CollectionViewFilterType.CollectionStatus,
-                R.drawable.ic_baseline_library_books_24,
+                R.drawable.collection_24px,
             ),
             FilterEntry(
                 R.string.menu_my_rating,
@@ -156,7 +156,7 @@ private val sections = listOf(
             FilterEntry(
                 R.string.menu_private_comment,
                 CollectionViewFilterType.PrivateComment,
-                R.drawable.ic_baseline_3p_24, // TODO
+                R.drawable.private_comment_24px,
             ),
         ),
     ),
@@ -166,12 +166,12 @@ private val sections = listOf(
             FilterEntry(
                 R.string.menu_collection_name,
                 CollectionViewFilterType.CollectionName,
-                R.drawable.ic_baseline_format_quote_24,
+                R.drawable.quote_24px,
             ),
             FilterEntry(
                 R.string.menu_expansion_status,
                 CollectionViewFilterType.Subtype,
-                R.drawable.ic_baseline_flip_to_back_24,
+                R.drawable.expansion_24px,
             ),
             FilterEntry(
                 R.string.menu_number_of_players,
@@ -181,12 +181,12 @@ private val sections = listOf(
             FilterEntry(
                 R.string.menu_year_published,
                 CollectionViewFilterType.YearPublished,
-                R.drawable.ic_baseline_calendar_today_24,
+                R.drawable.year_24px,
             ),
             FilterEntry(
                 R.string.menu_play_time,
                 CollectionViewFilterType.PlayTime,
-                R.drawable.ic_baseline_schedule_24,
+                R.drawable.play_time_24px,
             ),
             FilterEntry(
                 R.string.menu_suggested_age,
@@ -201,22 +201,22 @@ private val sections = listOf(
             FilterEntry(
                 R.string.menu_geek_ranking,
                 CollectionViewFilterType.GeekRanking,
-                R.drawable.ic_baseline_emoji_events_24,
+                R.drawable.trophy_24px,
             ),
             FilterEntry(
                 R.string.menu_geek_rating,
                 CollectionViewFilterType.GeekRating,
-                R.drawable.ic_baseline_hotel_class_24,
+                R.drawable.geek_rating_24px,
             ),
             FilterEntry(
                 R.string.menu_average_rating,
                 CollectionViewFilterType.AverageRating,
-                R.drawable.ic_baseline_star_half_24,
+                R.drawable.average_rating_24px,
             ),
             FilterEntry(
                 R.string.menu_recommended_player_count,
                 CollectionViewFilterType.RecommendedPlayerCount,
-                R.drawable.ic_baseline_group_24,
+                R.drawable.recommended_player_count_24px,
             ),
             FilterEntry(
                 R.string.menu_average_weight,
@@ -226,7 +226,7 @@ private val sections = listOf(
         ),
     ),
     FilterSection(
-        R.string.collection_sort_local, // TODO
+        R.string.collection_filter_local,
         listOf(
             FilterEntry(
                 R.string.menu_favorite,

@@ -53,7 +53,7 @@ private fun ErrorContentPreview() {
     BggAppTheme {
         ErrorContent(
             "A long error message. I mean a really long one. I mean a really, really long one.",
-            painterResource(R.drawable.ic_twotone_comment_48),
+            painterResource(R.drawable.comment_24px),
             Modifier.padding(vertical = 8.dp, horizontal = 16.dp)
         )
     }

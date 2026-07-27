@@ -23,7 +23,7 @@ class PlayCountFilterer(context: Context) : CollectionFilterer(context) {
     override fun deflate() = "$min$DELIMITER$max"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_event_available_24
+        get() = R.drawable.log_play_24px
 
     override fun chipText(): String {
         return describeRange()

@@ -17,7 +17,7 @@ class FavoriteFilterer(context: Context) : CollectionFilterer(context) {
     override fun deflate() = if (isFavorite) FAVORITE else NOT_FAVORITE
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_favorite_24
+        get() = R.drawable.favorite_filled_24px
 
     override fun chipText() = context.getString(if (isFavorite) R.string.favorites else R.string.not_favorites)
 

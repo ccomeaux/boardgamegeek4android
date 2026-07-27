@@ -532,7 +532,7 @@ private fun GeekListCommentContent(
     if (comments.isEmpty()) {
         EmptyFullSizeScrollableContent(
             R.string.empty_comments,
-            painterResource(R.drawable.ic_twotone_comment_48),
+            painterResource(R.drawable.comment_24px),
             scrollState = scrollState,
         )
     } else {

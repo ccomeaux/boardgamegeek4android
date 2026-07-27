@@ -43,7 +43,7 @@ fun GameLinkedItemsScreen(
                 GameDetailsFlowRow(
                     list = baseGames,
                     headerText = headerText,
-                    moreButtonIconId = R.drawable.ic_baseline_flip_to_front_24,
+                    moreButtonIconId = R.drawable.base_game_24px,
                     onItemClick = { onItemClick(it) },
                     onMoreClick = { onMoreClick(headerText, GameViewModel.ProducerType.BASE_GAME) },
                 )
@@ -53,7 +53,7 @@ fun GameLinkedItemsScreen(
                 GameDetailsFlowRow(
                     list = expansions,
                     headerText = headerText,
-                    moreButtonIconId = R.drawable.ic_baseline_flip_to_front_24,
+                    moreButtonIconId = R.drawable.expansion_24px,
                     onItemClick = { onItemClick(it) },
                     onMoreClick = { onMoreClick(headerText, GameViewModel.ProducerType.EXPANSION) },
                 )

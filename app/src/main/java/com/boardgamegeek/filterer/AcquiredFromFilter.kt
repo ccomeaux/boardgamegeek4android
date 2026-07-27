@@ -9,7 +9,7 @@ class AcquiredFromFilter(context: Context) : CollectionTextFilter(context) {
     override val type = CollectionViewFilterType.AcquiredFrom.key
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_shopping_cart_24
+        get() = R.drawable.shopping_cart_24px
 
     override fun chipText() = chipText(context.getString(R.string.from))
 
