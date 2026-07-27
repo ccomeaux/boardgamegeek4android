@@ -1,10 +1,9 @@
 package com.boardgamegeek.repository
 
 import android.content.Context
-import androidx.core.os.bundleOf
+import android.os.Bundle
 import com.boardgamegeek.auth.BggCookieJar
 import com.boardgamegeek.model.AuthToken
-import com.boardgamegeek.extensions.*
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.gson.JsonObject
 import okhttp3.OkHttpClient
@@ -68,12 +67,11 @@ class AuthRepository(
             Timber.w("Successful $method login")
         else
             Timber.w("Failed $method login: $error")
-        firebaseAnalytics.logEvent(
-            FirebaseAnalytics.Event.LOGIN, bundleOf(
-                FirebaseAnalytics.Param.METHOD to method,
-                FirebaseAnalytics.Param.SUCCESS to error.isNotBlank().toString(),
-                "Error" to error,
-            )
-        )
+        val bundle = Bundle().apply {
+            putString(FirebaseAnalytics.Param.METHOD, method)
+            putString(FirebaseAnalytics.Param.SUCCESS, error.isNotBlank().toString())
+            if (error.isNotBlank()) putString("Error", error)
+        }
+        firebaseAnalytics.logEvent(FirebaseAnalytics.Event.LOGIN, bundle)
     }
 }
