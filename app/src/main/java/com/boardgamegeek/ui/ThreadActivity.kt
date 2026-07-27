@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @AndroidEntryPoint
@@ -185,7 +186,7 @@ class ThreadActivity : BaseActivity() {
 
         LaunchedEffect(listState) {
             snapshotFlow { listState.firstVisibleItemIndex }
-                .debounce(500L)
+                .debounce(500L.milliseconds)
                 .collectLatest { index ->
                     thread.getOrNull(index)?.let {
                         prefs.edit { putInt(getThreadKey(threadId), it.id) }
