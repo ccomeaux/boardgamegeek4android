@@ -11,7 +11,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -86,7 +85,6 @@ class PlayersActivity : BaseActivity() {
                                     viewModel.filter("")
                                     filterOpen.targetState = false
                                 } else {
-                                    // TODO request focus?
                                     filterOpen.targetState = true
                                 }
                             },
@@ -214,65 +212,59 @@ private fun PlayersScreen(
     focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    when {
-        players == null -> {
-            BggLoadingIndicatorBox(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+    ) {
+        var textFieldValue by remember { mutableStateOf("") }
+        AnimatedVisibility(
+            visibleState = showFilter,
+        ) {
+            TextField(
+                value = textFieldValue,
+                maxLines = 1,
+                onValueChange = {
+                    textFieldValue = it
+                    onFilter(it)
+                },
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding)
-            )
-        }
-        players.isEmpty() -> {
-            EmptyFullSizeScrollableContent(
-                R.string.empty_players,
-                painterResource(R.drawable.person_24px),
-                padding = contentPadding,
-            )
-        }
-        else -> {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding)
-            ) {
-                var textFieldValue by remember { mutableStateOf("") }
-                AnimatedVisibility(
-                    visibleState = showFilter,
-                ) {
-                    TextField(
-                        value = textFieldValue,
-                        maxLines = 1,
-                        onValueChange = {
-                            textFieldValue = it
-                            onFilter(it)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = dimensionResource(R.dimen.material_margin_horizontal),
-                                vertical = dimensionResource(R.dimen.material_margin_vertical)
-                            )
-                            .focusRequester(focusRequester)
-                            .focusable(),
-                        shape = MaterialTheme.shapes.small,
-                        placeholder = { Text("Filter") },
-                        leadingIcon = { Icon(painterResource(R.drawable.filter_list_24px), contentDescription = null) },
-                        trailingIcon = {
-                            IconButton(onClick = {
-                                textFieldValue = ""
-                                onFilter("")
-                            }) {
-                                Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
-                            }
-                        }
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = dimensionResource(R.dimen.material_margin_horizontal),
+                        vertical = dimensionResource(R.dimen.material_margin_vertical)
                     )
-                }
-                LaunchedEffect(showFilter.isIdle && showFilter.currentState) {
-                    if (showFilter.isIdle && showFilter.currentState) {
-                        focusRequester.requestFocus()
-                        keyboardController?.show()
+                    .focusRequester(focusRequester),
+                shape = MaterialTheme.shapes.small,
+                placeholder = { Text("Filter") },
+                leadingIcon = { Icon(painterResource(R.drawable.filter_list_24px), contentDescription = null) },
+                trailingIcon = {
+                    IconButton(onClick = {
+                        textFieldValue = ""
+                        onFilter("")
+                    }) {
+                        Icon(painterResource(R.drawable.clear_24px), contentDescription = null)
                     }
                 }
+            )
+            LaunchedEffect(Unit) {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            }
+        }
+        when {
+            players == null -> {
+                BggLoadingIndicatorBox(
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            players.isEmpty() -> {
+                EmptyFullSizeScrollableContent(
+                    R.string.empty_players,
+                    painterResource(R.drawable.person_24px),
+                )
+            }
+            else -> {
                 LazyColumn(modifier = modifier.fillMaxSize()) {
                     players.forEach { (headerText, playerList) ->
                         stickyHeader {
