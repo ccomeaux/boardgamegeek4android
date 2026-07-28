@@ -42,6 +42,8 @@ import timber.log.Timber
 
 @AndroidEntryPoint
 class DataActivity : BaseActivity() {
+    private val viewModel by viewModels<DataPortViewModel>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -56,67 +58,36 @@ class DataActivity : BaseActivity() {
             val drawerState = rememberDrawerState(DrawerValue.Closed)
             val snackbarHostState = remember { SnackbarHostState() }
 
-            val viewModel by viewModels<DataPortViewModel>()
             val message by viewModel.message.observeAsState()
             val collectionViewProgress by viewModel.collectionViewProgress.observeAsState(ProgressData())
             val gameProgress by viewModel.gameProgress.observeAsState(ProgressData())
             val userProgress by viewModel.userProgress.observeAsState(ProgressData())
 
-            val collectionViewsExportLauncher = rememberLauncherForActivityResult(
-                ExportFileContract()
-            ) { uri ->
-                uri?.let {
-                    tryUriPermission(it)
-                    viewModel.exportCollectionViews(it)
-                    logAction("Export")
-                }
+            val collectionViewsExportLauncher = rememberLauncherForActivityResult(ExportFileContract()) { uri ->
+                uri?.let { handleExport(it, viewModel::exportCollectionViews) }
             }
-            val collectionViewsImportLauncher = rememberLauncherForActivityResult(
-                ImportFileContract()
-            ) { uri ->
-                uri?.let {
-                    tryUriPermission(it)
-                    viewModel.importCollectionViews(it)
-                    logAction("Import")
-                }
+            val collectionViewsImportLauncher = rememberLauncherForActivityResult(ImportFileContract()) { uri ->
+                uri?.let { handleImport(it, viewModel::importCollectionViews) }
             }
 
             val gamesExportLauncher = rememberLauncherForActivityResult(ExportFileContract()) { uri ->
-                uri?.let {
-                    tryUriPermission(it)
-                    viewModel.exportGames(it)
-                    logAction("Export")
-                }
+                uri?.let { handleExport(it, viewModel::exportGames) }
             }
             val gamesImportLauncher = rememberLauncherForActivityResult(ImportFileContract()) { uri ->
-                uri?.let {
-                    tryUriPermission(it)
-                    viewModel.importGames(it)
-                    logAction("Import")
-                }
+                uri?.let { handleImport(it, viewModel::importGames) }
             }
 
             val usersExportLauncher = rememberLauncherForActivityResult(ExportFileContract()) { uri ->
-                uri?.let {
-                    tryUriPermission(it)
-                    viewModel.exportUsers(it)
-                    logAction("Export")
-                }
+                uri?.let { handleExport(it, viewModel::exportUsers) }
             }
             val usersImportLauncher = rememberLauncherForActivityResult(ImportFileContract()) { uri ->
-                uri?.let {
-                    tryUriPermission(it)
-                    viewModel.importUsers(it)
-                    logAction("Import")
-                }
+                uri?.let { handleImport(it, viewModel::importUsers) }
             }
 
             BggAppTheme {
                 LaunchedEffect(message) {
                     message?.getContentIfNotHandled()?.let {
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar(it)
-                        }
+                        snackbarHostState.showSnackbar(it)
                     }
                 }
 
@@ -151,6 +122,18 @@ class DataActivity : BaseActivity() {
                 }
             }
         }
+    }
+
+    private fun handleExport(uri: Uri, action: (Uri) -> Unit) {
+        tryUriPermission(uri)
+        action(uri)
+        logAction("Export")
+    }
+
+    private fun handleImport(uri: Uri, action: (Uri) -> Unit) {
+        tryUriPermission(uri)
+        action(uri)
+        logAction("Import")
     }
 
     private fun tryUriPermission(uri: Uri) {
@@ -190,12 +173,12 @@ private fun DataScreenContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(dimensionResource(R.dimen.material_margin_horizontal))
+            .padding(dimensionResource(R.dimen.material_margin_horizontal)),
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_standard))
     ) {
         Text(
             text = stringResource(R.string.description_backup),
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(bottom = dimensionResource(R.dimen.padding_extra)),
         )
 
         DataStepRow(
@@ -222,41 +205,31 @@ private fun DataScreenContent(
             onImportClick = onImportUsers,
         )
 
-        HorizontalDivider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(8.dp),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = dimensionResource(R.dimen.padding_standard)),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+        OutlinedButton(
+            onClick = { showDeleteConfirmation = true },
+            modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            OutlinedButton(
-                onClick = { showDeleteConfirmation = true }
-            ) {
-                Text(stringResource(R.string.delete_all_data))
-            }
+            Text(stringResource(R.string.delete_all_data))
         }
 
         if (showDeleteConfirmation) {
             AlertDialog(
                 onDismissRequest = { showDeleteConfirmation = false },
-                title = { Text(text = stringResource(id = R.string.delete_all_data_title)) },
-                text = { Text(text = stringResource(id = R.string.delete_all_data_message)) },
+                title = { Text(text = stringResource(R.string.delete_all_data_title)) },
+                text = { Text(text = stringResource(R.string.delete_all_data_message)) },
                 confirmButton = {
                     TextButton(onClick = {
                         onDeleteData()
                         showDeleteConfirmation = false
                     }) {
-                        Text(text = stringResource(id = R.string.delete))
+                        Text(text = stringResource(R.string.delete))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDeleteConfirmation = false }) {
-                        Text(text = stringResource(id = R.string.cancel))
+                        Text(text = stringResource(R.string.cancel))
                     }
                 }
             )
@@ -334,26 +307,25 @@ private fun DataStepRow(
             style = MaterialTheme.typography.bodyMedium
         )
 
+        val indicatorModifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = dimensionResource(R.dimen.padding_half))
+            .height(dimensionResource(R.dimen.progress_bar_height))
+
         when (progressData.mode) {
             ProgressData.Mode.OFF -> {
                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.progress_bar_height) + (dimensionResource(R.dimen.padding_half) * 2)))
             }
             ProgressData.Mode.INDETERMINATE -> {
                 LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = dimensionResource(R.dimen.padding_half))
-                        .height(dimensionResource(R.dimen.progress_bar_height)),
+                    modifier = indicatorModifier,
                     strokeCap = StrokeCap.Butt,
                 )
             }
             ProgressData.Mode.DETERMINATE -> {
                 LinearProgressIndicator(
                     progress = { progressData.progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = dimensionResource(R.dimen.padding_half))
-                        .height(dimensionResource(R.dimen.progress_bar_height)),
+                    modifier = indicatorModifier,
                     strokeCap = StrokeCap.Butt,
                 )
             }
@@ -362,7 +334,7 @@ private fun DataStepRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = dimensionResource(R.dimen.padding_standard)),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Button(
@@ -371,8 +343,6 @@ private fun DataStepRow(
             ) {
                 Text(text = stringResource(R.string.title_export))
             }
-
-            Spacer(modifier = Modifier.width(24.dp))
 
             Button(
                 onClick = onImportClick,
