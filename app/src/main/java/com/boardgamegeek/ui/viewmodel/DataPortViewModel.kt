@@ -18,9 +18,15 @@ import com.boardgamegeek.livedata.ProgressData
 import com.boardgamegeek.livedata.ProgressLiveData
 import com.boardgamegeek.mappers.mapToModel
 import com.boardgamegeek.mappers.mapForExport
+import com.boardgamegeek.repository.ArtistRepository
+import com.boardgamegeek.repository.CategoryRepository
 import com.boardgamegeek.repository.CollectionViewRepository
+import com.boardgamegeek.repository.DesignerRepository
 import com.boardgamegeek.repository.GameRepository
+import com.boardgamegeek.repository.ImageRepository
+import com.boardgamegeek.repository.MechanicRepository
 import com.boardgamegeek.repository.PlayRepository
+import com.boardgamegeek.repository.PublisherRepository
 import com.boardgamegeek.repository.UserRepository
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -38,9 +44,15 @@ import javax.inject.Inject
 @HiltViewModel
 class DataPortViewModel @Inject constructor(
     application: Application,
+    private val artistRepository: ArtistRepository,
+    private val categoryRepository: CategoryRepository,
     private val collectionViewRepository: CollectionViewRepository,
+    private val designerRepository: DesignerRepository,
     private val gameRepository: GameRepository,
+    private val imageRepository: ImageRepository,
+    private val mechanicRepository: MechanicRepository,
     private val playRepository: PlayRepository,
+    private val publisherRepository: PublisherRepository,
     private val userRepository: UserRepository,
 ) : AndroidViewModel(application) {
 
@@ -112,6 +124,21 @@ class DataPortViewModel @Inject constructor(
             ) { record: UserForExport, writer: JsonWriter ->
                 gson.toJson(record, UserForExport::class.java, writer)
             }
+        }
+    }
+
+    fun clearAllData() {
+        viewModelScope.launch {
+            gameRepository.deleteAll()
+            designerRepository.deleteAll()
+            artistRepository.deleteAll()
+            publisherRepository.deleteAll()
+            categoryRepository.deleteAll()
+            mechanicRepository.deleteAll()
+            collectionViewRepository.deleteAll()
+            playRepository.deletePlays()
+            userRepository.deleteUsers()
+            imageRepository.deleteAll()
         }
     }
 

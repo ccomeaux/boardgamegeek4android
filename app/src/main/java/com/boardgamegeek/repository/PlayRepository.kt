@@ -727,7 +727,7 @@ class PlayRepository(
 
     // endregion
 
-    suspend fun resetPlays() {
+    suspend fun requestFullSync() {
         // resets the sync timestamps, removes the plays' hashcode, and request a sync
         syncPrefs.clearPlaysTimestamps()
         val count = playDao.clearSyncHashCodes()

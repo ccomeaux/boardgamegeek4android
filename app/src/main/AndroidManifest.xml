@@ -351,7 +351,7 @@
 		</activity>
 		<activity
 			android:name=".ui.DataActivity"
-			android:label="@string/title_backup">
+			android:label="@string/title_data">
 			<meta-data
 				android:name="android.support.PARENT_ACTIVITY"
 				android:value=".ui.HomeActivity" />
@@ -381,10 +381,6 @@
 			</intent-filter>
 			<intent-filter>
 				<action android:name="@string/intent_action_sync" />
-				<category android:name="android.intent.category.DEFAULT" />
-			</intent-filter>
-			<intent-filter>
-				<action android:name="@string/intent_action_data" />
 				<category android:name="android.intent.category.DEFAULT" />
 			</intent-filter>
 		</activity>

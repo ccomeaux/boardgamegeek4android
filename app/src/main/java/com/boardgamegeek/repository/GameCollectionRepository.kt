@@ -48,7 +48,7 @@ class GameCollectionRepository(
 ) {
     private val prefs: SharedPreferences by lazy { context.preferences() }
 
-    fun resetCollectionItems() {
+    fun requestFullSync() {
         SyncPrefs.getPrefs(context).clearCollection()
         SyncCollectionWorker.requestSync(context)
     }

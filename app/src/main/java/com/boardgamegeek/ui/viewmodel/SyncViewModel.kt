@@ -17,7 +17,10 @@ import com.boardgamegeek.repository.GameCollectionRepository
 import com.boardgamegeek.repository.GameRepository
 import com.boardgamegeek.repository.PlayRepository
 import com.boardgamegeek.repository.UserRepository
-import com.boardgamegeek.work.*
+import com.boardgamegeek.work.PlayUploadWorker
+import com.boardgamegeek.work.SyncCollectionWorker
+import com.boardgamegeek.work.SyncPlaysWorker
+import com.boardgamegeek.work.SyncUsersWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import javax.inject.Inject
@@ -122,7 +125,11 @@ class SyncViewModel @Inject constructor(
         SyncCollectionWorker.requestSync(getApplication(), status)
     }
 
-    fun cancelCollection() {
+    fun requestFullCollectionSync() {
+        gameCollectionRepository.requestFullSync()
+    }
+
+    fun cancelCollectionSync() {
         WorkManager.getInstance(getApplication()).cancelUniqueWork(SyncCollectionWorker.UNIQUE_WORK_NAME_AD_HOC)
     }
 
@@ -203,6 +210,10 @@ class SyncViewModel @Inject constructor(
         SyncPlaysWorker.requestSync(getApplication())
     }
 
+    fun syncPlaysFull() {
+        userRepository.requestFullSync()
+    }
+
     fun cancelPlays() {
         WorkManager.getInstance(getApplication()).cancelUniqueWork(SyncPlaysWorker.UNIQUE_WORK_NAME_AD_HOC)
     }
@@ -221,6 +232,10 @@ class SyncViewModel @Inject constructor(
 
     fun syncBuddies() {
         SyncUsersWorker.requestSync(getApplication())
+    }
+
+    fun syncBuddiesFull() {
+        userRepository.requestFullSync()
     }
 
     fun cancelBuddies() {

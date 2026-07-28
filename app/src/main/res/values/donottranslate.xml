@@ -40,5 +40,4 @@
 
 	<string name="intent_action_account">com.boardgamegeek.intent.action.ACCOUNT</string>
 	<string name="intent_action_sync">com.boardgamegeek.intent.action.SYNC</string>
-	<string name="intent_action_data">com.boardgamegeek.intent.action.DATA</string>
 </resources>

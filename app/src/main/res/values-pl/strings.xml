@@ -196,7 +196,7 @@
 	<string name="title_delete_view">Usuń widok</string>
 	<string name="title_add_color">Dodaj kolor</string>
 	<string name="title_add_team_color">Dodaj drużynę/kolor</string>
-	<string name="title_backup">Kopia zapasowa</string>
+	<string name="title_data">Kopia zapasowa</string>
 	<string name="title_export">Eksport</string>
 	<string name="comment">Komentarz</string>
 	<string name="title_sort">Sortuj</string>
@@ -300,7 +300,6 @@
 	<string name="menu_refresh_on">Odśwież dnia…</string>
 	<string name="menu_discard_changes">Odrzuć zmiany</string>
 	<string name="menu_view_image">Pokaż obraz</string>
-	<string name="links">Linki</string>
 	<string name="link_geekbuddy_analysis">Analiza GeekBuddies</string>
 	<string name="menu_share">Udostępnij</string>
 	<string name="menu_sort">Sortuj</string>

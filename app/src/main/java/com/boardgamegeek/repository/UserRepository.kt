@@ -157,8 +157,8 @@ class UserRepository(
         prefs[AccountPreferences.KEY_AVATAR_URL] = user?.avatarUrl.orEmpty()
     }
 
-    suspend fun resetUsers() {
-        deleteUsers()
+    fun requestFullSync() {
+        syncPrefs.clearBuddyListTimestamps()
         SyncUsersWorker.requestSync(context)
     }
 

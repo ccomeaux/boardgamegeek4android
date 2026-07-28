@@ -39,7 +39,6 @@ class SettingsActivity : DrawerActivity() {
             when (intent.action) {
                 getString(R.string.intent_action_account) -> ACTION_ACCOUNT
                 getString(R.string.intent_action_sync) -> ACTION_SYNC
-                getString(R.string.intent_action_data) -> ACTION_DATA
                 else -> null
             }?.let {
                 prefFragment.arguments = Bundle().apply { putString(KEY_SETTINGS_FRAGMENT, it) }
@@ -173,7 +172,6 @@ class SettingsActivity : DrawerActivity() {
 
             val dialogFragment: DialogFragment? = when (preference) {
                 is SignOutPreference -> SignOutDialogFragment.newInstance(preference.key)
-                is ConfirmDialogPreference -> ConfirmDialogFragment.newInstance(preference.key)
                 else -> null
             }
 
@@ -197,14 +195,12 @@ class SettingsActivity : DrawerActivity() {
         private const val ACTION_PREFIX = "com.boardgamegeek.prefs."
         private const val ACTION_ACCOUNT = ACTION_PREFIX + "ACCOUNT"
         private const val ACTION_SYNC = ACTION_PREFIX + "SYNC"
-        private const val ACTION_DATA = ACTION_PREFIX + "DATA"
         private const val ACTION_LOG = ACTION_PREFIX + "LOG"
         private const val ACTION_ADVANCED = ACTION_PREFIX + "ADVANCED"
 
         private val FRAGMENT_MAP = arrayMapOf(
             ACTION_ACCOUNT to R.xml.preference_account,
             ACTION_SYNC to R.xml.preference_sync,
-            ACTION_DATA to R.xml.preference_data,
             ACTION_LOG to R.xml.preference_log,
             ACTION_ADVANCED to R.xml.preference_advanced,
         )

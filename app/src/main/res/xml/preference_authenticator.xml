@@ -26,8 +26,7 @@
 		android:summary="@string/pref_data_summary"
 		android:title="@string/pref_data">
 		<intent
-			android:action="@string/intent_action_data"
-			android:targetClass="com.boardgamegeek.pref.SettingsActivity"
+			android:targetClass="com.boardgamegeek.ui.DataActivity"
 			android:targetPackage="com.boardgamegeek" />
 	</PreferenceScreen>
 </androidx.preference.PreferenceScreen>

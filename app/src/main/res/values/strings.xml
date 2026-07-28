@@ -58,6 +58,9 @@
 	<string name="today">Today</string>
 	<string name="yesterday">Yesterday</string>
 	<string name="other_date">Select Date</string>
+	<string name="delete_all_data">Delete all data</string>
+	<string name="delete_all_data_title">Delete all data?</string>
+	<string name="delete_all_data_message">Are you sure you want to clear all synchronized information? NOTE: This operation can\'t be reversed, but you can always re-sync.</string>
 	<string name="include_missing_values">Include games with missing values</string>
 	<string name="filter_description_player_number">Only games that support this <b>entire range</b> of players will be shown. <i>Exact</i> means that only games that support that many players exactly will be shown (e.g. 2 player only games).</string>
 	<string name="filter_description_include_missing_play_time">If you <b>include games with missing values</b>, the filter will show games with an unknown play time.</string>
@@ -224,7 +227,9 @@
 	<string name="title_add_color">Add Color</string>
 	<string name="title_add_team_color">Add Team/Color</string>
 	<string name="title_sync">Sync</string>
-	<string name="title_backup">Backup</string>
+	<string name="confirm_full_sync_title">Full Sync?</string>
+	<string name="confirm_full_sync_message">Are you sure you want to perform a full sync? This may take some time and consume more data.</string>
+	<string name="title_data">Data</string>
 	<string name="title_export">Export</string>
 	<string name="title_import">Import</string>
 	<string name="title_buy">Acquiring</string>
@@ -290,6 +295,7 @@
 	<string name="empty_new_play_players_filter">No players matching the filter.</string>
 	<string name="new_play_location_hint">Filter or add new</string>
 	<string name="sync">Sync</string>
+	<string name="full_sync">Full Sync</string>
 	<string name="synced">Synced</string>
 	<string name="empty_game_collection">This game isn’t in your collection.</string>
 	<string name="re_sync">Re-sync</string>

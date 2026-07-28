@@ -17,14 +17,13 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -94,6 +93,8 @@ class SyncActivity : BaseActivity() {
             val userSyncState = viewModel.userSyncState.observeAsState()
             val userProgress = viewModel.userProgress.observeAsState()
 
+            var showFullSyncConfirmation by remember { mutableStateOf<Pair<String, (() -> Unit)>?>(null) }
+
             BggAppTheme {
                 Drawer(
                     selectedItem = DrawerItem.Sync,
@@ -139,22 +140,29 @@ class SyncActivity : BaseActivity() {
                                 HorizontalPager(
                                     state = pagerState,
                                 ) { page ->
+                                    val resources = LocalResources.current
                                     when (page) {
-                                        SyncTab.Collection.ordinal -> SyncCollectionScreen(
-                                            collectionCompleteCurrentTimestamp = collectionCompleteCurrentTimestamp.value,
-                                            collectionCompleteTimestamp = collectionCompleteTimestamp.value,
-                                            collectionPartialTimestamp = collectionPartialTimestamp.value,
-                                            numberOfUnsyncedGames = numberOfUnsyncedGames.value,
-                                            collectionSyncProgress = collectionSyncProgress.value,
-                                            numberOfCollectionItemsToUpload = numberOfCollectionItemsToUpload.value,
-                                            syncCollectionStatuses = syncCollectionStatuses.value,
-                                            collectionStatusCompleteTimestamps = collectionStatusCompleteTimestamps.value,
-                                            onSyncClick = { viewModel.syncCollection() },
-                                            onCancelClick = { viewModel.cancelCollection() },
-                                            onUploadClick = { viewModel.uploadCollection() },
-                                            onStatusEnabledChange = { status, enabled -> viewModel.modifyCollectionStatus(status, enabled) },
-                                            onStatusSyncClick = { viewModel.syncCollection(it) }
-                                        )
+                                        SyncTab.Collection.ordinal -> {
+                                            SyncCollectionScreen(
+                                                collectionCompleteCurrentTimestamp = collectionCompleteCurrentTimestamp.value,
+                                                collectionCompleteTimestamp = collectionCompleteTimestamp.value,
+                                                collectionPartialTimestamp = collectionPartialTimestamp.value,
+                                                numberOfUnsyncedGames = numberOfUnsyncedGames.value,
+                                                collectionSyncProgress = collectionSyncProgress.value,
+                                                numberOfCollectionItemsToUpload = numberOfCollectionItemsToUpload.value,
+                                                syncCollectionStatuses = syncCollectionStatuses.value,
+                                                collectionStatusCompleteTimestamps = collectionStatusCompleteTimestamps.value,
+                                                onSyncClick = { viewModel.syncCollection() },
+                                                onFullSyncClick = {
+                                                    showFullSyncConfirmation =
+                                                        resources.getString(R.string.pref_sync_reset_collection_info_message) to { viewModel.requestFullCollectionSync() }
+                                                },
+                                                onCancelClick = { viewModel.cancelCollectionSync() },
+                                                onUploadClick = { viewModel.uploadCollection() },
+                                                onStatusEnabledChange = { status, enabled -> viewModel.modifyCollectionStatus(status, enabled) },
+                                                onStatusSyncClick = { viewModel.syncCollection(it) }
+                                            )
+                                        }
                                         SyncTab.Plays.ordinal -> SyncPlaysScreen(
                                             enabled = playsEnabled.value ?: false,
                                             playSyncState = playsSyncState.value,
@@ -163,6 +171,10 @@ class SyncActivity : BaseActivity() {
                                             numberOfPlaysToBeDeleted = numberOfPlaysToBeDeleted.value,
                                             onEnabledChange = { viewModel.enablePlaysSync(it) },
                                             onSyncClick = { viewModel.syncPlays() },
+                                            onFullSyncClick = {
+                                                showFullSyncConfirmation = resources.getString(R.string.pref_sync_re_sync_plays_info_message) to
+                                                        { viewModel.syncPlaysFull() }
+                                            },
                                             onCancelClick = { viewModel.cancelPlays() },
                                             onUploadClick = { viewModel.uploadPlays() },
                                         )
@@ -173,18 +185,54 @@ class SyncActivity : BaseActivity() {
                                             userProgress = userProgress.value,
                                             onEnabledChange = { viewModel.enableUserSync(it) },
                                             onSyncClick = { viewModel.syncBuddies() },
+                                            onFullSyncClick = {
+                                                showFullSyncConfirmation =
+                                                    resources.getString(R.string.pref_sync_reset_buddies_info_message) to
+                                                            { viewModel.syncBuddiesFull() }
+                                            },
                                             onCancelClick = { viewModel.cancelBuddies() }
                                         )
-
                                     }
                                 }
                             }
                         }
                     }
+
+                    showFullSyncConfirmation?.let { onConfirm ->
+                        FullSyncConfirmDialog(
+                            onConfirm = {
+                                onConfirm.second()
+                                showFullSyncConfirmation = null
+                            },
+                            onDismiss = { showFullSyncConfirmation = null }
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun FullSyncConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(id = R.string.confirm_full_sync_title)) },
+        text = { Text(text = stringResource(id = R.string.confirm_full_sync_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(text = stringResource(id = R.string.sync))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(id = R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -243,6 +291,7 @@ private fun SyncCollectionScreen(
     syncCollectionStatuses: Set<CollectionStatus>? = null,
     collectionStatusCompleteTimestamps: Map<Pair<CollectionStatus, Game.Subtype>, Long>? = null,
     onSyncClick: () -> Unit = {},
+    onFullSyncClick: () -> Unit = {},
     onCancelClick: () -> Unit = {},
     onUploadClick: () -> Unit = {},
     onStatusEnabledChange: (CollectionStatus, Boolean) -> Unit = { _, _ -> },
@@ -285,6 +334,13 @@ private fun SyncCollectionScreen(
                 enabled = isSyncing
             ) {
                 Text(text = stringResource(id = R.string.cancel))
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            OutlinedButton(
+                onClick = onFullSyncClick,
+                enabled = !isSyncing
+            ) {
+                Text(text = stringResource(id = R.string.full_sync))
             }
             Spacer(modifier = Modifier.width(8.dp))
             Button(
@@ -489,6 +545,7 @@ private fun SyncPlaysScreen(
     numberOfPlaysToBeDeleted: Int = 0,
     onEnabledChange: (Boolean) -> Unit = {},
     onSyncClick: () -> Unit = {},
+    onFullSyncClick: () -> Unit = {},
     onCancelClick: () -> Unit = {},
     onUploadClick: () -> Unit = {},
 ) {
@@ -544,6 +601,13 @@ private fun SyncPlaysScreen(
                     enabled = playProgress?.step != PlaySyncProgressStep.NotSyncing
                 ) {
                     Text(text = stringResource(id = R.string.cancel))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = onFullSyncClick,
+                    enabled = playProgress?.step == PlaySyncProgressStep.NotSyncing
+                ) {
+                    Text(text = stringResource(id = R.string.full_sync))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
@@ -646,6 +710,7 @@ private fun SyncUsersScreen(
     userProgress: UserSyncProgress? = null,
     onEnabledChange: (Boolean) -> Unit = {},
     onSyncClick: () -> Unit = {},
+    onFullSyncClick: () -> Unit = {},
     onCancelClick: () -> Unit = {},
 ) {
     val animatedProgress by animateFloatAsState(
@@ -716,6 +781,13 @@ private fun SyncUsersScreen(
                     enabled = userProgress?.step != UserSyncProgressStep.NotSyncing
                 ) {
                     Text(text = stringResource(id = R.string.cancel))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = onFullSyncClick,
+                    enabled = userProgress?.step == UserSyncProgressStep.NotSyncing
+                ) {
+                    Text(text = stringResource(id = R.string.full_sync))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(

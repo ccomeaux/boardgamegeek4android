@@ -9,16 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -136,7 +127,7 @@ class DataActivity : BaseActivity() {
                     Scaffold(
                         topBar = {
                             TopAppBar(
-                                title = { Text(stringResource(R.string.title_backup)) },
+                                title = { Text(stringResource(R.string.title_data)) },
                                 scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState()),
                                 navigationIcon = { MenuAppBarAction { coroutineScope.launch { drawerState.open() } } },
                             )
@@ -154,6 +145,7 @@ class DataActivity : BaseActivity() {
                             onImportGames = { gamesImportLauncher.launch(null) },
                             onExportUsers = { usersExportLauncher.launch(Constants.TYPE_USERS_DESCRIPTION) },
                             onImportUsers = { usersImportLauncher.launch(null) },
+                            onDeleteData = { viewModel.clearAllData() }
                         )
                     }
                 }
@@ -191,7 +183,9 @@ private fun DataScreenContent(
     onImportGames: () -> Unit = {},
     onExportUsers: () -> Unit = {},
     onImportUsers: () -> Unit = {},
+    onDeleteData: () -> Unit = {},
 ) {
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -227,6 +221,46 @@ private fun DataScreenContent(
             onExportClick = onExportUsers,
             onImportClick = onImportUsers,
         )
+
+        HorizontalDivider(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(8.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = dimensionResource(R.dimen.padding_standard)),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedButton(
+                onClick = { showDeleteConfirmation = true }
+            ) {
+                Text(stringResource(R.string.delete_all_data))
+            }
+        }
+
+        if (showDeleteConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirmation = false },
+                title = { Text(text = stringResource(id = R.string.delete_all_data_title)) },
+                text = { Text(text = stringResource(id = R.string.delete_all_data_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onDeleteData()
+                        showDeleteConfirmation = false
+                    }) {
+                        Text(text = stringResource(id = R.string.delete))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirmation = false }) {
+                        Text(text = stringResource(id = R.string.cancel))
+                    }
+                }
+            )
+        }
     }
 }
 

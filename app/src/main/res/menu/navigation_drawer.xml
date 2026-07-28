@@ -57,7 +57,7 @@
 		<item
 			android:id="@+id/data"
 			android:icon="@drawable/ic_baseline_file_copy_24"
-			android:title="@string/title_backup" />
+			android:title="@string/title_data" />
 		<item
 			android:id="@+id/settings"
 			android:icon="@drawable/ic_baseline_settings_24"

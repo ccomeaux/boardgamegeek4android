@@ -128,7 +128,7 @@ class PlaysSummaryViewModel @Inject constructor(
 
     fun reset() {
         viewModelScope.launch {
-            playRepository.resetPlays()
+            playRepository.requestFullSync()
         }
     }
 
