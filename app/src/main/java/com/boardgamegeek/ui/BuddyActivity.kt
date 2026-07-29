@@ -650,10 +650,8 @@ private fun AddUsernameDialog(
                             when (usernameValidity) {
                                 UsernameValidity.Unknown -> onValidate(textFieldValue.value)
                                 UsernameValidity.Valid -> onConfirmation(textFieldValue.value)
-                                else -> { /* do nothing */
-                                }
+                                else -> { /* do nothing */ }
                             }
-                            onValidate(textFieldValue.value)
                         }
                     ),
                     onValueChange = {
