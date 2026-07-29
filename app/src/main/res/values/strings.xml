@@ -179,6 +179,7 @@
 	<string name="title_image">Image</string>
 	<string name="title_buddies">GeekBuddies</string>
 	<string name="title_buddy">User</string>
+	<string name="title_account">Account</string>
 	<string name="title_log_play">Log Play</string>
 	<string name="title_log_player">Log Player</string>
 	<string name="title_new_play">New Play</string>
@@ -793,6 +794,7 @@
 	<string name="good">Good</string>
 	<string name="supports">Supports</string>
 	<string name="title_login">Sign in to BoardGameGeek</string>
+	<string name="sign_out">Sign out</string>
 	<string name="prompt_username">Username</string>
 	<string name="prompt_password">Password</string>
 	<string name="action_sign_in">Sign in</string>

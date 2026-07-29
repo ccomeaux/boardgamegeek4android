@@ -69,6 +69,14 @@
 				android:resource="@xml/shortcuts" />
 		</activity>
 		<activity
+			android:name=".ui.AccountActivity"
+			android:exported="false"
+			android:label="@string/title_account">
+			<meta-data
+				android:name="android.support.PARENT_ACTIVITY"
+				android:value=".ui.HomeActivity" />
+		</activity>
+		<activity
 			android:name=".ui.CollectionActivity"
 			android:exported="true"
 			android:label="@string/title_collection_legacy"
@@ -344,6 +352,7 @@
 			android:label="@string/title_thread" />
 		<activity
 			android:name=".ui.SyncActivity"
+			android:exported="true"
 			android:label="@string/title_sync">
 			<meta-data
 				android:name="android.support.PARENT_ACTIVITY"
@@ -373,14 +382,6 @@
 			</intent-filter>
 			<intent-filter>
 				<action android:name="android.intent.action.APPLICATION_PREFERENCES" />
-				<category android:name="android.intent.category.DEFAULT" />
-			</intent-filter>
-			<intent-filter>
-				<action android:name="@string/intent_action_account" />
-				<category android:name="android.intent.category.DEFAULT" />
-			</intent-filter>
-			<intent-filter>
-				<action android:name="@string/intent_action_sync" />
 				<category android:name="android.intent.category.DEFAULT" />
 			</intent-filter>
 		</activity>

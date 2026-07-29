@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.boardgamegeek.R
-import com.boardgamegeek.extensions.linkToBgg
 import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.model.User
 import com.boardgamegeek.pref.SettingsActivity
@@ -145,7 +144,7 @@ private fun DrawerHeader(user: User?, modifier: Modifier = Modifier) {
             modifier = modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .clickable { context.linkToBgg("user/${user.username}") }
+                .clickable { context.startActivity<AccountActivity>() }
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(12.dp))

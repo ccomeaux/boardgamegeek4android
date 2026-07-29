@@ -200,22 +200,6 @@ class BuddyActivity : BaseActivity() {
                 }
             }
         }
-
-//        viewModel.username.observe(this) {
-//            it?.let {
-//                username = it
-//                intent.putExtra(KEY_USERNAME, username)
-//                setSubtitle()
-//            }
-//        }
-//
-//        viewModel.playerName.observe(this) {
-//            it?.let {
-//                name = it
-//                intent.putExtra(KEY_PLAYER_NAME, name)
-//                setSubtitle()
-//            }
-//        }
     }
 
     companion object {

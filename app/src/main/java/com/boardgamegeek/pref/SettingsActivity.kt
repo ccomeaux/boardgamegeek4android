@@ -6,8 +6,6 @@ import android.os.Bundle
 import android.view.MenuItem
 import androidx.activity.addCallback
 import androidx.collection.arrayMapOf
-import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.activityViewModels
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.boardgamegeek.R
@@ -16,7 +14,6 @@ import com.boardgamegeek.mappers.mapToPreference
 import com.boardgamegeek.pref.SyncPrefs.Companion.TIMESTAMP_COLLECTION_COMPLETE
 import com.boardgamegeek.pref.SyncPrefs.Companion.TIMESTAMP_COLLECTION_COMPLETE_CURRENT
 import com.boardgamegeek.ui.DrawerActivity
-import com.boardgamegeek.ui.viewmodel.SelfUserViewModel
 import com.boardgamegeek.work.SyncCollectionWorker
 import com.boardgamegeek.work.SyncPlaysWorker
 import com.boardgamegeek.work.SyncUsersWorker
@@ -36,13 +33,6 @@ class SettingsActivity : DrawerActivity() {
 
         if (savedInstanceState == null) {
             val prefFragment = PrefFragment()
-            when (intent.action) {
-                getString(R.string.intent_action_account) -> ACTION_ACCOUNT
-                getString(R.string.intent_action_sync) -> ACTION_SYNC
-                else -> null
-            }?.let {
-                prefFragment.arguments = Bundle().apply { putString(KEY_SETTINGS_FRAGMENT, it) }
-            }
             supportFragmentManager.beginTransaction().add(R.id.root_container, prefFragment, TAG_SINGLE_PANE).commit()
         }
     }
@@ -69,22 +59,9 @@ class SettingsActivity : DrawerActivity() {
     @AndroidEntryPoint
     class PrefFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeListener {
         private val syncPrefs: SharedPreferences by lazy { SyncPrefs.getPrefs(requireContext()) }
-        private val selfUserViewModel by activityViewModels<SelfUserViewModel>()
         private var needsCollectionSync = false
         private var needsPlaysSync = false
         private var needsUsersSync = false
-
-        override fun onCreate(savedInstanceState: Bundle?) {
-            super.onCreate(savedInstanceState)
-            selfUserViewModel.username.observe(this) {
-                if (it.isNullOrBlank()) {
-                    toast(R.string.msg_sign_out_success)
-                    updateAccountPrefs("")
-                } else {
-                    updateAccountPrefs(it)
-                }
-            }
-        }
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             val fragmentKey = arguments?.getString(KEY_SETTINGS_FRAGMENT)
@@ -170,21 +147,7 @@ class SettingsActivity : DrawerActivity() {
                 return
             }
 
-            val dialogFragment: DialogFragment? = when (preference) {
-                is SignOutPreference -> SignOutDialogFragment.newInstance(preference.key)
-                else -> null
-            }
-
-            if (dialogFragment != null) {
-                @Suppress("DEPRECATION")
-                dialogFragment.setTargetFragment(this, 0)
-                dialogFragment.show(parentFragmentManager, dialogFragmentTag)
-            } else super.onDisplayPreferenceDialog(preference)
-        }
-
-        private fun updateAccountPrefs(username: String) {
-            findPreference<LoginPreference>(KEY_LOGIN)?.update(username)
-            findPreference<SignOutPreference>(KEY_LOGOUT)?.update()
+            super.onDisplayPreferenceDialog(preference)
         }
     }
 
@@ -193,13 +156,11 @@ class SettingsActivity : DrawerActivity() {
         private const val KEY_SETTINGS_FRAGMENT = "SETTINGS_FRAGMENT"
 
         private const val ACTION_PREFIX = "com.boardgamegeek.prefs."
-        private const val ACTION_ACCOUNT = ACTION_PREFIX + "ACCOUNT"
         private const val ACTION_SYNC = ACTION_PREFIX + "SYNC"
         private const val ACTION_LOG = ACTION_PREFIX + "LOG"
         private const val ACTION_ADVANCED = ACTION_PREFIX + "ADVANCED"
 
         private val FRAGMENT_MAP = arrayMapOf(
-            ACTION_ACCOUNT to R.xml.preference_account,
             ACTION_SYNC to R.xml.preference_sync,
             ACTION_LOG to R.xml.preference_log,
             ACTION_ADVANCED to R.xml.preference_advanced,
