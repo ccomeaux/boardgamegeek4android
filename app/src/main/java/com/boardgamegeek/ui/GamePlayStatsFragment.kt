@@ -475,9 +475,9 @@ class GamePlayStatsFragment : Fragment() {
 
             for (play in sortedPlays) {
                 sortedPlaysWithPlayers += play.copy(_players = players.filter { it.playInternalId == play.internalId })
+                filteredPlayers += players.filter { it.playInternalId == play.internalId }.map { play to it }
                 repeat(play.quantity) {
                     playDates += play.date
-                    filteredPlayers += players.filter { it.playInternalId == play.internalId }.map { play to it }
                 }
             }
 
