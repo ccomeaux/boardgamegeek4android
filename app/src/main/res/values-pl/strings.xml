@@ -498,8 +498,6 @@
 	<string name="want_parts_list">Lista chcianych częśći</string>
 	<string name="has_parts_list">Lista posiadanych części</string>
 	<string name="msg_colors_generated">Wygenerowano kolory!</string>
-	<string name="drawer_open">Otwórz menu nawigacyjne</string>
-	<string name="drawer_close">Zamknij menu nawigacyjne</string>
 	<string name="message_custom_player_order">Chcesz zostawić obecnie pozycje startowe czy je wyczyścić?</string>
 	<string name="play_stat_distinct_games">Różne gry</string>
 	<string name="title_win_skill">Biegłość</string>

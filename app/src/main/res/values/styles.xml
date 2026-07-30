@@ -194,14 +194,6 @@
 		<item name="android:textAppearance">@style/TextAppearance.Pad</item>
 	</style>
 
-	<!-- Drawer -->
-
-	<style name="DrawerHeaderImage">
-		<item name="android:height">@dimen/drawer_header_image_size</item>
-		<item name="android:width">@dimen/drawer_header_image_size</item>
-		<item name="android:elevation">2dp</item>
-	</style>
-
 	<!-- Row -->
 
 	<style name="RowContainer">

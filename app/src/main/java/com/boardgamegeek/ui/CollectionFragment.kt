@@ -360,14 +360,14 @@ class CollectionFragment : Fragment(), ActionMode.Callback {
         menu.findItem(R.id.menu_log_play_form)?.isVisible = count == 1
         menu.findItem(R.id.menu_log_play_wizard)?.isVisible = count == 1
         menu.findItem(R.id.menu_link)?.isVisible = count == 1
-        (activity as? DrawerActivity)?.lockDrawerClosed()
+        // (activity as? DrawerActivity)?.lockDrawerClosed()
         return true
     }
 
     override fun onDestroyActionMode(mode: ActionMode) {
         actionMode = null
         adapter.clearSelection()
-        (activity as? DrawerActivity)?.unlockDrawer()
+        // (activity as? DrawerActivity)?.unlockDrawer()
     }
 
     override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {

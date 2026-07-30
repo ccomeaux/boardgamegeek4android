@@ -1,6 +1,7 @@
 package com.boardgamegeek.pref
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,34 +44,47 @@ fun SettingsScreen(
 ) {
     var currentDestination by remember { mutableStateOf(initialDestination) }
 
-    when (currentDestination) {
-        SettingsDestination.Main -> MainSettingsScreen(
-            modifier = modifier,
-            onNavigate = { key ->
-                when (key) {
-                    "com.boardgamegeek.prefs.SYNC" -> currentDestination = SettingsDestination.Sync
-                    "com.boardgamegeek.prefs.LOG" -> currentDestination = SettingsDestination.Log
-                    "com.boardgamegeek.prefs.ADVANCED" -> currentDestination = SettingsDestination.Advanced
-                    else -> {}
-                }
-            },
-            onBack = onBack
-        )
-        SettingsDestination.Sync -> SyncSettingsScreen(
-            modifier = modifier,
-            onBack = { currentDestination = SettingsDestination.Main },
-            onSyncStatusChanged = onSyncStatusChanged,
-            onPlaysSyncChanged = onPlaysSyncChanged,
-            onBuddiesSyncChanged = onBuddiesSyncChanged
-        )
-        SettingsDestination.Log -> LogSettingsScreen(
-            modifier = modifier,
-            onBack = { currentDestination = SettingsDestination.Main }
-        )
-        SettingsDestination.Advanced -> AdvancedSettingsScreen(
-            modifier = modifier,
-            onBack = { currentDestination = SettingsDestination.Main }
-        )
+    AnimatedContent(
+        targetState = currentDestination,
+        transitionSpec = {
+            if (targetState != SettingsDestination.Main) {
+                // Forward navigation (to sub-screen): Slide in from right, slide out left
+                slideInHorizontally { it } + fadeIn() togetherWith
+                        slideOutHorizontally { -it / 2 } + fadeOut()
+            } else {
+                // Backward navigation (back to main): Slide in from left, slide out right
+                slideInHorizontally { -it / 2 } + fadeIn() togetherWith
+                        slideOutHorizontally { it } + fadeOut()
+            }
+        },
+        label = "SettingsDestinationTransition",
+        modifier = modifier
+    ) { destination ->
+        when (destination) {
+            SettingsDestination.Main -> MainSettingsScreen(
+                onNavigate = { key ->
+                    when (key) {
+                        "com.boardgamegeek.prefs.SYNC" -> currentDestination = SettingsDestination.Sync
+                        "com.boardgamegeek.prefs.LOG" -> currentDestination = SettingsDestination.Log
+                        "com.boardgamegeek.prefs.ADVANCED" -> currentDestination = SettingsDestination.Advanced
+                        else -> {}
+                    }
+                },
+                onBack = onBack
+            )
+            SettingsDestination.Sync -> SyncSettingsScreen(
+                onBack = { currentDestination = SettingsDestination.Main },
+                onSyncStatusChanged = onSyncStatusChanged,
+                onPlaysSyncChanged = onPlaysSyncChanged,
+                onBuddiesSyncChanged = onBuddiesSyncChanged
+            )
+            SettingsDestination.Log -> LogSettingsScreen(
+                onBack = { currentDestination = SettingsDestination.Main }
+            )
+            SettingsDestination.Advanced -> AdvancedSettingsScreen(
+                onBack = { currentDestination = SettingsDestination.Main }
+            )
+        }
     }
 }
 
