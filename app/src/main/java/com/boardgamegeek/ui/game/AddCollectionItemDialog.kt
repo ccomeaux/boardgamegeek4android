@@ -30,29 +30,13 @@ fun AddCollectionItemDialog(
     val statuses = remember { mutableStateSetOf<CollectionStatus>() }
     var wishlistPriority by remember { mutableIntStateOf(0) }
 
-    @Composable
-    fun CheckboxRow(
-        text: String,
-        status: CollectionStatus,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(40.dp)) {
-            Checkbox(
-                checked = statuses.contains(status),
-                onCheckedChange = {
-                    statuses.toggle(status, it)
-                },
-                modifier = Modifier.padding(end = 8.dp),
-            )
-            Text(text)
-        }
-    }
-
     AlertDialog(
         modifier = modifier,
         onDismissRequest = { onDismissRequest() },
         confirmButton = {
             TextButton(onClick = {
                 onConfirmation(statuses, wishlistPriority)
+                onDismissRequest()
             }) {
                 Text(stringResource(R.string.ok))
             }
@@ -62,64 +46,116 @@ fun AddCollectionItemDialog(
         },
         title = { Text(text = stringResource(R.string.title_add_a_copy)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                CheckboxRow(
-                    stringResource(R.string.collection_status_own),
-                    CollectionStatus.Own,
-                )
-                CheckboxRow(
-                    stringResource(R.string.collection_status_prev_owned),
-                    CollectionStatus.PreviouslyOwned,
-
-                    )
-                CheckboxRow(
-                    stringResource(R.string.collection_status_for_trade),
-                    CollectionStatus.ForTrade,
-                )
-                CheckboxRow(
-                    stringResource(R.string.collection_status_want_to_play),
-                    CollectionStatus.WantToPlay,
-                )
-                CheckboxRow(
-                    stringResource(R.string.collection_status_want_in_trade),
-                    CollectionStatus.WantInTrade,
-                )
-                CheckboxRow(
-                    stringResource(R.string.collection_status_want_to_buy),
-                    CollectionStatus.WantToBuy,
-                )
-                CheckboxRow(
-                    stringResource(R.string.collection_status_preordered),
-                    CollectionStatus.Preordered,
-                )
-                CheckboxRow(
-                    stringResource(R.string.collection_status_wishlist),
-                    CollectionStatus.Wishlist,
-                )
-                AnimatedVisibility(statuses.contains(CollectionStatus.Wishlist)) {
-                    Column(modifier = Modifier.selectableGroup()) {
-                        val wishlistPriorities = stringArrayResource(R.array.wishlist_priority_finite)
-                        wishlistPriorities.forEachIndexed { index, description ->
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(40.dp)) {
-                                RadioButton(
-                                    selected = ((index + 1) == wishlistPriority),
-                                    onClick = { wishlistPriority = (index + 1) },
-                                    modifier = Modifier.padding(start = 40.dp, end = 8.dp),
-                                )
-                                Text(description)
-                            }
-                        }
-                    }
-                }
-            }
+            AddCollectionItemDialogContent(
+                statuses = statuses,
+                onStatusToggle = { status, checked ->
+                    statuses.toggle(status, checked)
+                },
+                wishlistPriority = wishlistPriority,
+                onWishlistPriorityChange = { wishlistPriority = it }
+            )
         }
     )
 }
 
-@Preview
 @Composable
-private fun AddCollectionItemDialogPreview() {
+private fun AddCollectionItemDialogContent(
+    statuses: Set<CollectionStatus>,
+    onStatusToggle: (CollectionStatus, Boolean) -> Unit,
+    wishlistPriority: Int,
+    onWishlistPriorityChange: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        CheckboxRow(
+            text = stringResource(R.string.collection_status_own),
+            checked = statuses.contains(CollectionStatus.Own),
+            onCheckedChange = { onStatusToggle(CollectionStatus.Own, it) }
+        )
+        CheckboxRow(
+            text = stringResource(R.string.collection_status_prev_owned),
+            checked = statuses.contains(CollectionStatus.PreviouslyOwned),
+            onCheckedChange = { onStatusToggle(CollectionStatus.PreviouslyOwned, it) }
+        )
+        CheckboxRow(
+            text = stringResource(R.string.collection_status_for_trade),
+            checked = statuses.contains(CollectionStatus.ForTrade),
+            onCheckedChange = { onStatusToggle(CollectionStatus.ForTrade, it) }
+        )
+        CheckboxRow(
+            text = stringResource(R.string.collection_status_want_to_play),
+            checked = statuses.contains(CollectionStatus.WantToPlay),
+            onCheckedChange = { onStatusToggle(CollectionStatus.WantToPlay, it) }
+        )
+        CheckboxRow(
+            text = stringResource(R.string.collection_status_want_in_trade),
+            checked = statuses.contains(CollectionStatus.WantInTrade),
+            onCheckedChange = { onStatusToggle(CollectionStatus.WantInTrade, it) }
+        )
+        CheckboxRow(
+            text = stringResource(R.string.collection_status_want_to_buy),
+            checked = statuses.contains(CollectionStatus.WantToBuy),
+            onCheckedChange = { onStatusToggle(CollectionStatus.WantToBuy, it) }
+        )
+        CheckboxRow(
+            text = stringResource(R.string.collection_status_preordered),
+            checked = statuses.contains(CollectionStatus.Preordered),
+            onCheckedChange = { onStatusToggle(CollectionStatus.Preordered, it) }
+        )
+        CheckboxRow(
+            text = stringResource(R.string.collection_status_wishlist),
+            checked = statuses.contains(CollectionStatus.Wishlist),
+            onCheckedChange = { onStatusToggle(CollectionStatus.Wishlist, it) }
+        )
+        AnimatedVisibility(statuses.contains(CollectionStatus.Wishlist)) {
+            Column(modifier = Modifier.selectableGroup()) {
+                val wishlistPriorities = stringArrayResource(R.array.wishlist_priority_finite)
+                wishlistPriorities.forEachIndexed { index, description ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.heightIn(40.dp)
+                    ) {
+                        RadioButton(
+                            selected = ((index + 1) == wishlistPriority),
+                            onClick = { onWishlistPriorityChange(index + 1) },
+                            modifier = Modifier.padding(start = 40.dp, end = 8.dp),
+                        )
+                        Text(description)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CheckboxRow(
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.heightIn(40.dp)
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        Text(text)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AddCollectionItemDialogContentPreview() {
     BggAppTheme {
-        AddCollectionItemDialog()
+        AddCollectionItemDialogContent(
+            statuses = setOf(CollectionStatus.Own, CollectionStatus.Wishlist),
+            onStatusToggle = { _, _ -> },
+            wishlistPriority = 2,
+            onWishlistPriorityChange = {}
+        )
     }
 }

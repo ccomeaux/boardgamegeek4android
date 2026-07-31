@@ -58,11 +58,7 @@ import com.boardgamegeek.model.Forum
 import com.boardgamegeek.model.GameDetail
 import com.boardgamegeek.model.RefreshableResource
 import com.boardgamegeek.provider.BggContract
-import com.boardgamegeek.ui.game.GameDetailListItem
-import com.boardgamegeek.ui.game.GameDetailPersonListItem
-import com.boardgamegeek.ui.game.GameDetailThingListItem
 import com.boardgamegeek.ui.compose.*
-import com.boardgamegeek.ui.dialog.GameUsersDialogFragment
 import com.boardgamegeek.ui.game.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.ForumsViewModel
@@ -78,6 +74,11 @@ import timber.log.Timber
 
 @AndroidEntryPoint
 class GameActivity : BaseActivity() {
+    enum class DialogType {
+        AddCollectionItem,
+        Users,
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -149,7 +150,6 @@ class GameActivity : BaseActivity() {
             viewModel.refreshArtistImages(limit)
             viewModel.refreshPublisherImages(limit)
 
-            var openAddCollectionItemDialog by rememberSaveable { mutableStateOf(false) }
             var producerType by rememberSaveable { mutableStateOf(GameViewModel.ProducerType.UNKNOWN) }
 
             BggAppTheme {
@@ -178,6 +178,7 @@ class GameActivity : BaseActivity() {
                         initialPage = 0,
                         pageCount = { tabs.size },
                     )
+                    var dialogType by remember { mutableStateOf<DialogType?>(null) }
                     Scaffold(
                         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                         topBar = {
@@ -214,7 +215,7 @@ class GameActivity : BaseActivity() {
                                     viewModel.logQuickPlay(gameId, gameName)
                                 },
                                 onFavoriteToggled = { game?.let { viewModel.updateFavorite(!it.isFavorite) } },
-                                onViewUsers = { GameUsersDialogFragment.launch(this) },
+                                onViewUsers = { dialogType = DialogType.Users },
                                 onShare = { shareGame(gameId, gameName, "Game", Firebase.analytics) },
                                 onPinShortcut = { viewModel.createShortcut() }
                             )
@@ -238,7 +239,7 @@ class GameActivity : BaseActivity() {
                                     }
                                 },
                                 onToggleFavorite = { viewModel.updateFavorite(!(game?.isFavorite ?: false)) },
-                                onAddCollection = { openAddCollectionItemDialog = true },
+                                onAddCollection = { dialogType = DialogType.AddCollectionItem },
                             )
                         },
                         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -468,14 +469,24 @@ class GameActivity : BaseActivity() {
                                         }
                                     }
                                 }
-                                if (openAddCollectionItemDialog) {
-                                    AddCollectionItemDialog(
-                                        onConfirmation = { selectedStatuses, wishlistPriority ->
-                                            openAddCollectionItemDialog = false
-                                            viewModel.addCollectionItem(selectedStatuses, wishlistPriority)
-                                        },
-                                        onDismissRequest = { openAddCollectionItemDialog = false },
-                                    )
+                                dialogType?.let { dialog ->
+                                    when (dialog) {
+                                        DialogType.AddCollectionItem -> {
+                                            AddCollectionItemDialog(
+                                                onConfirmation = { selectedStatuses, wishlistPriority ->
+                                                    viewModel.addCollectionItem(selectedStatuses, wishlistPriority)
+                                                },
+                                                onDismissRequest = { dialogType = null },
+                                            )
+                                        }
+                                        DialogType.Users -> {
+                                            game?.let { game ->
+                                                UsersDialog(
+                                                    game, onDismissRequest = { dialogType = null },
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                                 if (producerType != GameViewModel.ProducerType.UNKNOWN) {
                                     GameDetailListBottomSheet(
