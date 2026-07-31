@@ -15,6 +15,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,16 +44,22 @@ fun GameRanksDialog(
 ) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState())
-
     ) {
-        val (rankedSubtypes, unrankedSubtypes) = subtypes.orEmpty().partition { it.isRankValid() }
+        val (rankedSubtypes, unrankedSubtypes) = remember(subtypes) {
+            subtypes.orEmpty().partition { it.isRankValid() }
+        }
+        val rankedFamilies = remember(families) {
+            families?.filter { it.isRankValid() }.orEmpty()
+        }
+
         rankedSubtypes.forEach { gameSubtype ->
             GameSubtypeListItem(gameSubtype)
         }
+        val context = LocalContext.current
         unrankedSubtypes.forEach { gameSubtype ->
-            Text(stringResource(R.string.unranked_prefix, gameSubtype.describeType(LocalContext.current)))
+            Text(stringResource(R.string.unranked_prefix, gameSubtype.describeType(context)))
         }
-        families?.filter { it.isRankValid() }?.forEach { gameFamily ->
+        rankedFamilies.forEach { gameFamily ->
             GameFamilyListItem(gameFamily)
         }
         HorizontalDivider(
@@ -63,8 +70,8 @@ fun GameRanksDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val voteCount = game?.numberOfRatings ?: 0
-            val standardDeviation = game?.standardDeviation ?: 0.0
+            val voteCount = game.numberOfRatings
+            val standardDeviation = game.standardDeviation
             Text(
                 pluralStringResource(R.plurals.ratings_suffix, voteCount, voteCount),
                 style = MaterialTheme.typography.bodySmall,
@@ -121,6 +128,7 @@ private fun ListItem(
     ratingStyle: TextStyle,
     modifier: Modifier = Modifier,
 ) {
+    val format = remember { DecimalFormat("#0.000") }
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -152,7 +160,7 @@ private fun ListItem(
         )
         Rating(
             rating,
-            format = DecimalFormat("#0.000"),
+            format = format,
             style = ratingStyle,
         )
     }
