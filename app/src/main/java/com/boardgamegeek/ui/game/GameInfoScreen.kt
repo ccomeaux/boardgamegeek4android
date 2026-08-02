@@ -25,15 +25,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
-import androidx.fragment.app.Fragment
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.*
 import com.boardgamegeek.ui.GameCommentsActivity
 import com.boardgamegeek.ui.compose.*
-import com.boardgamegeek.ui.dialog.GameAgePollDialogFragment
-import com.boardgamegeek.ui.dialog.GameLanguagePollDialog
+import com.boardgamegeek.ui.dialog.GameAgePollDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
 import com.boardgamegeek.ui.widget.SuggestedPlayerCountDialog
@@ -42,6 +40,7 @@ import java.text.DecimalFormat
 private enum class DialogType {
     Ranks,
     SuggestedPlayerCount,
+    SuggestedAge,
     Language,
 }
 
@@ -54,7 +53,6 @@ fun GameInfoScreen(
     agePoll: GameAgePoll?,
     languagePoll: GameLanguagePoll?,
     modifier: Modifier = Modifier,
-    host: Fragment? = null
 ) {
     val context = LocalContext.current
     val iconColor = remember(game.iconColor) { Color(game.iconColor.addAlphaToColor()) }
@@ -82,7 +80,7 @@ fun GameInfoScreen(
                     }
                     PlayingTimeRow(game.minPlayingTime, game.maxPlayingTime, iconColor)
                     PlayerAgesRow(game.minimumAge, agePoll, iconColor) {
-                        host?.let { GameAgePollDialogFragment.launch(it) }
+                        dialogType = DialogType.SuggestedAge
                     }
                     languagePoll?.let { poll ->
                         LanguageRow(poll, iconColor) {
@@ -104,7 +102,7 @@ fun GameInfoScreen(
                 dialogType = DialogType.SuggestedPlayerCount
             }
             PlayerAgesRow(game.minimumAge, agePoll, iconColor) {
-                host?.let { GameAgePollDialogFragment.launch(it) }
+                dialogType = DialogType.SuggestedAge
             }
             WeightRow(game.averageWeight, game.numberOfUsersWeighting, iconColor)
             languagePoll?.let { poll ->
@@ -135,6 +133,11 @@ fun GameInfoScreen(
                         playerPoll,
                         onDismissRequest = { dialogType = null }
                     )
+                }
+                DialogType.SuggestedAge -> {
+                    agePoll?.let { poll ->
+                        GameAgePollDialog(poll) { dialogType = null }
+                    }
                 }
                 DialogType.Language -> {
                     languagePoll?.let { poll ->
