@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,7 +33,7 @@ import com.boardgamegeek.model.*
 import com.boardgamegeek.ui.GameCommentsActivity
 import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.dialog.GameAgePollDialogFragment
-import com.boardgamegeek.ui.dialog.GameLanguagePollDialogFragment
+import com.boardgamegeek.ui.dialog.GameLanguagePollDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
 import com.boardgamegeek.ui.widget.SuggestedPlayerCountDialog
@@ -40,6 +42,7 @@ import java.text.DecimalFormat
 private enum class DialogType {
     Ranks,
     SuggestedPlayerCount,
+    Language,
 }
 
 @Composable
@@ -83,7 +86,7 @@ fun GameInfoScreen(
                     }
                     languagePoll?.let { poll ->
                         LanguageRow(poll, iconColor) {
-                            host?.let { GameLanguagePollDialogFragment.launch(it) }
+                            dialogType = DialogType.Language
                         }
                     }
                 }
@@ -106,7 +109,7 @@ fun GameInfoScreen(
             WeightRow(game.averageWeight, game.numberOfUsersWeighting, iconColor)
             languagePoll?.let { poll ->
                 LanguageRow(poll, iconColor) {
-                    host?.let { GameLanguagePollDialogFragment.launch(it) }
+                    dialogType = DialogType.Language
                 }
             }
         }
@@ -132,6 +135,11 @@ fun GameInfoScreen(
                         playerPoll,
                         onDismissRequest = { dialogType = null }
                     )
+                }
+                DialogType.Language -> {
+                    languagePoll?.let { poll ->
+                        GameLanguagePollDialog(poll) { dialogType = null }
+                    }
                 }
             }
         }
