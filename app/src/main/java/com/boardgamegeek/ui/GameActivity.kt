@@ -127,7 +127,7 @@ class GameActivity : BaseActivity() {
             val game by viewModel.game.observeAsState()
             val subtypes by viewModel.subtypes.observeAsState(emptyList())
             val families by viewModel.families.observeAsState(emptyList())
-            val playerPoll by viewModel.playerPoll.observeAsState()
+            val playerPoll by viewModel.playerPoll.observeAsState(emptyList())
             val agePoll by viewModel.agePoll.observeAsState()
             val languagePoll by viewModel.languagePoll.observeAsState()
             val designers by viewModel.designers.observeAsState(emptyList())

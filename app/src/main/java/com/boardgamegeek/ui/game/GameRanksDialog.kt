@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.pluralStringResource
@@ -42,8 +43,11 @@ fun GameRanksDialog(
     families: List<GameFamily>?,
     modifier: Modifier = Modifier,
 ) {
+    val format = remember { DecimalFormat("#0.000") }
+
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState())
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         val (rankedSubtypes, unrankedSubtypes) = remember(subtypes) {
             subtypes.orEmpty().partition { it.isRankValid() }
@@ -53,14 +57,19 @@ fun GameRanksDialog(
         }
 
         rankedSubtypes.forEach { gameSubtype ->
-            GameSubtypeListItem(gameSubtype)
+            GameSubtypeListItem(gameSubtype, format)
         }
         val context = LocalContext.current
         unrankedSubtypes.forEach { gameSubtype ->
-            Text(stringResource(R.string.unranked_prefix, gameSubtype.describeType(context)))
+            ListItem(
+                rank = Game.RANK_UNKNOWN,
+                description = stringResource(R.string.unranked_prefix, gameSubtype.describeType(context)),
+                textStyle = MaterialTheme.typography.bodySmall,
+                textColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         rankedFamilies.forEach { gameFamily ->
-            GameFamilyListItem(gameFamily)
+            GameFamilyListItem(gameFamily, format)
         }
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 8.dp),
@@ -69,17 +78,18 @@ fun GameRanksDialog(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             val voteCount = game.numberOfRatings
             val standardDeviation = game.standardDeviation
             Text(
-                pluralStringResource(R.plurals.ratings_suffix, voteCount, voteCount),
+                text = pluralStringResource(R.plurals.ratings_suffix, voteCount, voteCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (voteCount > 0) {
                 Text(
-                    stringResource(R.string.standard_deviation_prefix, standardDeviation),
+                    text = stringResource(R.string.standard_deviation_prefix, standardDeviation),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -92,12 +102,14 @@ fun GameRanksDialog(
 @Composable
 private fun GameSubtypeListItem(
     gameSubtype: GameSubtype,
+    format: DecimalFormat,
     modifier: Modifier = Modifier,
 ) {
     ListItem(
         rank = gameSubtype.rank,
         description = gameSubtype.describeType(LocalContext.current),
         rating = gameSubtype.bayesAverage,
+        format = format,
         textStyle = MaterialTheme.typography.titleMedium,
         ratingStyle = RatingDefaults.textStyleLarge(),
         modifier = modifier,
@@ -107,12 +119,14 @@ private fun GameSubtypeListItem(
 @Composable
 private fun GameFamilyListItem(
     gameFamily: GameFamily,
+    format: DecimalFormat,
     modifier: Modifier = Modifier,
 ) {
     ListItem(
         rank = gameFamily.rank,
         description = gameFamily.describeType(LocalContext.current),
         rating = gameFamily.bayesAverage,
+        format = format,
         textStyle = MaterialTheme.typography.bodyMedium,
         ratingStyle = RatingDefaults.textStyleSmall(),
         modifier = modifier,
@@ -123,12 +137,13 @@ private fun GameFamilyListItem(
 private fun ListItem(
     rank: Int,
     description: String,
-    rating: Double,
-    textStyle: TextStyle,
-    ratingStyle: TextStyle,
     modifier: Modifier = Modifier,
+    rating: Double? = null,
+    format: DecimalFormat? = null,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+    ratingStyle: TextStyle = RatingDefaults.textStyleSmall(),
 ) {
-    val format = remember { DecimalFormat("#0.000") }
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -153,16 +168,18 @@ private fun ListItem(
         Text(
             text = description,
             style = textStyle,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = textColor,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Rating(
-            rating,
-            format = format,
-            style = ratingStyle,
-        )
+        if (rating != null && format != null) {
+            Rating(
+                rating = rating,
+                format = format,
+                style = ratingStyle,
+            )
+        }
     }
 }
 

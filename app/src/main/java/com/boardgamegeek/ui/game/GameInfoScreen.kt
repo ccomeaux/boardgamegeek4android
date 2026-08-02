@@ -29,23 +29,25 @@ import com.boardgamegeek.R
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.*
 import com.boardgamegeek.ui.GameCommentsActivity
-import com.boardgamegeek.ui.compose.Rating
-import com.boardgamegeek.ui.compose.darkenColor
-import com.boardgamegeek.ui.compose.getTextColor
-import com.boardgamegeek.ui.compose.toComposeColor
+import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.dialog.GameAgePollDialogFragment
 import com.boardgamegeek.ui.dialog.GameLanguagePollDialogFragment
-import com.boardgamegeek.ui.dialog.GameSuggestedPlayerCountPollDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
+import com.boardgamegeek.ui.widget.SuggestedPlayerCountDialog
 import java.text.DecimalFormat
+
+private enum class DialogType {
+    Ranks,
+    SuggestedPlayerCount,
+}
 
 @Composable
 fun GameInfoScreen(
     game: Game,
     subtypes: List<GameSubtype>,
     families: List<GameFamily>,
-    playerPoll: List<GamePlayerPollResults>?,
+    playerPoll: List<GamePlayerPollResults>,
     agePoll: GameAgePoll?,
     languagePoll: GameLanguagePoll?,
     modifier: Modifier = Modifier,
@@ -56,18 +58,18 @@ fun GameInfoScreen(
     Column(
         modifier = modifier.verticalScroll(rememberScrollState())
     ) {
-        var openDialog by rememberSaveable { mutableStateOf(false) }
+        var dialogType by rememberSaveable { mutableStateOf<DialogType?>(null) }
 
         val windowSizeClass = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true).windowSizeClass
         if (windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
                     RankRow(subtypes, families, iconColor) {
-                        openDialog = true
+                        dialogType = DialogType.Ranks
                     }
                     YearRow(game.yearPublished, iconColor)
                     PlayerCountRow(game.minPlayers, game.maxPlayers, playerPoll, iconColor) {
-                        host?.let { GameSuggestedPlayerCountPollDialogFragment.launch(it) }
+                        dialogType = DialogType.SuggestedPlayerCount
                     }
                     WeightRow(game.averageWeight, game.numberOfUsersWeighting, iconColor)
                 }
@@ -88,7 +90,7 @@ fun GameInfoScreen(
             }
         } else {
             RankRow(subtypes, families, iconColor) {
-                openDialog = true
+                dialogType = DialogType.Ranks
             }
             RatingsRow(game.rating, game.numberOfRatings, game.numberOfComments, iconColor) {
                 GameCommentsActivity.startRating(context, game.id, game.name)
@@ -96,7 +98,7 @@ fun GameInfoScreen(
             YearRow(game.yearPublished, iconColor)
             PlayingTimeRow(game.minPlayingTime, game.maxPlayingTime, iconColor)
             PlayerCountRow(game.minPlayers, game.maxPlayers, playerPoll, iconColor) {
-                host?.let { GameSuggestedPlayerCountPollDialogFragment.launch(it) }
+                dialogType = DialogType.SuggestedPlayerCount
             }
             PlayerAgesRow(game.minimumAge, agePoll, iconColor) {
                 host?.let { GameAgePollDialogFragment.launch(it) }
@@ -113,17 +115,25 @@ fun GameInfoScreen(
             game.id,
             Modifier.padding(top = 8.dp)
         )
-        if (openDialog) {
-            AlertDialog(
-                onDismissRequest = { openDialog = false },
-                title = { Text(stringResource(R.string.title_ranks_ratings)) },
-                text = { GameRanksDialog(game, subtypes, families) },
-                confirmButton = {
-                    TextButton(onClick = { openDialog = false }) {
-                        Text(stringResource(R.string.ok))
+        dialogType?.let {
+            when (it) {
+                DialogType.Ranks -> {
+                    InfoDialog(
+                        stringResource(R.string.title_ranks_ratings),
+                        onDismissRequest = { dialogType = null },
+                        modifier = modifier,
+                    ) {
+                        GameRanksDialog(game, subtypes, families)
                     }
-                },
-            )
+                }
+                DialogType.SuggestedPlayerCount -> {
+                    SuggestedPlayerCountDialog(
+                        game.suggestedPlayerCountPollVoteTotal,
+                        playerPoll,
+                        onDismissRequest = { dialogType = null }
+                    )
+                }
+            }
         }
     }
 }
@@ -475,8 +485,8 @@ private fun GameInfoPreview() {
         val gameSubtypes = listOf(GameSubtype(Game.Subtype.BoardGameExpansion, 42, 8.24))
         val gameFamilies = listOf(GameFamily(GameFamily.Family.Strategy, 7, 8.45))
         val playerPollResults = listOf(
-            GamePlayerPollResults(7, "2", 1, 3, 2),
-            GamePlayerPollResults(7, "3", 6, 1, 0),
+            GamePlayerPollResults("2", 1, 3, 2),
+            GamePlayerPollResults("3", 6, 1, 0),
         )
         val agesPoll = GameAgePoll(
             listOf(

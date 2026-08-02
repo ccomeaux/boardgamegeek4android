@@ -130,7 +130,6 @@ fun List<GameLanguagePollResultEntity>.mapToModel() = GameLanguagePoll(
 )
 
 fun GameSuggestedPlayerCountPollResultsEntity.mapToModel() = GamePlayerPollResults(
-    totalVotes = 0,
     playerCount = playerCount,
     bestVoteCount = bestVoteCount ?: 0,
     recommendedVoteCount = recommendedVoteCount ?: 0,
