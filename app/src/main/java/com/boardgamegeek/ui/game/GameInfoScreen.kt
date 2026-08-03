@@ -30,7 +30,10 @@ import com.boardgamegeek.R
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.*
 import com.boardgamegeek.ui.GameCommentsActivity
-import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.compose.Rating
+import com.boardgamegeek.ui.compose.darkenColor
+import com.boardgamegeek.ui.compose.getTextColor
+import com.boardgamegeek.ui.compose.toComposeColor
 import com.boardgamegeek.ui.dialog.GameAgePollDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
@@ -61,56 +64,52 @@ fun GameInfoScreen(
     ) {
         var dialogType by rememberSaveable { mutableStateOf<DialogType?>(null) }
 
+        val rows = listOf<@Composable () -> Unit>(
+            { RankRow(subtypes, families, iconColor) { dialogType = DialogType.Ranks } },
+            {
+                RatingsRow(game.rating, game.numberOfRatings, game.numberOfComments, iconColor) {
+                    GameCommentsActivity.startRating(context, game.id, game.name)
+                }
+            },
+            { YearRow(game.yearPublished, iconColor) },
+            { PlayingTimeRow(game.minPlayingTime, game.maxPlayingTime, iconColor) },
+            {
+                PlayerCountRow(game.minPlayers, game.maxPlayers, playerPoll, iconColor) {
+                    dialogType = DialogType.SuggestedPlayerCount
+                }
+            },
+            {
+                PlayerAgesRow(game.minimumAge, agePoll, iconColor) {
+                    dialogType = DialogType.SuggestedAge
+                }
+            },
+            { WeightRow(game.averageWeight, game.numberOfUsersWeighting, iconColor) },
+            {
+                languagePoll?.let { poll ->
+                    LanguageRow(poll, iconColor) {
+                        dialogType = DialogType.Language
+                    }
+                }
+            }
+        )
+
         val windowSizeClass = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true).windowSizeClass
         if (windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
-                    RankRow(subtypes, families, iconColor) {
-                        dialogType = DialogType.Ranks
-                    }
-                    YearRow(game.yearPublished, iconColor)
-                    PlayerCountRow(game.minPlayers, game.maxPlayers, playerPoll, iconColor) {
-                        dialogType = DialogType.SuggestedPlayerCount
-                    }
-                    WeightRow(game.averageWeight, game.numberOfUsersWeighting, iconColor)
-                }
+                    (rows.indices step 2).forEach {
+                        rows[it]()
+                    }                }
                 Column(modifier = Modifier.weight(1f)) {
-                    RatingsRow(game.rating, game.numberOfRatings, game.numberOfComments, iconColor) {
-                        GameCommentsActivity.startRating(context, game.id, game.name)
-                    }
-                    PlayingTimeRow(game.minPlayingTime, game.maxPlayingTime, iconColor)
-                    PlayerAgesRow(game.minimumAge, agePoll, iconColor) {
-                        dialogType = DialogType.SuggestedAge
-                    }
-                    languagePoll?.let { poll ->
-                        LanguageRow(poll, iconColor) {
-                            dialogType = DialogType.Language
-                        }
+                    (1 until rows.size step 2).forEach {
+                        rows[it]()
                     }
                 }
             }
         } else {
-            RankRow(subtypes, families, iconColor) {
-                dialogType = DialogType.Ranks
-            }
-            RatingsRow(game.rating, game.numberOfRatings, game.numberOfComments, iconColor) {
-                GameCommentsActivity.startRating(context, game.id, game.name)
-            }
-            YearRow(game.yearPublished, iconColor)
-            PlayingTimeRow(game.minPlayingTime, game.maxPlayingTime, iconColor)
-            PlayerCountRow(game.minPlayers, game.maxPlayers, playerPoll, iconColor) {
-                dialogType = DialogType.SuggestedPlayerCount
-            }
-            PlayerAgesRow(game.minimumAge, agePoll, iconColor) {
-                dialogType = DialogType.SuggestedAge
-            }
-            WeightRow(game.averageWeight, game.numberOfUsersWeighting, iconColor)
-            languagePoll?.let { poll ->
-                LanguageRow(poll, iconColor) {
-                    dialogType = DialogType.Language
-                }
-            }
+            rows.forEach { it() }
         }
+
         ThingFooter(
             game.updated,
             game.id,
@@ -119,20 +118,10 @@ fun GameInfoScreen(
         dialogType?.let {
             when (it) {
                 DialogType.Ranks -> {
-                    InfoDialog(
-                        stringResource(R.string.title_ranks_ratings),
-                        onDismissRequest = { dialogType = null },
-                        modifier = modifier,
-                    ) {
-                        GameRanksDialog(game, subtypes, families)
-                    }
+                    GameRanksDialog(game, subtypes, families) { dialogType = null }
                 }
                 DialogType.SuggestedPlayerCount -> {
-                    SuggestedPlayerCountDialog(
-                        game.suggestedPlayerCountPollVoteTotal,
-                        playerPoll,
-                        onDismissRequest = { dialogType = null }
-                    )
+                    SuggestedPlayerCountDialog(game.suggestedPlayerCountPollVoteTotal, playerPoll) { dialogType = null }
                 }
                 DialogType.SuggestedAge -> {
                     agePoll?.let { poll ->
@@ -189,7 +178,8 @@ private fun RankRow(
     iconColor: Color = Color.Transparent,
     onClick: () -> Unit = { },
 ) {
-    val rankSeparator = "  ${HtmlCompat.fromHtml("&#9679;", HtmlCompat.FROM_HTML_MODE_LEGACY)}  "
+    val context = LocalContext.current
+    val rankSeparator = remember { "  ${HtmlCompat.fromHtml("&#9679;", HtmlCompat.FROM_HTML_MODE_LEGACY)}  " }
     GameRow(
         R.drawable.rank_24px,
         R.string.rank,
@@ -198,11 +188,11 @@ private fun RankRow(
     ) {
         Column {
             PrimaryRowText(
-                text = gameSubtypes.map { it.describe(LocalContext.current) }.joinTo(rankSeparator).toString()
+                text = gameSubtypes.joinToString(rankSeparator) { it.describe(context) }
             )
             if (gameFamilies.isNotEmpty()) {
                 SecondaryRowText(
-                    text = gameFamilies.map { it.describe(LocalContext.current) }.joinTo(rankSeparator).toString()
+                    text = gameFamilies.joinToString(rankSeparator) { it.describe(context) }
                 )
             }
         }
@@ -294,18 +284,33 @@ private fun PlayerCountRow(
         PrimaryRowText(
             text = pluralStringResource(R.plurals.player_range_suffix, minPLayers, (minPLayers to maxPlayers).asRange()),
         )
-        pollResults?.let {
-            val bestCounts = pollResults.filter { it.calculatedRecommendation == GamePlayerPollResults.BEST }.toSet()
-            val goodCounts =
-                pollResults.filter { it.calculatedRecommendation == GamePlayerPollResults.BEST || it.calculatedRecommendation == GamePlayerPollResults.RECOMMENDED }
-                    .toSet()
+        pollResults?.let { results ->
+            val bestRange = remember(results) { results.filter { it.calculatedRecommendation == GamePlayerPollResults.BEST }.toList().asRange() }
+            val goodRange = remember(results) {
+                results.filter {
+                    it.calculatedRecommendation == GamePlayerPollResults.BEST || it.calculatedRecommendation == GamePlayerPollResults.RECOMMENDED
+                }.toList().asRange()
+            }
 
-            val best = stringResource(R.string.best_prefix, bestCounts.toList().asRange())
-            val good = stringResource(R.string.recommended_prefix, goodCounts.toList().asRange())
+            val best = stringResource(R.string.best_prefix, bestRange)
+            val good = stringResource(R.string.recommended_prefix, goodRange)
+
             val communityText = when {
-                bestCounts.isNotEmpty() && goodCounts.isNotEmpty() && bestCounts != goodCounts -> stringResource(R.string.ampersand, best, good)
-                bestCounts.isNotEmpty() -> best
-                goodCounts.isNotEmpty() -> good
+                remember(results) {
+                    val bestCounts = results.filter { it.calculatedRecommendation == GamePlayerPollResults.BEST }.toSet()
+                    val goodCounts = results.filter {
+                        it.calculatedRecommendation == GamePlayerPollResults.BEST || it.calculatedRecommendation == GamePlayerPollResults.RECOMMENDED
+                    }.toSet()
+                    bestCounts.isNotEmpty() && goodCounts.isNotEmpty() && bestCounts != goodCounts
+                } -> stringResource(R.string.ampersand, best, good)
+
+                remember(results) { results.any { it.calculatedRecommendation == GamePlayerPollResults.BEST } } -> best
+                remember(results) {
+                    results.any {
+                        it.calculatedRecommendation == GamePlayerPollResults.BEST || it.calculatedRecommendation == GamePlayerPollResults.RECOMMENDED
+                    }
+                } -> good
+
                 else -> ""
             }
             SecondaryRowText(
@@ -316,20 +321,22 @@ private fun PlayerCountRow(
 }
 
 private fun List<GamePlayerPollResults>.asRange(comma: String = ", ", dash: String = " - "): String {
+    if (isEmpty()) return ""
     return this.sortedBy { it.playerNumber }.fold(mutableListOf<MutableList<GamePlayerPollResults>>()) { accumulator, element ->
         val current = element.playerNumber
-        val last = accumulator.lastOrNull()?.lastOrNull()?.playerNumber ?: Int.MAX_VALUE
+        val last = accumulator.lastOrNull()?.lastOrNull()?.playerNumber ?: Int.MIN_VALUE
         if (accumulator.isEmpty() || last != current - 1) {
             accumulator += mutableListOf(element)
         } else accumulator.last() += element
         accumulator
     }.joinToString(comma) {
-        if (it.size == 1)
-            it.first().playerCount
-        else if (it.last().playerCount.endsWith('+'))
-            it.first().playerCount + "+"
-        else
-            it.first().playerCount + dash + it.last().playerCount
+        val first = it.first().playerCount
+        val last = it.last().playerCount
+        when {
+            it.size == 1 -> first
+            last.endsWith('+') -> "$first+"
+            else -> "$first$dash$last"
+        }
     }
 }
 
@@ -377,35 +384,14 @@ private fun WeightRow(
         val colorScheme = MaterialTheme.colorScheme
         val extendedColorScheme = MaterialTheme.extendedColorScheme.current
         val backgroundColor = remember(averageWeight) { averageWeight.toComposeColor(BggColors.fiveStageColors2, colorScheme.surface) }
-        val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
         val textColor = remember(backgroundColor, extendedColorScheme) { backgroundColor.getTextColor(extendedColorScheme) }
 
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            modifier = Modifier
-                .background(backgroundColor, MaterialTheme.shapes.extraSmall)
-                .border(width = 1.dp, color = borderColor, shape = MaterialTheme.shapes.extraSmall)
-                .padding(horizontal = 16.dp),
-        ) {
-            Text(
-                text = averageWeight.toDescription(LocalContext.current, R.array.game_weight, R.string.unknown_weight).toString(),
-                maxLines = 1,
-                style = MaterialTheme.typography.titleMedium,
-                color = textColor,
-                modifier = Modifier.alignByBaseline(),
-            )
-            if (averageWeight != Game.UNWEIGHTED) {
-                Text(
-                    text = averageWeight.asScore(LocalContext.current, format = DecimalFormat("0.00")),
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = textColor,
-                    modifier = Modifier
-                        .padding(start = 16.dp)
-                        .alignByBaseline()
-                )
-            }
-        }
+        PollResultBadge(
+            description = averageWeight.toDescription(LocalContext.current, R.array.game_weight, R.string.unknown_weight).toString(),
+            score = averageWeight,
+            backgroundColor = backgroundColor,
+            textColor = textColor,
+        )
         VotesRowText(voteCount)
     }
 }
@@ -426,36 +412,55 @@ private fun LanguageRow(
         val colorScheme = MaterialTheme.colorScheme
         val extendedColorScheme = MaterialTheme.extendedColorScheme.current
         val backgroundColor = remember(score) { score.toComposeColor(BggColors.fiveStageColors2, colorScheme.surface) }
-        val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
         val textColor = remember(backgroundColor, extendedColorScheme) { backgroundColor.getTextColor(extendedColorScheme) }
 
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            modifier = Modifier
-                .background(backgroundColor, MaterialTheme.shapes.extraSmall)
-                .border(width = 1.dp, color = borderColor, shape = MaterialTheme.shapes.extraSmall)
-                .padding(horizontal = 16.dp),
-        ) {
-            Text(
-                text = score.toDescription(LocalContext.current, R.array.language_poll, R.string.unknown_language).toString(),
-                maxLines = 1,
-                style = MaterialTheme.typography.titleMedium,
-                color = textColor,
-                modifier = Modifier.alignByBaseline(),
-            )
-            if (score != 0.0) {
-                Text(
-                    text = score.asScore(LocalContext.current, format = DecimalFormat("0.00")),
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = textColor,
-                    modifier = Modifier
-                        .padding(start = 16.dp)
-                        .alignByBaseline()
-                )
-            }
-        }
+        PollResultBadge(
+            description = score.toDescription(LocalContext.current, R.array.language_poll, R.string.unknown_language).toString(),
+            score = score,
+            backgroundColor = backgroundColor,
+            textColor = textColor
+        )
         VotesRowText(poll.totalVotes)
+    }
+}
+
+@Composable
+private fun PollResultBadge(
+    description: String,
+    score: Double,
+    backgroundColor: Color,
+    textColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        modifier = modifier
+            .background(backgroundColor, MaterialTheme.shapes.extraSmall)
+            .border(width = 1.dp, color = borderColor, shape = MaterialTheme.shapes.extraSmall)
+            .padding(horizontal = 16.dp),
+    ) {
+        Text(
+            text = description,
+            maxLines = 1,
+            style = MaterialTheme.typography.titleMedium,
+            color = textColor,
+            modifier = Modifier.alignByBaseline(),
+        )
+        if (score != 0.0) {
+            val scoreText = remember(score) {
+                DecimalFormat("0.00").format(score)
+            }
+            Text(
+                text = scoreText,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelSmall,
+                color = textColor,
+                modifier = Modifier
+                    .padding(start = 16.dp)
+                    .alignByBaseline()
+            )
+        }
     }
 }
 

@@ -31,8 +31,8 @@ import java.text.NumberFormat
 fun SuggestedPlayerCountDialog(
     totalVoteCount: Int,
     pollItems: List<GamePlayerPollResults>,
-    onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit,
 ) {
     InfoDialog(
         stringResource(R.string.suggested_numplayers),

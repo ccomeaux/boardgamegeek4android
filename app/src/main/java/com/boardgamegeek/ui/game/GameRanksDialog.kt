@@ -1,14 +1,6 @@
 package com.boardgamegeek.ui.game
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +23,7 @@ import com.boardgamegeek.R
 import com.boardgamegeek.model.Game
 import com.boardgamegeek.model.GameFamily
 import com.boardgamegeek.model.GameSubtype
+import com.boardgamegeek.ui.compose.InfoDialog
 import com.boardgamegeek.ui.compose.Rating
 import com.boardgamegeek.ui.compose.RatingDefaults
 import com.boardgamegeek.ui.theme.BggAppTheme
@@ -38,6 +31,23 @@ import java.text.DecimalFormat
 
 @Composable
 fun GameRanksDialog(
+    game: Game,
+    subtypes: List<GameSubtype>?,
+    families: List<GameFamily>?,
+    modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit,
+) {
+    InfoDialog(
+        stringResource(R.string.title_ranks_ratings),
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+    ) {
+        GameRanksDialogContent(game, subtypes, families)
+    }
+}
+
+@Composable
+private fun GameRanksDialogContent(
     game: Game,
     subtypes: List<GameSubtype>?,
     families: List<GameFamily>?,
@@ -185,9 +195,9 @@ private fun ListItem(
 
 @Preview(showBackground = true, backgroundColor = 0xFFFFFFFF)
 @Composable
-private fun GameRanksDialogPreview() {
+private fun GameRanksDialogContentPreview() {
     BggAppTheme {
-        GameRanksDialog(
+        GameRanksDialogContent(
             Game(13, "Voidfall", numberOfRatings = 345, standardDeviation = 1.98),
             listOf(
                 GameSubtype(
