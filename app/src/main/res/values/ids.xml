@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-	<!-- for use in tags -->
-	<item name="visibility" type="id"/>
-	<item name="image" type="id"/>
-	<item name="res_id" type="id"/>
-</resources>
