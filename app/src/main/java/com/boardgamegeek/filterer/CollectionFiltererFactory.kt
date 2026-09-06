@@ -1,40 +1,35 @@
 package com.boardgamegeek.filterer
 
 import android.content.Context
+import com.boardgamegeek.model.CollectionViewFilterType
 
-class CollectionFiltererFactory(context: Context) {
-    private val filterers: MutableList<CollectionFilterer> = arrayListOf()
-
-    init {
-        filterers.add(CollectionStatusFilterer(context))
-        filterers.add(CollectionNameFilter(context))
-        filterers.add(PlayerNumberFilterer(context))
-        filterers.add(PlayTimeFilterer(context))
-        filterers.add(SuggestedAgeFilterer(context))
-        filterers.add(AverageWeightFilterer(context))
-        filterers.add(YearPublishedFilterer(context))
-        filterers.add(AverageRatingFilterer(context))
-        filterers.add(GeekRatingFilterer(context))
-        filterers.add(GeekRankingFilterer(context))
-        filterers.add(ExpansionStatusFilterer(context))
-        filterers.add(PlayCountFilterer(context))
-        filterers.add(MyRatingFilterer(context))
-        filterers.add(RecommendedPlayerCountFilterer(context))
-        filterers.add(FavoriteFilterer(context))
-
-        // Price paid
-        // Current price
-        // Quantity
-        // acquisition date
-        filterers.add(AcquiredFromFilter(context))
-        // inventory date
-        filterers.add(InventoryLocationFilter(context))
-        filterers.add(PrivateCommentFilter(context))
-    }
-
+class CollectionFiltererFactory(private val context: Context) {
     fun create(type: Int, data: String): CollectionFilterer? {
-        val filter = filterers.find { it.type == type }?.also { it.inflate(data) }
-        return if (filter?.isValid == true) filter else null
+        val filter = when (type) {
+            CollectionViewFilterType.CollectionStatus.key -> CollectionStatusFilterer(context)
+            CollectionViewFilterType.CollectionName.key -> CollectionNameFilter(context)
+            CollectionViewFilterType.NumberOfPlayers.key -> PlayerNumberFilterer(context)
+            CollectionViewFilterType.PlayTime.key -> PlayTimeFilterer(context)
+            CollectionViewFilterType.SuggestedAge.key -> SuggestedAgeFilterer(context)
+            CollectionViewFilterType.AverageWeight.key -> AverageWeightFilterer(context)
+            CollectionViewFilterType.YearPublished.key -> YearPublishedFilterer(context)
+            CollectionViewFilterType.AverageRating.key -> AverageRatingFilterer(context)
+            CollectionViewFilterType.GeekRating.key -> GeekRatingFilterer(context)
+            CollectionViewFilterType.GeekRanking.key -> GeekRankingFilterer(context)
+            CollectionViewFilterType.Subtype.key -> ExpansionStatusFilterer(context)
+            CollectionViewFilterType.PlayCount.key -> PlayCountFilterer(context)
+            CollectionViewFilterType.MyRating.key -> MyRatingFilterer(context)
+            CollectionViewFilterType.RecommendedPlayerCount.key -> RecommendedPlayerCountFilterer(context)
+            CollectionViewFilterType.Favorite.key -> FavoriteFilterer(context)
+            CollectionViewFilterType.AcquiredFrom.key -> AcquiredFromFilter(context)
+            CollectionViewFilterType.InventoryLocation.key -> InventoryLocationFilter(context)
+            CollectionViewFilterType.PrivateComment.key -> PrivateCommentFilter(context)
+            CollectionViewFilterType.Comment.key -> CommentFilter(context)
+            else -> null
+        } ?: return null
+
+        filter.inflate(data)
+        return if (filter.isValid) filter else null
     }
 
     companion object {

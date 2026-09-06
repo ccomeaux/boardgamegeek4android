@@ -20,7 +20,7 @@ class CollectionStatusFilterer(context: Context) : CollectionFilterer(context) {
     }
 
     override fun deflate(): String {
-        return if (shouldJoinWithOr) "1" else "0" +
+        return (if (shouldJoinWithOr) "1" else "0") +
                 DELIMITER +
                 selectedStatuses.map { if (it) "1" else "0" }.joinTo(DELIMITER)
     }

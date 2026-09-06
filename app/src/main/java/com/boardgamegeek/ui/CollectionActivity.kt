@@ -5,6 +5,9 @@ package com.boardgamegeek.ui
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuItem
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -17,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -26,12 +30,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.fragment.app.FragmentActivity
-import androidx.fragment.compose.AndroidFragment
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.filterer.CollectionFilterer
+import com.boardgamegeek.filterer.CollectionStatusFilterer
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionView
+import com.boardgamegeek.pref.SettingsActivity
+import com.boardgamegeek.pref.SyncPrefs
+import com.boardgamegeek.pref.SyncPrefs.Companion.TIMESTAMP_COLLECTION_COMPLETE
 import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
 import com.boardgamegeek.ui.collectionview.CollectionFilterBottomSheet
@@ -52,8 +59,11 @@ import timber.log.Timber
 import java.text.NumberFormat
 
 @AndroidEntryPoint
-class CollectionActivity : BaseActivity() {
+class CollectionActivity : BaseActivity(), ActionMode.Callback {
     private val viewModel by viewModels<CollectionViewViewModel>()
+
+    private var actionMode: ActionMode? = null
+    private var selectedItemIds by mutableStateOf(setOf<Long>())
 
     private enum class BottomSheetType {
         Sort,
@@ -76,6 +86,7 @@ class CollectionActivity : BaseActivity() {
             val coroutineScope = rememberCoroutineScope()
             val drawerState = rememberDrawerState(DrawerValue.Closed)
             val snackbarHostState = remember { SnackbarHostState() }
+            val scrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
 
             val loggedPlayResult by viewModel.loggedPlayResult.observeAsState()
             val errorMessage by viewModel.errorMessage.observeAsState()
@@ -85,13 +96,23 @@ class CollectionActivity : BaseActivity() {
             val views by viewModel.views.observeAsState(emptyList())
             val selectedViewId by viewModel.selectedViewId.observeAsState(initialViewId)
             val selectedViewName by viewModel.selectedViewName.observeAsState()
-            selectView(initialViewId, false)
-
+            
+            val isRefreshing by viewModel.isRefreshing.observeAsState(false)
+            val isFiltering by viewModel.isFiltering.observeAsState(false)
             val sorter by viewModel.effectiveSort.observeAsState()
-            val filters by viewModel.effectiveFilters.observeAsState(emptyList())
-
+            val effectiveFilters by viewModel.effectiveFilters.observeAsState(emptyList())
+            val filters = remember { mutableStateListOf<CollectionFilterer>() }
+            LaunchedEffect(effectiveFilters) {
+                filters.clear()
+                filters.addAll(effectiveFilters)
+            }
             val items by viewModel.items.observeAsState(emptyList())
             val syncPlays by viewModel.syncPlays.observeAsState(false)
+
+            LaunchedEffect(Unit) {
+                selectView(initialViewId, false)
+                viewModel.refresh()
+            }
 
             LaunchedEffect(toastMessage) {
                 toastMessage?.getContentIfNotHandled()?.let { toast(it) }
@@ -116,6 +137,7 @@ class CollectionActivity : BaseActivity() {
                     selectedItem = DrawerItem.Collection,
                 ) {
                     Scaffold(
+                        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                         topBar = {
                             CollectionTopBar(
                                 views = views,
@@ -133,6 +155,7 @@ class CollectionActivity : BaseActivity() {
                                 sorter,
                                 filters,
                                 selectedViewId,
+                                scrollBehavior = scrollBehavior,
                                 onSort = { bottomSheet = BottomSheetType.Sort },
                                 onFilter = { bottomSheet = BottomSheetType.Filter },
                                 onSaveView = {
@@ -165,11 +188,45 @@ class CollectionActivity : BaseActivity() {
                         },
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                     ) { contentPadding ->
-                        AndroidFragment<CollectionFragment>(modifier = Modifier.padding(contentPadding))
+                        CollectionScreen(
+                            items = items,
+                            isRefreshing = isRefreshing,
+                            isFiltering = isFiltering,
+                            sorter = sorter,
+                            filters = filters,
+                            selectedItemIds = selectedItemIds,
+                            onRefresh = { viewModel.refresh() },
+                            onItemClick = { item ->
+                                if (actionMode == null) {
+                                    GameActivity.start(
+                                        this@CollectionActivity,
+                                        item.gameId,
+                                        item.gameName,
+                                        item.thumbnailUrl,
+                                        item.heroImageUrl
+                                    )
+                                } else {
+                                    toggleSelection(item.internalId)
+                                }
+                            },
+                            onItemLongClick = { item ->
+                                if (actionMode == null) {
+                                    actionMode = startActionMode(this@CollectionActivity)
+                                    toggleSelection(item.internalId)
+                                }
+                            },
+                            onSortClick = { viewModel.reverseSort() },
+                            onFilterClick = { filterType -> launchFilterDialog(filterType, filters) },
+                            onFilterLongClick = { filterType -> viewModel.removeFilter(filterType) },
+                            emptyState = getEmptyStateInfo(filters),
+                            onEmptyButtonClick = {
+                                startActivity(Intent(this@CollectionActivity, SettingsActivity::class.java))
+                            },
+                            modifier = Modifier.padding(contentPadding)
+                        )
                     }
                 }
                 bottomSheet?.let {
-                    val context = LocalContext.current
                     when (it) {
                         BottomSheetType.Sort -> CollectionSortBottomSheet(
                             selectedSort = sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_UNKNOWN,
@@ -180,9 +237,7 @@ class CollectionActivity : BaseActivity() {
                         BottomSheetType.Filter -> CollectionFilterBottomSheet(
                             filters = filters,
                             onFilter = { type ->
-                                CollectionFilterDialogFactory().create(context, type)?.let { dialog ->
-                                    dialog.createDialog(this@CollectionActivity, filters.find { filter -> filter.type == type })
-                                } ?: Timber.w("Couldn't find a filter dialog of type %s", type)
+                                launchFilterDialog(type, filters)
                             },
                             onDismissRequest = { bottomSheet = null }
                         )
@@ -253,6 +308,117 @@ class CollectionActivity : BaseActivity() {
             .append("\n")
             .append(getString(R.string.share_collection_complete_footer, "https://www.boardgamegeek.com/collection/user/${username.encodeForUrl()}"))
         this.share(getString(R.string.share_collection_subject, fullName, username), text, R.string.title_share_collection)
+    }
+
+    private fun getEmptyStateInfo(filters: List<CollectionFilterer>): CollectionEmptyStateInfo {
+        val syncedStatuses = preferences().getSyncStatusesOrDefault()
+        return if (syncedStatuses.isEmpty()) {
+            CollectionEmptyStateInfo(R.string.empty_collection_sync_off, true)
+        } else {
+            val lastSyncTimestamp = SyncPrefs.getPrefs(this).getLong(TIMESTAMP_COLLECTION_COMPLETE, 0L)
+            if (lastSyncTimestamp == 0L) {
+                CollectionEmptyStateInfo(R.string.empty_collection_sync_never, false)
+            } else if (filters.isNotEmpty()) {
+                val appliedStatuses = filters.filterIsInstance<CollectionStatusFilterer>().firstOrNull()?.getSelectedStatusesSet().orEmpty()
+                if (syncedStatuses.containsAll(appliedStatuses)) {
+                    CollectionEmptyStateInfo(R.string.empty_collection_filter_on, false)
+                } else {
+                    CollectionEmptyStateInfo(R.string.empty_collection_filter_on_sync_partial, true)
+                }
+            } else {
+                CollectionEmptyStateInfo(R.string.empty_collection, true)
+            }
+        }
+    }
+
+    private fun toggleSelection(itemId: Long) {
+        selectedItemIds = if (selectedItemIds.contains(itemId)) {
+            selectedItemIds - itemId
+        } else {
+            selectedItemIds + itemId
+        }
+
+        actionMode?.let {
+            if (selectedItemIds.isEmpty()) {
+                it.finish()
+            } else {
+                it.invalidate()
+            }
+        }
+    }
+
+    private fun launchFilterDialog(filterType: Int, filters: List<CollectionFilterer>): Boolean {
+        val dialog = CollectionFilterDialogFactory().create(this, filterType)
+        return if (dialog != null) {
+            dialog.createDialog(this, filters.find { it.type == filterType })
+            true
+        } else {
+            Timber.w("Couldn't find a filter dialog of type %s", filterType)
+            false
+        }
+    }
+
+    override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+        mode.menuInflater.inflate(R.menu.game_context, menu)
+        selectedItemIds = emptySet()
+        return true
+    }
+
+    override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
+        val count = selectedItemIds.size
+        mode.title = resources.getQuantityString(R.plurals.msg_games_selected, count, count)
+        menu.findItem(R.id.menu_log_play_form)?.isVisible = count == 1
+        menu.findItem(R.id.menu_log_play_wizard)?.isVisible = count == 1
+        menu.findItem(R.id.menu_link)?.isVisible = count == 1
+        return true
+    }
+
+    override fun onDestroyActionMode(mode: ActionMode) {
+        actionMode = null
+        selectedItemIds = emptySet()
+    }
+
+    override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+        val items = viewModel.items.value?.filter { selectedItemIds.contains(it.internalId) }.orEmpty()
+        if (items.isEmpty()) return false
+
+        when (item.itemId) {
+            R.id.menu_log_play_form -> {
+                items.firstOrNull()?.let {
+                    LogPlayActivity.logPlay(
+                        this,
+                        it.gameId,
+                        it.gameName,
+                        it.robustHeroImageUrl,
+                        it.arePlayersCustomSorted,
+                    )
+                }
+            }
+            R.id.menu_log_play_quick -> {
+                items.forEach {
+                    viewModel.logQuickPlay(it.gameId, it.gameName)
+                }
+                toast(resources.getQuantityString(R.plurals.msg_logging_plays, items.size))
+            }
+            R.id.menu_log_play_wizard -> {
+                items.firstOrNull()?.let { NewPlayActivity.start(this, it.gameId, it.gameName) }
+            }
+            R.id.menu_share -> {
+                val shareMethod = "Collection"
+                if (items.size == 1) {
+                    items.firstOrNull()
+                        ?.let { shareGame(it.gameId, it.gameName, shareMethod,  Firebase.analytics) }
+                } else {
+                    shareGames(items.map { it.gameId to it.gameName }, shareMethod,  Firebase.analytics)
+                }
+            }
+            R.id.menu_link -> {
+                items.firstOrNull()?.gameId?.let { linkBgg(it) }
+            }
+            else -> return false
+        }
+        mode.finish()
+        return true
     }
 
     companion object {
@@ -343,6 +509,7 @@ private fun CollectionBottomAppBar(
     filters: List<CollectionFilterer>,
     selectedViewId: Int,
     modifier: Modifier = Modifier,
+    scrollBehavior: BottomAppBarScrollBehavior? = null,
     onSort: () -> Unit = {},
     onFilter: () -> Unit = {},
     onSaveView: () -> Unit = {},
@@ -356,10 +523,11 @@ private fun CollectionBottomAppBar(
     val hasSortApplied = sorter?.let { it.first.getType(it.second) != CollectionSorterFactory.TYPE_DEFAULT } ?: false
     BottomAppBar(
         modifier = modifier,
+        scrollBehavior = scrollBehavior,
         actions = {
             Text(
                 NumberFormat.getInstance().format(itemCount),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier
                     .padding(start = dimensionResource(R.dimen.material_margin_horizontal))
                     .weight(1f)
@@ -372,7 +540,7 @@ private fun CollectionBottomAppBar(
                 )
             }
             var showMenu by remember { mutableStateOf(false) }
-            Box(modifier = Modifier.padding(16.dp)) {
+            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                 OverflowAppBarAction { showMenu = !showMenu }
                 DropdownMenu(
                     expanded = showMenu,

@@ -295,8 +295,10 @@ class CollectionViewViewModel @Inject constructor(
             sortType?.let {
                 _items.postValue(it.first.sort(list.toList(), it.second))
             } ?: _items.postValue(list.toList())
+            _isFiltering.postValue(false)
         }
     }
+
 
     private fun filterDefaultView(list: Sequence<CollectionItem>) = list.filter {
         (prefs.isStatusSetToSync(CollectionStatus.Own) && it.own) ||
