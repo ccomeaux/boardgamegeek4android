@@ -5,9 +5,6 @@ package com.boardgamegeek.ui
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.ActionMode
-import android.view.Menu
-import android.view.MenuItem
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -24,6 +21,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,6 +29,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.fragment.app.FragmentActivity
 import com.boardgamegeek.R
+import com.boardgamegeek.auth.Authenticator
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.filterer.CollectionFilterer
 import com.boardgamegeek.filterer.CollectionStatusFilterer
@@ -59,11 +58,8 @@ import timber.log.Timber
 import java.text.NumberFormat
 
 @AndroidEntryPoint
-class CollectionActivity : BaseActivity(), ActionMode.Callback {
+class CollectionActivity : BaseActivity() {
     private val viewModel by viewModels<CollectionViewViewModel>()
-
-    private var actionMode: ActionMode? = null
-    private var selectedItemIds by mutableStateOf(setOf<Long>())
 
     private enum class BottomSheetType {
         Sort,
@@ -87,6 +83,8 @@ class CollectionActivity : BaseActivity(), ActionMode.Callback {
             val drawerState = rememberDrawerState(DrawerValue.Closed)
             val snackbarHostState = remember { SnackbarHostState() }
             val scrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
+            val selectedItemIds = remember { mutableStateSetOf<Long>() }
+            val inSelectionMode by remember { derivedStateOf { selectedItemIds.isNotEmpty() } }
 
             val loggedPlayResult by viewModel.loggedPlayResult.observeAsState()
             val errorMessage by viewModel.errorMessage.observeAsState()
@@ -139,14 +137,69 @@ class CollectionActivity : BaseActivity(), ActionMode.Callback {
                     Scaffold(
                         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                         topBar = {
-                            CollectionTopBar(
-                                views = views,
-                                selectedViewId = selectedViewId,
-                                drawerState = drawerState,
-                                onViewSelected = {
-                                    selectView(it, true)
-                                },
-                            )
+                            if (inSelectionMode) {
+                                val selectedCollectionItems = items.filter { selectedItemIds.contains(it.internalId) }
+                                val quickLogPlayMessage = pluralStringResource(R.plurals.msg_logging_plays, selectedItemIds.size)
+                                MultiSelectionTopAppBar(
+                                    selectedCount = selectedItemIds.size,
+                                    isAuthenticated = Authenticator.isSignedIn(context),
+                                    onClear = { selectedItemIds.clear() },
+                                    onLogPlay = {
+                                        selectedCollectionItems.firstOrNull()?.let {
+                                            LogPlayActivity.logPlay(
+                                                this@CollectionActivity,
+                                                it.gameId,
+                                                it.gameName,
+                                                it.robustHeroImageUrl,
+                                                it.arePlayersCustomSorted,
+                                            )
+                                        }
+                                        selectedItemIds.clear()
+                                    },
+                                    onLogPlayWizard = {
+                                        selectedCollectionItems.firstOrNull()?.let {
+                                            NewPlayActivity.start(this@CollectionActivity, it.gameId, it.gameName)
+                                        }
+                                        selectedItemIds.clear()
+                                    },
+                                    onQuickLogPlay = {
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(quickLogPlayMessage)
+                                        }
+                                        selectedCollectionItems.forEach {
+                                            viewModel.logQuickPlay(it.gameId, it.gameName)
+                                        }
+                                        toast(resources.getQuantityString(R.plurals.msg_logging_plays, selectedCollectionItems.size))
+                                        selectedItemIds.clear()
+                                    },
+                                    onShare = {
+                                        val shareMethod = "Collection"
+                                        if (selectedCollectionItems.size == 1) {
+                                            selectedCollectionItems.firstOrNull()?.let {
+                                                shareGame(it.gameId, it.gameName, shareMethod, Firebase.analytics)
+                                            }
+                                        } else {
+                                            shareGames(selectedCollectionItems.map { it.gameId to it.gameName }, shareMethod, Firebase.analytics)
+                                        }
+                                        selectedItemIds.clear()
+                                    },
+                                    onView = {
+                                        selectedCollectionItems.firstOrNull()?.gameId?.let {
+                                            linkBgg(it)
+                                        }
+                                        selectedItemIds.clear()
+                                    },
+                                )
+                            } else {
+                                CollectionTopBar(
+                                    views = views,
+                                    selectedViewId = selectedViewId,
+                                    drawerState = drawerState,
+                                    onViewSelected = {
+                                        selectView(it, true)
+                                    },
+                                )
+                            }
                         },
                         bottomBar = {
                             CollectionBottomAppBar(
@@ -197,7 +250,9 @@ class CollectionActivity : BaseActivity(), ActionMode.Callback {
                             selectedItemIds = selectedItemIds,
                             onRefresh = { viewModel.refresh() },
                             onItemClick = { item ->
-                                if (actionMode == null) {
+                                if (inSelectionMode) {
+                                    selectedItemIds.toggle(item.internalId)
+                                } else {
                                     GameActivity.start(
                                         this@CollectionActivity,
                                         item.gameId,
@@ -205,15 +260,10 @@ class CollectionActivity : BaseActivity(), ActionMode.Callback {
                                         item.thumbnailUrl,
                                         item.heroImageUrl
                                     )
-                                } else {
-                                    toggleSelection(item.internalId)
                                 }
                             },
                             onItemLongClick = { item ->
-                                if (actionMode == null) {
-                                    actionMode = startActionMode(this@CollectionActivity)
-                                    toggleSelection(item.internalId)
-                                }
+                                selectedItemIds.toggle(item.internalId)
                             },
                             onSortClick = { viewModel.reverseSort() },
                             onFilterClick = { filterType -> launchFilterDialog(filterType, filters) },
@@ -331,22 +381,6 @@ class CollectionActivity : BaseActivity(), ActionMode.Callback {
         }
     }
 
-    private fun toggleSelection(itemId: Long) {
-        selectedItemIds = if (selectedItemIds.contains(itemId)) {
-            selectedItemIds - itemId
-        } else {
-            selectedItemIds + itemId
-        }
-
-        actionMode?.let {
-            if (selectedItemIds.isEmpty()) {
-                it.finish()
-            } else {
-                it.invalidate()
-            }
-        }
-    }
-
     private fun launchFilterDialog(filterType: Int, filters: List<CollectionFilterer>): Boolean {
         val dialog = CollectionFilterDialogFactory().create(this, filterType)
         return if (dialog != null) {
@@ -356,69 +390,6 @@ class CollectionActivity : BaseActivity(), ActionMode.Callback {
             Timber.w("Couldn't find a filter dialog of type %s", filterType)
             false
         }
-    }
-
-    override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
-        mode.menuInflater.inflate(R.menu.game_context, menu)
-        selectedItemIds = emptySet()
-        return true
-    }
-
-    override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
-        val count = selectedItemIds.size
-        mode.title = resources.getQuantityString(R.plurals.msg_games_selected, count, count)
-        menu.findItem(R.id.menu_log_play_form)?.isVisible = count == 1
-        menu.findItem(R.id.menu_log_play_wizard)?.isVisible = count == 1
-        menu.findItem(R.id.menu_link)?.isVisible = count == 1
-        return true
-    }
-
-    override fun onDestroyActionMode(mode: ActionMode) {
-        actionMode = null
-        selectedItemIds = emptySet()
-    }
-
-    override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-        val items = viewModel.items.value?.filter { selectedItemIds.contains(it.internalId) }.orEmpty()
-        if (items.isEmpty()) return false
-
-        when (item.itemId) {
-            R.id.menu_log_play_form -> {
-                items.firstOrNull()?.let {
-                    LogPlayActivity.logPlay(
-                        this,
-                        it.gameId,
-                        it.gameName,
-                        it.robustHeroImageUrl,
-                        it.arePlayersCustomSorted,
-                    )
-                }
-            }
-            R.id.menu_log_play_quick -> {
-                items.forEach {
-                    viewModel.logQuickPlay(it.gameId, it.gameName)
-                }
-                toast(resources.getQuantityString(R.plurals.msg_logging_plays, items.size))
-            }
-            R.id.menu_log_play_wizard -> {
-                items.firstOrNull()?.let { NewPlayActivity.start(this, it.gameId, it.gameName) }
-            }
-            R.id.menu_share -> {
-                val shareMethod = "Collection"
-                if (items.size == 1) {
-                    items.firstOrNull()
-                        ?.let { shareGame(it.gameId, it.gameName, shareMethod,  Firebase.analytics) }
-                } else {
-                    shareGames(items.map { it.gameId to it.gameName }, shareMethod,  Firebase.analytics)
-                }
-            }
-            R.id.menu_link -> {
-                items.firstOrNull()?.gameId?.let { linkBgg(it) }
-            }
-            else -> return false
-        }
-        mode.finish()
-        return true
     }
 
     companion object {
@@ -439,6 +410,43 @@ class CollectionActivity : BaseActivity(), ActionMode.Callback {
 
         fun createShortcutName(viewId: Int) = "collection_view-$viewId"
     }
+}
+
+@Composable
+private fun MultiSelectionTopAppBar(
+    selectedCount: Int,
+    isAuthenticated: Boolean,
+    onClear: () -> Unit = {},
+    onLogPlay: () -> Unit = {},
+    onLogPlayWizard: () -> Unit = {},
+    onQuickLogPlay: () -> Unit = {},
+    onShare: () -> Unit = {},
+    onView: () -> Unit = {},
+) {
+    TopAppBar(
+        title = {
+            Text(pluralStringResource(R.plurals.msg_games_selected, selectedCount, selectedCount))
+        },
+        modifier = Modifier,
+        navigationIcon = {
+            IconButton(onClick = { onClear() }) {
+                Icon(painterResource(R.drawable.arrow_back_24px), contentDescription = stringResource(R.string.cancel))
+            }
+        },
+        actions = {
+            if (isAuthenticated) {
+                if (selectedCount == 1) {
+                    LogPlayAppBarExpandableActions(onLogPlay, onLogPlayWizard, onQuickLogPlay)
+                } else {
+                    LogPlayQuickAppBarAction(onQuickLogPlay)
+                }
+            }
+            ShareAppBarAction(onShare)
+            if (selectedCount == 1) {
+                ViewAppBarAction(onView)
+            }
+        }
+    )
 }
 
 @Composable
