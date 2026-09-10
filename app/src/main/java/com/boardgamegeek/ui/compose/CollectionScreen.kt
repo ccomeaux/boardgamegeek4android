@@ -5,7 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -198,29 +197,29 @@ private fun CollectionFilterSortChips(
                 items = filters.filter { it.isValid },
                 key = { filter -> "${filter.type}_${filter.deflate()}" }
             ) { filter ->
-                Box(
-                    modifier = Modifier
-                        .clip(FilterChipDefaults.shape)
-                        .combinedClickable(
-                            onClick = { onFilterClick(filter.type) },
-                            onLongClick = { onFilterLongClick(filter.type) }
-                        )
-                ) {
-                    FilterChip(
-                        selected = true,
-                        onClick = { onFilterClick(filter.type) }, // Keep this for accessibility
-                        label = { Text(filter.chipText()) },
-                        leadingIcon = if (filter.iconResourceId != CollectionFilterer.INVALID_ICON) {
-                            {
-                                Icon(
-                                    painter = painterResource(filter.iconResourceId),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                FilterChip(
+                    selected = true,
+                    onClick = { onFilterClick(filter.type) },
+                    label = { Text(filter.chipText()) },
+                    leadingIcon = if (filter.iconResourceId != CollectionFilterer.INVALID_ICON) {
+                        {
+                            Icon(
+                                painter = painterResource(filter.iconResourceId),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else null,
+                    trailingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.close_24px),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp).clickable(true) {
+                                onFilterLongClick(filter.type)
                             }
-                        } else null,
-                    )
-                }
+                        )
+                    },
+                )
             }
         }
     }
