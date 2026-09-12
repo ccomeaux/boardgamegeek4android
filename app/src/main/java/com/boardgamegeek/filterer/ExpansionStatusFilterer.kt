@@ -4,6 +4,7 @@ import android.content.Context
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
+import com.boardgamegeek.model.Game
 
 class ExpansionStatusFilterer(context: Context) : CollectionFilterer(context) {
     var selectedSubtype = ALL
@@ -19,20 +20,38 @@ class ExpansionStatusFilterer(context: Context) : CollectionFilterer(context) {
     override val iconResourceId: Int
         get() = R.drawable.expansion_24px
 
-    override fun chipText() = getFromArray(R.array.expansion_status_filter)
+    override fun chipText(): String {
+        return mapToDescription(selectedSubtype)
+    }
 
     override fun filter(item: CollectionItem): Boolean {
-        val value = getFromArray(R.array.expansion_status_filter_values)
-        return if (value.isNotEmpty()) {
-            (item.subtype == null) || (item.subtype.databaseValue == value)
+        val subtypeDatabaseValue = when (selectedSubtype) {
+            0 -> Game.Subtype.Unknown
+            1 -> Game.Subtype.BoardGame
+            2 -> Game.Subtype.BoardGameExpansion
+            3 -> Game.Subtype.BoardGameAccessory
+            else -> Game.Subtype.Unknown
+        }.databaseValue
+        return if (subtypeDatabaseValue.isNotEmpty()) {
+            (item.subtype == null) || (item.subtype.databaseValue == subtypeDatabaseValue)
         } else true
     }
 
-    private fun getFromArray(resId: Int): String {
-        return context.resources.getStringArray(resId).getOrNull(selectedSubtype).orEmpty()
+    fun getDescriptions(): List<String> {
+        return (0..3).map { mapToDescription(it) }
+    }
+
+    private fun mapToDescription(subtype: Int): String {
+        return when (subtype) {
+            0 -> context.getString(R.string.all)
+            1 -> context.getString(R.string.base_games)
+            2 -> context.getString(R.string.expansions)
+            3 -> context.getString(R.string.accessories)
+            else -> ""
+        }
     }
 
     companion object {
-        const val ALL = 0
+        private const val ALL = 0
     }
 }

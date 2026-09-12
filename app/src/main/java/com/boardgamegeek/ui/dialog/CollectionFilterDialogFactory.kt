@@ -7,28 +7,31 @@ class CollectionFilterDialogFactory {
 
     init {
         // Collection
-        dialogs.add(CollectionStatusFilterDialog())
         dialogs.add(MyRatingFilterDialog())
         dialogs.add(CommentFilterDialog())
-
-        dialogs.add(CollectionNameFilterDialog())
-        dialogs.add(PlayerNumberFilterDialog())
-        dialogs.add(PlayTimeFilterDialog())
-        dialogs.add(SuggestedAgeFilterDialog())
-        dialogs.add(AverageWeightFilterDialog())
-        dialogs.add(YearPublishedFilterDialog())
-        dialogs.add(AverageRatingFilterDialog())
-        dialogs.add(GeekRatingFilterDialog())
-        dialogs.add(GeekRankingFilterDialog())
-        dialogs.add(ExpansionStatusFilterDialog())
         dialogs.add(PlayCountFilterDialog())
-        dialogs.add(RecommendedPlayerCountFilterDialog())
-        dialogs.add(FavoriteFilterDialog())
 
         // Private Info
         dialogs.add(AcquiredFromFilterDialog())
         dialogs.add(InventoryLocationFilterDialog())
         dialogs.add(PrivateCommentFilterDialog())
+
+        /// Info
+        dialogs.add(CollectionNameFilterDialog())
+        dialogs.add(PlayerNumberFilterDialog())
+        dialogs.add(YearPublishedFilterDialog())
+        dialogs.add(PlayTimeFilterDialog())
+        dialogs.add(SuggestedAgeFilterDialog())
+
+        // Community
+        dialogs.add(GeekRankingFilterDialog())
+        dialogs.add(GeekRatingFilterDialog())
+        dialogs.add(AverageRatingFilterDialog())
+        dialogs.add(RecommendedPlayerCountFilterDialog())
+        dialogs.add(AverageWeightFilterDialog())
+
+        // Local
+        dialogs.add(FavoriteFilterDialog())
     }
 
     fun create(context: Context, type: Int): CollectionFilterDialog? {

@@ -33,16 +33,16 @@ import com.boardgamegeek.auth.Authenticator
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.filterer.CollectionFilterer
 import com.boardgamegeek.filterer.CollectionStatusFilterer
+import com.boardgamegeek.filterer.ExpansionStatusFilterer
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionView
+import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.pref.SettingsActivity
 import com.boardgamegeek.pref.SyncPrefs
 import com.boardgamegeek.pref.SyncPrefs.Companion.TIMESTAMP_COLLECTION_COMPLETE
 import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
-import com.boardgamegeek.ui.collectionview.CollectionFilterBottomSheet
-import com.boardgamegeek.ui.collectionview.CollectionSortBottomSheet
-import com.boardgamegeek.ui.collectionview.DeleteViewBottomSheet
+import com.boardgamegeek.ui.collectionview.*
 import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.dialog.CollectionFilterDialogFactory
 import com.boardgamegeek.ui.dialog.SaveViewDialogFragment
@@ -67,6 +67,11 @@ class CollectionActivity : BaseActivity() {
         DeleteView,
     }
 
+    private enum class DialogType {
+        ExpansionFilter,
+        CollectionStatusFilter,
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -78,6 +83,7 @@ class CollectionActivity : BaseActivity() {
 
         setContent {
             var bottomSheet by remember { mutableStateOf<BottomSheetType?>(null) }
+            var dialogType by remember { mutableStateOf<DialogType?>(null) }
             val context = LocalContext.current
             val coroutineScope = rememberCoroutineScope()
             val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -94,7 +100,7 @@ class CollectionActivity : BaseActivity() {
             val views by viewModel.views.observeAsState(emptyList())
             val selectedViewId by viewModel.selectedViewId.observeAsState(initialViewId)
             val selectedViewName by viewModel.selectedViewName.observeAsState()
-            
+
             val isRefreshing by viewModel.isRefreshing.observeAsState(false)
             val isFiltering by viewModel.isFiltering.observeAsState(false)
             val sorter by viewModel.effectiveSort.observeAsState()
@@ -266,7 +272,16 @@ class CollectionActivity : BaseActivity() {
                                 selectedItemIds.toggle(item.internalId)
                             },
                             onSortClick = { viewModel.reverseSort() },
-                            onFilterClick = { filterType -> launchFilterDialog(filterType, filters) },
+                            onFilterClick = { filterType ->
+                                dialogType = when (filterType) {
+                                    CollectionViewFilterType.Subtype.key -> DialogType.ExpansionFilter
+                                    CollectionViewFilterType.CollectionStatus.key -> DialogType.CollectionStatusFilter
+                                    else -> {
+                                        launchFilterDialog(filterType, filters)
+                                        null
+                                    }
+                                }
+                            },
                             onFilterLongClick = { filterType -> viewModel.removeFilter(filterType) },
                             emptyState = getEmptyStateInfo(filters),
                             onEmptyButtonClick = {
@@ -287,7 +302,19 @@ class CollectionActivity : BaseActivity() {
                         BottomSheetType.Filter -> CollectionFilterBottomSheet(
                             filters = filters,
                             onFilter = { type ->
-                                launchFilterDialog(type, filters)
+                                when (type) {
+                                    CollectionViewFilterType.Subtype.key -> {
+                                        dialogType = DialogType.ExpansionFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.CollectionStatus.key -> {
+                                        dialogType = DialogType.CollectionStatusFilter
+                                        bottomSheet = null
+                                    }
+                                    else -> {
+                                        launchFilterDialog(type, filters)
+                                    }
+                                }
                             },
                             onDismissRequest = { bottomSheet = null }
                         )
@@ -296,6 +323,42 @@ class CollectionActivity : BaseActivity() {
                             onDelete = { view -> viewModel.deleteView(view.id, view.name) },
                             onDismissRequest = { bottomSheet = null }
                         )
+                    }
+                }
+                dialogType?.let {
+                    when (it) {
+                        DialogType.ExpansionFilter -> {
+                            val filter = filters.filterIsInstance<ExpansionStatusFilterer>().firstOrNull()
+                            ExpansionStatusFilterDialog(
+                                selectedSubtype = filter?.selectedSubtype ?: 0,
+                                onSetSubtype = { selectedSubtype ->
+                                    if (selectedSubtype == 0) {
+                                        viewModel.removeFilter(CollectionViewFilterType.Subtype.key)
+                                    } else {
+                                        viewModel.addFilter(ExpansionStatusFilterer(this).apply {
+                                            this.selectedSubtype = selectedSubtype
+                                        })
+                                    }
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.CollectionStatusFilter -> {
+                            val filter = filters.filterIsInstance<CollectionStatusFilterer>().firstOrNull()
+                            CollectionStatusFilterDialog(
+                                selectedStatuses = filter?.selectedStatuses ?: BooleanArray(0),
+                                onSetFilter = { selectedStatuses, shouldJoinWithOr ->
+                                    viewModel.addFilter(CollectionStatusFilterer(this).apply {
+                                        this.selectedStatuses = selectedStatuses
+                                        this.shouldJoinWithOr = shouldJoinWithOr
+                                    })
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.CollectionStatus.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
                     }
                 }
             }

@@ -29,14 +29,12 @@ class CollectionStatusFilterer(context: Context) : CollectionFilterer(context) {
         get() = R.drawable.collection_24px
 
     override fun chipText(): String {
-        val entries = context.resources.getStringArray(R.array.collection_status_filter_entries)
-        return if (selectedStatuses.isEmpty())
-            ""
-        else selectedStatuses.indices
-            .filter { selectedStatuses[it] }
-            .map { entries[it] }
-            .joinTo(if (shouldJoinWithOr) " | " else " & ")
-            .toString()
+        return selectedStatuses
+            .withIndex()
+            .filter { it.value }
+            .joinToString(if (shouldJoinWithOr) " | " else " & ") {
+                mapToDescription(it.index)
+            }
     }
 
     override fun description(): String {
@@ -86,6 +84,24 @@ class CollectionStatusFilterer(context: Context) : CollectionFilterer(context) {
             .filter { selectedStatuses[it] }
             .map { values[it].mapToEnum() }
             .toSet()
+    }
+
+    fun getDescriptions(): List<String> {
+        return (0..7).map { mapToDescription(it) }
+    }
+
+    private fun mapToDescription(status: Int): String {
+        return when (status) {
+            OWN -> context.getString(R.string.collection_status_own)
+            PREVIOUSLY_OWNED -> context.getString(R.string.collection_status_prev_owned)
+            FOR_TRADE -> context.getString(R.string.collection_status_for_trade)
+            WANT_IN_TRADE -> context.getString(R.string.collection_status_want_in_trade)
+            WANT_TO_BUY -> context.getString(R.string.collection_status_want_to_buy)
+            WISHLIST -> context.getString(R.string.collection_status_wishlist)
+            WANT_TO_PLAY -> context.getString(R.string.collection_status_want_to_play)
+            PREORDERED -> context.getString(R.string.collection_status_preordered)
+            else -> ""
+        }
     }
 
     companion object {

@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -88,10 +87,10 @@ fun CollectionScreen(
                     CollectionFilterSortChips(
                         sorter = sorter,
                         filters = filters,
+                        modifier = Modifier.fillMaxWidth(),
                         onSortClick = onSortClick,
                         onFilterClick = onFilterClick,
                         onFilterLongClick = onFilterLongClick,
-                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -160,10 +159,10 @@ private fun CollectionList(
 private fun CollectionFilterSortChips(
     sorter: Pair<CollectionSorter, Boolean>?,
     filters: List<CollectionFilterer>,
-    onSortClick: () -> Unit,
-    onFilterClick: (Int) -> Unit,
-    onFilterLongClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onSortClick: () -> Unit = {},
+    onFilterClick: (Int) -> Unit = {},
+    onFilterLongClick: (Int) -> Unit = {},
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -211,13 +210,16 @@ private fun CollectionFilterSortChips(
                         }
                     } else null,
                     trailingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.close_24px),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp).clickable(true) {
-                                onFilterLongClick(filter.type)
-                            }
-                        )
+                        IconButton(
+                            onClick = { onFilterLongClick(filter.type) },
+                            modifier = Modifier.size(18.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.close_24px),
+                                contentDescription = stringResource(R.string.close),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     },
                 )
             }
@@ -236,9 +238,6 @@ private fun CollectionFilterSortChipsPreview() {
                 AverageRatingFilterer(LocalContext.current),
                 ExpansionStatusFilterer(LocalContext.current),
             ),
-            {},
-            {},
-            {},
         )
     }
 }
