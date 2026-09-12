@@ -34,6 +34,7 @@ import com.boardgamegeek.extensions.*
 import com.boardgamegeek.filterer.CollectionFilterer
 import com.boardgamegeek.filterer.CollectionStatusFilterer
 import com.boardgamegeek.filterer.ExpansionStatusFilterer
+import com.boardgamegeek.filterer.FavoriteFilterer
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionView
 import com.boardgamegeek.model.CollectionViewFilterType
@@ -70,6 +71,7 @@ class CollectionActivity : BaseActivity() {
     private enum class DialogType {
         ExpansionFilter,
         CollectionStatusFilter,
+        FavoriteFilter,
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -276,6 +278,7 @@ class CollectionActivity : BaseActivity() {
                                 dialogType = when (filterType) {
                                     CollectionViewFilterType.Subtype.key -> DialogType.ExpansionFilter
                                     CollectionViewFilterType.CollectionStatus.key -> DialogType.CollectionStatusFilter
+                                    CollectionViewFilterType.Favorite.key -> DialogType.FavoriteFilter
                                     else -> {
                                         launchFilterDialog(filterType, filters)
                                         null
@@ -309,6 +312,10 @@ class CollectionActivity : BaseActivity() {
                                     }
                                     CollectionViewFilterType.CollectionStatus.key -> {
                                         dialogType = DialogType.CollectionStatusFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.Favorite.key -> {
+                                        dialogType = DialogType.FavoriteFilter
                                         bottomSheet = null
                                     }
                                     else -> {
@@ -355,6 +362,21 @@ class CollectionActivity : BaseActivity() {
                                 },
                                 onClearFilter = {
                                     viewModel.removeFilter(CollectionViewFilterType.CollectionStatus.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.FavoriteFilter -> {
+                            val filter = filters.filterIsInstance<FavoriteFilterer>().firstOrNull()
+                            FavoriteFilterDialog(
+                                isFavorite = filter?.isFavorite ?: true,
+                                onSetFilter = { isFavorite ->
+                                    viewModel.addFilter(FavoriteFilterer(this).apply {
+                                        this.isFavorite = isFavorite
+                                    })
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.Favorite.key)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )

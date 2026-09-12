@@ -29,9 +29,6 @@ class CollectionFilterDialogFactory {
         dialogs.add(AverageRatingFilterDialog())
         dialogs.add(RecommendedPlayerCountFilterDialog())
         dialogs.add(AverageWeightFilterDialog())
-
-        // Local
-        dialogs.add(FavoriteFilterDialog())
     }
 
     fun create(context: Context, type: Int): CollectionFilterDialog? {
