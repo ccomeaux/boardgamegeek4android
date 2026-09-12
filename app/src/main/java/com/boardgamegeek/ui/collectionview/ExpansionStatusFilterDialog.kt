@@ -5,7 +5,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -14,8 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.boardgamegeek.R
 import com.boardgamegeek.filterer.ExpansionStatusFilterer
 import com.boardgamegeek.ui.theme.BggAppTheme
@@ -31,55 +31,29 @@ fun ExpansionStatusFilterDialog(
     val context = LocalContext.current
     val options = remember(context) { ExpansionStatusFilterer(context).getDescriptions() }
 
-    Dialog(
+    FilterDialog(
+        title = stringResource(R.string.menu_expansion_status),
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = modifier
-                .fillMaxWidth(0.9f)
-                .widthIn(min = 280.dp, max = 560.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.menu_expansion_status),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                ExpansionStatusFilterDialogContent(
-                    options = options,
-                    selectedSubtype = currentSelection,
-                    onSubtypeSelected = { currentSelection = it }
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 24.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = onDismissRequest) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(
-                        onClick = {
-                            onSetSubtype(currentSelection)
-                            onDismissRequest()
-                        }
-                    ) {
-                        Text(stringResource(R.string.ok))
-                    }
+        modifier = modifier,
+        buttons = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(R.string.cancel))
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            TextButton(
+                onClick = {
+                    onSetSubtype(currentSelection)
+                    onDismissRequest()
                 }
+            ) {
+                Text(stringResource(R.string.ok))
             }
         }
+    ) {
+        ExpansionStatusFilterDialogContent(
+            options = options,
+            selectedSubtype = currentSelection,
+        ) { currentSelection = it }
     }
 }
 
