@@ -7,7 +7,6 @@ class CollectionFilterDialogFactory {
 
     init {
         // Collection
-        dialogs.add(MyRatingFilterDialog())
         dialogs.add(CommentFilterDialog())
         dialogs.add(PlayCountFilterDialog())
 
@@ -25,8 +24,6 @@ class CollectionFilterDialogFactory {
 
         // Community
         dialogs.add(GeekRankingFilterDialog())
-        dialogs.add(GeekRatingFilterDialog())
-        dialogs.add(AverageRatingFilterDialog())
         dialogs.add(RecommendedPlayerCountFilterDialog())
         dialogs.add(AverageWeightFilterDialog())
     }

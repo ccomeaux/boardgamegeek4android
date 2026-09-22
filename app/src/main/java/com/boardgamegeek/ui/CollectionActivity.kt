@@ -31,10 +31,7 @@ import androidx.fragment.app.FragmentActivity
 import com.boardgamegeek.R
 import com.boardgamegeek.auth.Authenticator
 import com.boardgamegeek.extensions.*
-import com.boardgamegeek.filterer.CollectionFilterer
-import com.boardgamegeek.filterer.CollectionStatusFilterer
-import com.boardgamegeek.filterer.ExpansionStatusFilterer
-import com.boardgamegeek.filterer.FavoriteFilterer
+import com.boardgamegeek.filterer.*
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionView
 import com.boardgamegeek.model.CollectionViewFilterType
@@ -72,6 +69,9 @@ class CollectionActivity : BaseActivity() {
         ExpansionFilter,
         CollectionStatusFilter,
         FavoriteFilter,
+        MyRatingFilter,
+        AverageRatingFilter,
+        GeekRatingFilter,
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -279,6 +279,9 @@ class CollectionActivity : BaseActivity() {
                                     CollectionViewFilterType.Subtype.key -> DialogType.ExpansionFilter
                                     CollectionViewFilterType.CollectionStatus.key -> DialogType.CollectionStatusFilter
                                     CollectionViewFilterType.Favorite.key -> DialogType.FavoriteFilter
+                                    CollectionViewFilterType.MyRating.key -> DialogType.MyRatingFilter
+                                    CollectionViewFilterType.AverageRating.key -> DialogType.AverageRatingFilter
+                                    CollectionViewFilterType.GeekRating.key -> DialogType.GeekRatingFilter
                                     else -> {
                                         launchFilterDialog(filterType, filters)
                                         null
@@ -316,6 +319,18 @@ class CollectionActivity : BaseActivity() {
                                     }
                                     CollectionViewFilterType.Favorite.key -> {
                                         dialogType = DialogType.FavoriteFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.MyRating.key -> {
+                                        dialogType = DialogType.MyRatingFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.AverageRating.key -> {
+                                        dialogType = DialogType.AverageRatingFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.GeekRating.key -> {
+                                        dialogType = DialogType.GeekRatingFilter
                                         bottomSheet = null
                                     }
                                     else -> {
@@ -377,6 +392,84 @@ class CollectionActivity : BaseActivity() {
                                 },
                                 onClearFilter = {
                                     viewModel.removeFilter(CollectionViewFilterType.Favorite.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.MyRatingFilter -> {
+                            val filter = filters.filterIsInstance<MyRatingFilterer>().firstOrNull()
+                            RatingFilterDialog(
+                                title = stringResource(R.string.menu_my_rating),
+                                min = filter?.min ?: RatingFilterer.LOWER_BOUND,
+                                max = filter?.max ?: RatingFilterer.UPPER_BOUND,
+                                includeUndefined = filter?.includeUndefined ?: false,
+                                ignoreRange = filter?.ignoreRange ?: false,
+                                onSetFilter = { min, max, includeUndefined, ignoreRange ->
+                                    if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
+                                        viewModel.removeFilter(CollectionViewFilterType.MyRating.key)
+                                    } else {
+                                        viewModel.addFilter(MyRatingFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                            this.includeUndefined = includeUndefined
+                                            this.ignoreRange = ignoreRange
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.MyRating.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.AverageRatingFilter -> {
+                            val filter = filters.filterIsInstance<AverageRatingFilterer>().firstOrNull()
+                            RatingFilterDialog(
+                                title = stringResource(R.string.menu_average_rating),
+                                min = filter?.min ?: RatingFilterer.LOWER_BOUND,
+                                max = filter?.max ?: RatingFilterer.UPPER_BOUND,
+                                includeUndefined = filter?.includeUndefined ?: false,
+                                ignoreRange = filter?.ignoreRange ?: false,
+                                onSetFilter = { min, max, includeUndefined, ignoreRange ->
+                                    if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
+                                        viewModel.removeFilter(CollectionViewFilterType.AverageRating.key)
+                                    } else {
+                                        viewModel.addFilter(AverageRatingFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                            this.includeUndefined = includeUndefined
+                                            this.ignoreRange = ignoreRange
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.AverageRating.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.GeekRatingFilter -> {
+                            val filter = filters.filterIsInstance<GeekRatingFilterer>().firstOrNull()
+                            RatingFilterDialog(
+                                title = stringResource(R.string.menu_geek_rating),
+                                min = filter?.min ?: RatingFilterer.LOWER_BOUND,
+                                max = filter?.max ?: RatingFilterer.UPPER_BOUND,
+                                includeUndefined = filter?.includeUndefined ?: false,
+                                ignoreRange = filter?.ignoreRange ?: false,
+                                onSetFilter = { min, max, includeUndefined, ignoreRange ->
+                                    if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
+                                        viewModel.removeFilter(CollectionViewFilterType.GeekRating.key)
+                                    } else {
+                                        viewModel.addFilter(GeekRatingFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                            this.includeUndefined = includeUndefined
+                                            this.ignoreRange = ignoreRange
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.MyRating.key)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
