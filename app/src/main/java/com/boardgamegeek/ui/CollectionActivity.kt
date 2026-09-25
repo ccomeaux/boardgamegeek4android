@@ -72,6 +72,7 @@ class CollectionActivity : BaseActivity() {
         MyRatingFilter,
         AverageRatingFilter,
         GeekRatingFilter,
+        PlayCountFilter,
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -282,6 +283,7 @@ class CollectionActivity : BaseActivity() {
                                     CollectionViewFilterType.MyRating.key -> DialogType.MyRatingFilter
                                     CollectionViewFilterType.AverageRating.key -> DialogType.AverageRatingFilter
                                     CollectionViewFilterType.GeekRating.key -> DialogType.GeekRatingFilter
+                                    CollectionViewFilterType.PlayCount.key -> DialogType.PlayCountFilter
                                     else -> {
                                         launchFilterDialog(filterType, filters)
                                         null
@@ -331,6 +333,10 @@ class CollectionActivity : BaseActivity() {
                                     }
                                     CollectionViewFilterType.GeekRating.key -> {
                                         dialogType = DialogType.GeekRatingFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.PlayCount.key -> {
+                                        dialogType = DialogType.PlayCountFilter
                                         bottomSheet = null
                                     }
                                     else -> {
@@ -470,6 +476,28 @@ class CollectionActivity : BaseActivity() {
                                 },
                                 onClearFilter = {
                                     viewModel.removeFilter(CollectionViewFilterType.MyRating.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.PlayCountFilter -> {
+                            val filter = filters.filterIsInstance<PlayCountFilterer>().firstOrNull()
+                            PlayCountFilterDialog(
+                                title = stringResource(R.string.menu_play_count),
+                                min = filter?.min ?: PlayCountFilterer.LOWER_BOUND,
+                                max = filter?.max ?: PlayCountFilterer.UPPER_BOUND,
+                                onSetFilter = { min, max ->
+                                    if (min == PlayCountFilterer.LOWER_BOUND && max == PlayCountFilterer.UPPER_BOUND) {
+                                        viewModel.removeFilter(CollectionViewFilterType.PlayCount.key)
+                                    } else {
+                                        viewModel.addFilter(PlayCountFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.PlayCount.key)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )

@@ -8,7 +8,6 @@ class CollectionFilterDialogFactory {
     init {
         // Collection
         dialogs.add(CommentFilterDialog())
-        dialogs.add(PlayCountFilterDialog())
 
         // Private Info
         dialogs.add(AcquiredFromFilterDialog())
