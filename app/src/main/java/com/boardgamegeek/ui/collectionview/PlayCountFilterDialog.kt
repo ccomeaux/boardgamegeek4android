@@ -1,4 +1,4 @@
-package com.boardgamegeek.ui.compose
+package com.boardgamegeek.ui.collectionview
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +17,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
 import com.boardgamegeek.filterer.PlayCountFilterer
-import com.boardgamegeek.ui.collectionview.FilterDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import kotlin.math.roundToInt
 
@@ -39,7 +38,7 @@ fun PlayCountFilterDialog(
     }
 
     val initialRangeType = remember(min, max) {
-        if (min == max) RangeType.SINGLE else RangeType.RANGE
+        if (min == max) PlayCountRangeType.SINGLE else PlayCountRangeType.RANGE
     }
     var currentRangeType by remember { mutableStateOf(initialRangeType) }
 
@@ -75,7 +74,7 @@ fun PlayCountFilterDialog(
             onMaxChange = { currentMax = it },
             onRangeTypeChange = { newType ->
                 currentRangeType = newType
-                if (newType == RangeType.SINGLE) {
+                if (newType == PlayCountRangeType.SINGLE) {
                     currentMax = currentMin
                 }
             }
@@ -83,7 +82,7 @@ fun PlayCountFilterDialog(
     }
 }
 
-private enum class RangeType {
+private enum class PlayCountRangeType {
     RANGE, SINGLE
 }
 
@@ -91,10 +90,10 @@ private enum class RangeType {
 private fun PlayCountFilterDialogContent(
     min: Int,
     max: Int,
-    rangeType: RangeType,
+    rangeType: PlayCountRangeType,
     onMinChange: (Int) -> Unit,
     onMaxChange: (Int) -> Unit,
-    onRangeTypeChange: (RangeType) -> Unit,
+    onRangeTypeChange: (PlayCountRangeType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -127,13 +126,13 @@ private fun PlayCountFilterDialogContent(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.selectable(
-                    selected = (rangeType == RangeType.RANGE),
-                    onClick = { onRangeTypeChange(RangeType.RANGE) },
+                    selected = (rangeType == PlayCountRangeType.RANGE),
+                    onClick = { onRangeTypeChange(PlayCountRangeType.RANGE) },
                     role = Role.RadioButton
                 )
             ) {
                 RadioButton(
-                    selected = (rangeType == RangeType.RANGE),
+                    selected = (rangeType == PlayCountRangeType.RANGE),
                     onClick = null
                 )
                 Text(
@@ -146,13 +145,13 @@ private fun PlayCountFilterDialogContent(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.selectable(
-                    selected = (rangeType == RangeType.SINGLE),
-                    onClick = { onRangeTypeChange(RangeType.SINGLE) },
+                    selected = (rangeType == PlayCountRangeType.SINGLE),
+                    onClick = { onRangeTypeChange(PlayCountRangeType.SINGLE) },
                     role = Role.RadioButton
                 )
             ) {
                 RadioButton(
-                    selected = (rangeType == RangeType.SINGLE),
+                    selected = (rangeType == PlayCountRangeType.SINGLE),
                     onClick = null
                 )
                 Text(
@@ -165,7 +164,7 @@ private fun PlayCountFilterDialogContent(
 
         val sliderRange = PlayCountFilterer.LOWER_BOUND.toFloat()..PlayCountFilterer.UPPER_BOUND.toFloat()
 
-        if (rangeType == RangeType.RANGE) {
+        if (rangeType == PlayCountRangeType.RANGE) {
             RangeSlider(
                 value = min.toFloat()..max.toFloat(),
                 onValueChange = { range ->
@@ -303,7 +302,7 @@ private fun PlayCountFilterDialogContent(
                     enabled = min < PlayCountFilterer.UPPER_BOUND
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.add_circle_24px),
+                        painter = painterResource(R.drawable.remove_circle_24px),
                         contentDescription = null,
                         tint = if (min < PlayCountFilterer.UPPER_BOUND) {
                             MaterialTheme.colorScheme.primary
@@ -324,7 +323,7 @@ private fun PlayCountFilterDialogContentRangePreview() {
         PlayCountFilterDialogContent(
             min = 1,
             max = 10,
-            rangeType = RangeType.RANGE,
+            rangeType = PlayCountRangeType.RANGE,
             onMinChange = {},
             onMaxChange = {},
             onRangeTypeChange = {}
@@ -339,7 +338,7 @@ private fun PlayCountFilterDialogContentSinglePreview() {
         PlayCountFilterDialogContent(
             min = 5,
             max = 5,
-            rangeType = RangeType.SINGLE,
+            rangeType = PlayCountRangeType.SINGLE,
             onMinChange = {},
             onMaxChange = {},
             onRangeTypeChange = {}

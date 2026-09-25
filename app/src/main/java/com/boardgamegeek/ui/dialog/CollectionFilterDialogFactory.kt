@@ -24,7 +24,6 @@ class CollectionFilterDialogFactory {
         // Community
         dialogs.add(GeekRankingFilterDialog())
         dialogs.add(RecommendedPlayerCountFilterDialog())
-        dialogs.add(AverageWeightFilterDialog())
     }
 
     fun create(context: Context, type: Int): CollectionFilterDialog? {

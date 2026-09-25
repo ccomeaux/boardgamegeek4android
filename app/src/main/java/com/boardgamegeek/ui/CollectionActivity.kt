@@ -73,6 +73,7 @@ class CollectionActivity : BaseActivity() {
         AverageRatingFilter,
         GeekRatingFilter,
         PlayCountFilter,
+        AverageWeightFilter,
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -284,6 +285,7 @@ class CollectionActivity : BaseActivity() {
                                     CollectionViewFilterType.AverageRating.key -> DialogType.AverageRatingFilter
                                     CollectionViewFilterType.GeekRating.key -> DialogType.GeekRatingFilter
                                     CollectionViewFilterType.PlayCount.key -> DialogType.PlayCountFilter
+                                    CollectionViewFilterType.AverageWeight.key -> DialogType.AverageWeightFilter
                                     else -> {
                                         launchFilterDialog(filterType, filters)
                                         null
@@ -337,6 +339,10 @@ class CollectionActivity : BaseActivity() {
                                     }
                                     CollectionViewFilterType.PlayCount.key -> {
                                         dialogType = DialogType.PlayCountFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.AverageWeight.key -> {
+                                        dialogType = DialogType.AverageWeightFilter
                                         bottomSheet = null
                                     }
                                     else -> {
@@ -498,6 +504,32 @@ class CollectionActivity : BaseActivity() {
                                 },
                                 onClearFilter = {
                                     viewModel.removeFilter(CollectionViewFilterType.PlayCount.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.AverageWeightFilter -> {
+                            val filter = filters.filterIsInstance<AverageWeightFilterer>().firstOrNull()
+                            AverageWeightFilterDialog(
+                                title = stringResource(R.string.menu_average_weight),
+                                min = filter?.min ?: AverageWeightFilterer.LOWER_BOUND,
+                                max = filter?.max ?: AverageWeightFilterer.UPPER_BOUND,
+                                includeUndefined = filter?.includeUndefined ?: false,
+                                ignoreRange = filter?.ignoreRange ?: false,
+                                onSetFilter = { min, max, includeUndefined, ignoreRange ->
+                                    if (!ignoreRange && min == AverageWeightFilterer.LOWER_BOUND && max == AverageWeightFilterer.UPPER_BOUND && !includeUndefined) {
+                                        viewModel.removeFilter(CollectionViewFilterType.AverageWeight.key)
+                                    } else {
+                                        viewModel.addFilter(AverageWeightFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                            this.includeUndefined = includeUndefined
+                                            this.ignoreRange = ignoreRange
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.AverageWeight.key)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
