@@ -2,18 +2,13 @@ package com.boardgamegeek.ui.collectionview
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,9 +37,9 @@ fun AverageWeightFilterDialog(
 
     val initialRangeType = remember(ignoreRange, min, max) {
         when {
-            ignoreRange -> AverageWeightRangeType.NONE
-            min == max -> AverageWeightRangeType.SINGLE
-            else -> AverageWeightRangeType.RANGE
+            ignoreRange -> FilterRangeType.NONE
+            min == max -> FilterRangeType.SINGLE
+            else -> FilterRangeType.RANGE
         }
     }
     var currentRangeType by remember { mutableStateOf(initialRangeType) }
@@ -65,7 +60,7 @@ fun AverageWeightFilterDialog(
             Spacer(modifier = Modifier.width(8.dp))
             Button(
                 onClick = {
-                    val isRangeIgnored = currentRangeType == AverageWeightRangeType.NONE
+                    val isRangeIgnored = currentRangeType == FilterRangeType.NONE
                     val isIncludeUndefined = if (isRangeIgnored) true else currentIncludeUndefined
                     onSetFilter(currentMin.roundWeight(), currentMax.roundWeight(), isIncludeUndefined, isRangeIgnored)
                     onDismissRequest()
@@ -86,15 +81,15 @@ fun AverageWeightFilterDialog(
             onRangeTypeChange = { newType ->
                 currentRangeType = newType
                 when (newType) {
-                    AverageWeightRangeType.NONE -> {
+                    FilterRangeType.NONE -> {
                         currentIgnoreRange = true
                         currentIncludeUndefined = true
                     }
-                    AverageWeightRangeType.SINGLE -> {
+                    FilterRangeType.SINGLE -> {
                         currentIgnoreRange = false
                         currentMax = currentMin
                     }
-                    AverageWeightRangeType.RANGE -> {
+                    FilterRangeType.RANGE -> {
                         currentIgnoreRange = false
                     }
                 }
@@ -103,29 +98,25 @@ fun AverageWeightFilterDialog(
     }
 }
 
-private enum class AverageWeightRangeType {
-    RANGE, SINGLE, NONE
-}
-
 @Composable
 private fun AverageWeightFilterDialogContent(
     min: Double,
     max: Double,
     includeUndefined: Boolean,
-    rangeType: AverageWeightRangeType,
+    rangeType: FilterRangeType,
     onMinChange: (Double) -> Unit,
     onMaxChange: (Double) -> Unit,
     onIncludeUndefinedChange: (Boolean) -> Unit,
-    onRangeTypeChange: (AverageWeightRangeType) -> Unit,
+    onRangeTypeChange: (FilterRangeType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (rangeType != AverageWeightRangeType.NONE) {
+        if (rangeType != FilterRangeType.NONE) {
             val locale = LocalLocale.current.platformLocale
-            val displayWeightText = if ((rangeType == AverageWeightRangeType.SINGLE) || (min == max)) {
+            val displayWeightText = if ((rangeType == FilterRangeType.SINGLE) || (min == max)) {
                 String.format(locale, "%.1f", min)
             } else {
                 String.format(locale, "%.1f - %.1f", min, max)
@@ -139,76 +130,15 @@ private fun AverageWeightFilterDialogContent(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.selectable(
-                    selected = (rangeType == AverageWeightRangeType.RANGE),
-                    onClick = { onRangeTypeChange(AverageWeightRangeType.RANGE) },
-                    role = Role.RadioButton
-                )
-            ) {
-                RadioButton(
-                    selected = (rangeType == AverageWeightRangeType.RANGE),
-                    onClick = null
-                )
-                Text(
-                    text = stringResource(R.string.range),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
+        RangeTypeSelector(
+            selectedType = rangeType,
+            onTypeSelected = onRangeTypeChange,
+        )
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.selectable(
-                    selected = (rangeType == AverageWeightRangeType.SINGLE),
-                    onClick = { onRangeTypeChange(AverageWeightRangeType.SINGLE) },
-                    role = Role.RadioButton
-                )
-            ) {
-                RadioButton(
-                    selected = (rangeType == AverageWeightRangeType.SINGLE),
-                    onClick = null
-                )
-                Text(
-                    text = stringResource(R.string.single_value),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.selectable(
-                    selected = (rangeType == AverageWeightRangeType.NONE),
-                    onClick = { onRangeTypeChange(AverageWeightRangeType.NONE) },
-                    role = Role.RadioButton
-                )
-            ) {
-                RadioButton(
-                    selected = (rangeType == AverageWeightRangeType.NONE),
-                    onClick = null
-                )
-                Text(
-                    text = stringResource(R.string.none),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
-        }
-
-        if (rangeType != AverageWeightRangeType.NONE) {
+        if (rangeType != FilterRangeType.NONE) {
             val sliderRange = AverageWeightFilterer.LOWER_BOUND.toFloat()..AverageWeightFilterer.UPPER_BOUND.toFloat()
 
-            if (rangeType == AverageWeightRangeType.RANGE) {
+            if (rangeType == FilterRangeType.RANGE) {
                 RangeSlider(
                     value = min.toFloat()..max.toFloat(),
                     onValueChange = { range ->
@@ -219,81 +149,16 @@ private fun AverageWeightFilterDialogContent(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = {
-                            val newMin = (min - 0.1).roundWeight().coerceIn(AverageWeightFilterer.LOWER_BOUND, max)
-                            onMinChange(newMin)
-                        },
-                        enabled = min > AverageWeightFilterer.LOWER_BOUND
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.remove_circle_24px),
-                            contentDescription = null,
-                            tint = if (min > AverageWeightFilterer.LOWER_BOUND) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = 0.38f
-                            )
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            val newMin = (min + 0.1).roundWeight().coerceIn(AverageWeightFilterer.LOWER_BOUND, AverageWeightFilterer.UPPER_BOUND)
-                            val newMax = maxOf(newMin, max)
-                            onMinChange(newMin)
-                            onMaxChange(newMax)
-                        },
-                        enabled = min < AverageWeightFilterer.UPPER_BOUND
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.add_circle_24px),
-                            contentDescription = null,
-                            tint = if (min < AverageWeightFilterer.UPPER_BOUND) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = 0.38f
-                            )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    IconButton(
-                        onClick = {
-                            val newMax = (max - 0.1).roundWeight().coerceIn(AverageWeightFilterer.LOWER_BOUND, AverageWeightFilterer.UPPER_BOUND)
-                            val newMin = minOf(min, newMax)
-                            onMinChange(newMin)
-                            onMaxChange(newMax)
-                        },
-                        enabled = max > AverageWeightFilterer.LOWER_BOUND
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.remove_circle_24px),
-                            contentDescription = null,
-                            tint = if (max > AverageWeightFilterer.LOWER_BOUND) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = 0.38f
-                            )
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            val newMax = (max + 0.1).roundWeight()
-                            val clampedMax = newMax.coerceIn(min, AverageWeightFilterer.UPPER_BOUND)
-                            onMaxChange(clampedMax)
-                        },
-                        enabled = max < AverageWeightFilterer.UPPER_BOUND
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.add_circle_24px),
-                            contentDescription = null,
-                            tint = if (max < AverageWeightFilterer.UPPER_BOUND) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = 0.38f
-                            )
-                        )
-                    }
-                }
+                RangeStepperButtons(
+                    min = min,
+                    max = max,
+                    lowerBound = AverageWeightFilterer.LOWER_BOUND,
+                    upperBound = AverageWeightFilterer.UPPER_BOUND,
+                    step = 0.1,
+                    onMinChange = onMinChange,
+                    onMaxChange = onMaxChange,
+                    roundValue = { it.roundWeight() }
+                )
             } else {
                 Slider(
                     value = min.toFloat(),
@@ -306,70 +171,26 @@ private fun AverageWeightFilterDialogContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = {
-                            val newMin = (min - 0.1).roundWeight().coerceIn(AverageWeightFilterer.LOWER_BOUND, AverageWeightFilterer.UPPER_BOUND)
-                            onMinChange(newMin)
-                            onMaxChange(newMin)
-                        },
-                        enabled = min > AverageWeightFilterer.LOWER_BOUND
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.remove_circle_24px),
-                            contentDescription = null,
-                            tint = if (min > AverageWeightFilterer.LOWER_BOUND) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = 0.38f
-                            )
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            val newMin = (min + 0.1).roundWeight().coerceIn(AverageWeightFilterer.LOWER_BOUND, AverageWeightFilterer.UPPER_BOUND)
-                            onMinChange(newMin)
-                            onMaxChange(newMin)
-                        },
-                        enabled = min < AverageWeightFilterer.UPPER_BOUND
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.add_circle_24px),
-                            contentDescription = null,
-                            tint = if (min < AverageWeightFilterer.UPPER_BOUND) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = 0.38f
-                            )
-                        )
-                    }
-                }
+                SingleStepperButtons(
+                    value = min,
+                    lowerBound = AverageWeightFilterer.LOWER_BOUND,
+                    upperBound = AverageWeightFilterer.UPPER_BOUND,
+                    step = 0.1,
+                    onValueChange = {
+                        onMinChange(it)
+                        onMaxChange(it)
+                    },
+                    roundValue = { it.roundWeight() }
+                )
             }
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(top = 8.dp)
-                .toggleable(
-                    value = if (rangeType == AverageWeightRangeType.NONE) true else includeUndefined,
-                    enabled = rangeType != AverageWeightRangeType.NONE,
-                    onValueChange = onIncludeUndefinedChange,
-                    role = Role.Checkbox
-                )
-                .padding(horizontal = 8.dp)
-        ) {
-            Checkbox(
-                checked = if (rangeType == AverageWeightRangeType.NONE) true else includeUndefined,
-                onCheckedChange = null,
-                enabled = rangeType != AverageWeightRangeType.NONE,
-                modifier = Modifier.padding(end = 8.dp)
-            )
-            Text(text = stringResource(R.string.include_missing_values))
-        }
+        FilterCheckboxRow(
+            text = stringResource(R.string.include_missing_values),
+            checked = if (rangeType == FilterRangeType.NONE) true else includeUndefined,
+            enabled = rangeType != FilterRangeType.NONE,
+            onCheckedChange = onIncludeUndefinedChange
+        )
 
         Text(
             text = AnnotatedString.fromHtml(stringResource(R.string.filter_description_include_missing_average_weight)),
@@ -390,7 +211,7 @@ private fun AverageWeightFilterDialogContentRangePreview() {
             min = 1.0,
             max = 5.0,
             includeUndefined = false,
-            rangeType = AverageWeightRangeType.RANGE,
+            rangeType = FilterRangeType.RANGE,
             onMinChange = {},
             onMaxChange = {},
             onIncludeUndefinedChange = {},
@@ -407,7 +228,7 @@ private fun AverageWeightFilterDialogContentSinglePreview() {
             min = 3.5,
             max = 3.5,
             includeUndefined = true,
-            rangeType = AverageWeightRangeType.SINGLE,
+            rangeType = FilterRangeType.SINGLE,
             onMinChange = {},
             onMaxChange = {},
             onIncludeUndefinedChange = {},

@@ -2,17 +2,13 @@ package com.boardgamegeek.ui.collectionview
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
@@ -38,7 +34,7 @@ fun PlayCountFilterDialog(
     }
 
     val initialRangeType = remember(min, max) {
-        if (min == max) PlayCountRangeType.SINGLE else PlayCountRangeType.RANGE
+        if (min == max) FilterRangeType.SINGLE else FilterRangeType.RANGE
     }
     var currentRangeType by remember { mutableStateOf(initialRangeType) }
 
@@ -74,7 +70,7 @@ fun PlayCountFilterDialog(
             onMaxChange = { currentMax = it },
             onRangeTypeChange = { newType ->
                 currentRangeType = newType
-                if (newType == PlayCountRangeType.SINGLE) {
+                if (newType == FilterRangeType.SINGLE) {
                     currentMax = currentMin
                 }
             }
@@ -82,18 +78,14 @@ fun PlayCountFilterDialog(
     }
 }
 
-private enum class PlayCountRangeType {
-    RANGE, SINGLE
-}
-
 @Composable
 private fun PlayCountFilterDialogContent(
     min: Int,
     max: Int,
-    rangeType: PlayCountRangeType,
+    rangeType: FilterRangeType,
     onMinChange: (Int) -> Unit,
     onMaxChange: (Int) -> Unit,
-    onRangeTypeChange: (PlayCountRangeType) -> Unit,
+    onRangeTypeChange: (FilterRangeType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -115,56 +107,15 @@ private fun PlayCountFilterDialogContent(
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.selectable(
-                    selected = (rangeType == PlayCountRangeType.RANGE),
-                    onClick = { onRangeTypeChange(PlayCountRangeType.RANGE) },
-                    role = Role.RadioButton
-                )
-            ) {
-                RadioButton(
-                    selected = (rangeType == PlayCountRangeType.RANGE),
-                    onClick = null
-                )
-                Text(
-                    text = stringResource(R.string.range),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.selectable(
-                    selected = (rangeType == PlayCountRangeType.SINGLE),
-                    onClick = { onRangeTypeChange(PlayCountRangeType.SINGLE) },
-                    role = Role.RadioButton
-                )
-            ) {
-                RadioButton(
-                    selected = (rangeType == PlayCountRangeType.SINGLE),
-                    onClick = null
-                )
-                Text(
-                    text = stringResource(R.string.single_value),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
-        }
+        RangeTypeSelector(
+            selectedType = rangeType,
+            onTypeSelected = onRangeTypeChange,
+            supportsNone = false,
+        )
 
         val sliderRange = PlayCountFilterer.LOWER_BOUND.toFloat()..PlayCountFilterer.UPPER_BOUND.toFloat()
 
-        if (rangeType == PlayCountRangeType.RANGE) {
+        if (rangeType == FilterRangeType.RANGE) {
             RangeSlider(
                 value = min.toFloat()..max.toFloat(),
                 onValueChange = { range ->
@@ -175,88 +126,14 @@ private fun PlayCountFilterDialogContent(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = {
-                        val newMin = (min - 1).coerceIn(PlayCountFilterer.LOWER_BOUND, max)
-                        onMinChange(newMin)
-                    },
-                    enabled = min > PlayCountFilterer.LOWER_BOUND
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.remove_circle_24px),
-                        contentDescription = null,
-                        tint = if (min > PlayCountFilterer.LOWER_BOUND) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        }
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        val newMin = (min + 1).coerceIn(PlayCountFilterer.LOWER_BOUND, PlayCountFilterer.UPPER_BOUND)
-                        val newMax = maxOf(newMin, max)
-                        onMinChange(newMin)
-                        onMaxChange(newMax)
-                    },
-                    enabled = min < PlayCountFilterer.UPPER_BOUND
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.add_circle_24px),
-                        contentDescription = null,
-                        tint = if (min < PlayCountFilterer.UPPER_BOUND) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                IconButton(
-                    onClick = {
-                        val newMax = (max - 1).coerceIn(PlayCountFilterer.LOWER_BOUND, PlayCountFilterer.UPPER_BOUND)
-                        val newMin = minOf(min, newMax)
-                        onMinChange(newMin)
-                        onMaxChange(newMax)
-                    },
-                    enabled = max > PlayCountFilterer.LOWER_BOUND
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.remove_circle_24px),
-                        contentDescription = null,
-                        tint = if (max > PlayCountFilterer.LOWER_BOUND) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        }
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        val newMax = (max + 1).coerceIn(min, PlayCountFilterer.UPPER_BOUND)
-                        onMaxChange(newMax)
-                    },
-                    enabled = max < PlayCountFilterer.UPPER_BOUND
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.add_circle_24px),
-                        contentDescription = null,
-                        tint = if (max < PlayCountFilterer.UPPER_BOUND) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        }
-                    )
-                }
-            }
+            RangeStepperButtons(
+                min = min,
+                max = max,
+                lowerBound = PlayCountFilterer.LOWER_BOUND,
+                upperBound = PlayCountFilterer.UPPER_BOUND,
+                onMinChange = onMinChange,
+                onMaxChange = onMaxChange
+            )
         } else {
             Slider(
                 value = min.toFloat(),
@@ -269,49 +146,15 @@ private fun PlayCountFilterDialogContent(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = {
-                        val newMin = (min - 1).coerceIn(PlayCountFilterer.LOWER_BOUND, PlayCountFilterer.UPPER_BOUND)
-                        onMinChange(newMin)
-                        onMaxChange(newMin)
-                    },
-                    enabled = min > PlayCountFilterer.LOWER_BOUND
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.remove_circle_24px),
-                        contentDescription = null,
-                        tint = if (min > PlayCountFilterer.LOWER_BOUND) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        }
-                    )
+            SingleStepperButtons(
+                value = min,
+                lowerBound = PlayCountFilterer.LOWER_BOUND,
+                upperBound = PlayCountFilterer.UPPER_BOUND,
+                onValueChange = {
+                    onMinChange(it)
+                    onMaxChange(it)
                 }
-
-                IconButton(
-                    onClick = {
-                        val newMin = (min + 1).coerceIn(PlayCountFilterer.LOWER_BOUND, PlayCountFilterer.UPPER_BOUND)
-                        onMinChange(newMin)
-                        onMaxChange(newMin)
-                    },
-                    enabled = min < PlayCountFilterer.UPPER_BOUND
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.remove_circle_24px),
-                        contentDescription = null,
-                        tint = if (min < PlayCountFilterer.UPPER_BOUND) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        }
-                    )
-                }
-            }
+            )
         }
     }
 }
@@ -323,7 +166,7 @@ private fun PlayCountFilterDialogContentRangePreview() {
         PlayCountFilterDialogContent(
             min = 1,
             max = 10,
-            rangeType = PlayCountRangeType.RANGE,
+            rangeType = FilterRangeType.RANGE,
             onMinChange = {},
             onMaxChange = {},
             onRangeTypeChange = {}
@@ -338,7 +181,7 @@ private fun PlayCountFilterDialogContentSinglePreview() {
         PlayCountFilterDialogContent(
             min = 5,
             max = 5,
-            rangeType = PlayCountRangeType.SINGLE,
+            rangeType = FilterRangeType.SINGLE,
             onMinChange = {},
             onMaxChange = {},
             onRangeTypeChange = {}
