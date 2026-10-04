@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,13 +41,13 @@ fun ExpansionStatusFilterDialog(
                 Text(stringResource(R.string.cancel))
             }
             Spacer(modifier = Modifier.width(8.dp))
-            TextButton(
+            Button(
                 onClick = {
                     onSetSubtype(currentSelection)
                     onDismissRequest()
                 }
             ) {
-                Text(stringResource(R.string.ok))
+                Text(stringResource(R.string.menu_filter))
             }
         }
     ) {

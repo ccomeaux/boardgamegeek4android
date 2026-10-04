@@ -74,6 +74,11 @@ class CollectionActivity : BaseActivity() {
         GeekRatingFilter,
         PlayCountFilter,
         AverageWeightFilter,
+        GeekRankingFilter,
+        PlayTimeFilter,
+        PlayerNumberFilter,
+        SuggestedAgeFilter,
+        YearPublishedFilter,
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -286,6 +291,11 @@ class CollectionActivity : BaseActivity() {
                                     CollectionViewFilterType.GeekRating.key -> DialogType.GeekRatingFilter
                                     CollectionViewFilterType.PlayCount.key -> DialogType.PlayCountFilter
                                     CollectionViewFilterType.AverageWeight.key -> DialogType.AverageWeightFilter
+                                    CollectionViewFilterType.GeekRanking.key -> DialogType.GeekRankingFilter
+                                    CollectionViewFilterType.PlayTime.key -> DialogType.PlayTimeFilter
+                                    CollectionViewFilterType.NumberOfPlayers.key -> DialogType.PlayerNumberFilter
+                                    CollectionViewFilterType.SuggestedAge.key -> DialogType.SuggestedAgeFilter
+                                    CollectionViewFilterType.YearPublished.key -> DialogType.YearPublishedFilter
                                     else -> {
                                         launchFilterDialog(filterType, filters)
                                         null
@@ -343,6 +353,26 @@ class CollectionActivity : BaseActivity() {
                                     }
                                     CollectionViewFilterType.AverageWeight.key -> {
                                         dialogType = DialogType.AverageWeightFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.GeekRanking.key -> {
+                                        dialogType = DialogType.GeekRankingFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.PlayTime.key -> {
+                                        dialogType = DialogType.PlayTimeFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.NumberOfPlayers.key -> {
+                                        dialogType = DialogType.PlayerNumberFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.SuggestedAge.key -> {
+                                        dialogType = DialogType.SuggestedAgeFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.YearPublished.key -> {
+                                        dialogType = DialogType.YearPublishedFilter
                                         bottomSheet = null
                                     }
                                     else -> {
@@ -530,6 +560,126 @@ class CollectionActivity : BaseActivity() {
                                 },
                                 onClearFilter = {
                                     viewModel.removeFilter(CollectionViewFilterType.AverageWeight.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.GeekRankingFilter -> {
+                            val filter = filters.filterIsInstance<GeekRankingFilterer>().firstOrNull()
+                            GeekRankingFilterDialog(
+                                title = stringResource(R.string.menu_geek_ranking),
+                                min = filter?.min ?: GeekRankingFilterer.LOWER_BOUND,
+                                max = filter?.max ?: GeekRankingFilterer.UPPER_BOUND,
+                                includeUnranked = filter?.includeUnranked ?: false,
+                                onSetFilter = { min, max, includeUnranked ->
+                                    if (min == GeekRankingFilterer.LOWER_BOUND && max == GeekRankingFilterer.UPPER_BOUND && !includeUnranked) {
+                                        viewModel.removeFilter(CollectionViewFilterType.GeekRanking.key)
+                                    } else {
+                                        viewModel.addFilter(GeekRankingFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                            this.includeUnranked = includeUnranked
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.GeekRanking.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.PlayTimeFilter -> {
+                            val filter = filters.filterIsInstance<PlayTimeFilterer>().firstOrNull()
+                            PlayTimeFilterDialog(
+                                title = stringResource(R.string.menu_play_time),
+                                min = filter?.min ?: PlayTimeFilterer.LOWER_BOUND,
+                                max = filter?.max ?: PlayTimeFilterer.UPPER_BOUND,
+                                includeUndefined = filter?.includeUndefined ?: false,
+                                onSetFilter = { min, max, includeUndefined ->
+                                    if (min == PlayTimeFilterer.LOWER_BOUND && max == PlayTimeFilterer.UPPER_BOUND && !includeUndefined) {
+                                        viewModel.removeFilter(CollectionViewFilterType.PlayTime.key)
+                                    } else {
+                                        viewModel.addFilter(PlayTimeFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                            this.includeUndefined = includeUndefined
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.PlayTime.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.PlayerNumberFilter -> {
+                            val filter = filters.filterIsInstance<PlayerNumberFilterer>().firstOrNull()
+                            PlayerNumberFilterDialog(
+                                title = stringResource(R.string.menu_number_of_players),
+                                min = filter?.min ?: 4,
+                                max = filter?.max ?: 4,
+                                isExact = filter?.isExact ?: false,
+                                onSetFilter = { min, max, isExact ->
+                                    if (min == PlayerNumberFilterer.LOWER_BOUND && max == PlayerNumberFilterer.UPPER_BOUND && !isExact) {
+                                        viewModel.removeFilter(CollectionViewFilterType.NumberOfPlayers.key)
+                                    } else {
+                                        viewModel.addFilter(PlayerNumberFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                            this.isExact = isExact
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.NumberOfPlayers.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.SuggestedAgeFilter -> {
+                            val filter = filters.filterIsInstance<SuggestedAgeFilterer>().firstOrNull()
+                            SuggestedAgeFilterDialog(
+                                title = stringResource(R.string.menu_suggested_age),
+                                min = filter?.min ?: SuggestedAgeFilterer.LOWER_BOUND,
+                                max = filter?.max ?: SuggestedAgeFilterer.UPPER_BOUND,
+                                includeUndefined = filter?.includeUndefined ?: false,
+                                ignoreRange = filter?.ignoreRange ?: false,
+                                onSetFilter = { min, max, includeUndefined, ignoreRange ->
+                                    if (!ignoreRange && min == SuggestedAgeFilterer.LOWER_BOUND && max == SuggestedAgeFilterer.UPPER_BOUND && !includeUndefined) {
+                                        viewModel.removeFilter(CollectionViewFilterType.SuggestedAge.key)
+                                    } else {
+                                        viewModel.addFilter(SuggestedAgeFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                            this.includeUndefined = includeUndefined
+                                            this.ignoreRange = ignoreRange
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.SuggestedAge.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.YearPublishedFilter -> {
+                            val filter = filters.filterIsInstance<YearPublishedFilterer>().firstOrNull()
+                            YearPublishedFilterDialog(
+                                title = stringResource(R.string.menu_year_published),
+                                min = filter?.min ?: YearPublishedFilterer.LOWER_BOUND,
+                                max = filter?.max ?: YearPublishedFilterer.upperBound,
+                                onSetFilter = { min, max ->
+                                    if (min == YearPublishedFilterer.LOWER_BOUND && max == YearPublishedFilterer.upperBound) {
+                                        viewModel.removeFilter(CollectionViewFilterType.YearPublished.key)
+                                    } else {
+                                        viewModel.addFilter(YearPublishedFilterer(this).apply {
+                                            this.min = min
+                                            this.max = max
+                                        })
+                                    }
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.YearPublished.key)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )

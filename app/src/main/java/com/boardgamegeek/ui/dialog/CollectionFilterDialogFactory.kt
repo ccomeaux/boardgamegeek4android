@@ -16,13 +16,8 @@ class CollectionFilterDialogFactory {
 
         /// Info
         dialogs.add(CollectionNameFilterDialog())
-        dialogs.add(PlayerNumberFilterDialog())
-        dialogs.add(YearPublishedFilterDialog())
-        dialogs.add(PlayTimeFilterDialog())
-        dialogs.add(SuggestedAgeFilterDialog())
 
         // Community
-        dialogs.add(GeekRankingFilterDialog())
         dialogs.add(RecommendedPlayerCountFilterDialog())
     }
 

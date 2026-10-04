@@ -26,8 +26,11 @@ fun RangeTypeSelector(
     selectedType: FilterRangeType,
     onTypeSelected: (FilterRangeType) -> Unit,
     modifier: Modifier = Modifier,
+    supportsSingle: Boolean = true,
     supportsNone: Boolean = true,
 ) {
+    if (!supportsSingle && !supportsNone) return
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -55,23 +58,25 @@ fun RangeTypeSelector(
             )
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.selectable(
-                selected = (selectedType == FilterRangeType.SINGLE),
-                onClick = { onTypeSelected(FilterRangeType.SINGLE) },
-                role = Role.RadioButton
-            )
-        ) {
-            RadioButton(
-                selected = (selectedType == FilterRangeType.SINGLE),
-                onClick = null
-            )
-            Text(
-                text = stringResource(R.string.single_value),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(start = 4.dp)
-            )
+        if (supportsSingle) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.selectable(
+                    selected = (selectedType == FilterRangeType.SINGLE),
+                    onClick = { onTypeSelected(FilterRangeType.SINGLE) },
+                    role = Role.RadioButton
+                )
+            ) {
+                RadioButton(
+                    selected = (selectedType == FilterRangeType.SINGLE),
+                    onClick = null
+                )
+                Text(
+                    text = stringResource(R.string.single_value),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
         }
 
         if (supportsNone) {

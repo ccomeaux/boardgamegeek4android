@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,13 +43,13 @@ fun FavoriteFilterDialog(
                 Text(stringResource(R.string.clear))
             }
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(
+            Button(
                 onClick = {
                     onSetFilter(currentSelection)
                     onDismissRequest()
                 }
             ) {
-                Text(stringResource(R.string.set))
+                Text(stringResource(R.string.menu_filter))
             }
         }
     ) {

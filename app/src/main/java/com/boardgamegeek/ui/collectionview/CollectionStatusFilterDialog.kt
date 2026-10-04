@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,7 +54,7 @@ fun CollectionStatusFilterDialog(
                 Text(stringResource(R.string.clear))
             }
             Spacer(modifier = Modifier.weight(1f))
-            TextButton(
+            OutlinedButton(
                 onClick = {
                     onSetFilter(currentStatuses.toBooleanArray(), true)
                     onDismissRequest()
@@ -62,7 +63,7 @@ fun CollectionStatusFilterDialog(
                 Text(stringResource(R.string.or))
             }
             Spacer(modifier = Modifier.width(8.dp))
-            TextButton(
+            OutlinedButton(
                 onClick = {
                     onSetFilter(currentStatuses.toBooleanArray(), false)
                     onDismissRequest()
