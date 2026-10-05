@@ -6,17 +6,6 @@ class CollectionFilterDialogFactory {
     private val dialogs = mutableListOf<CollectionFilterDialog>()
 
     init {
-        // Collection
-        dialogs.add(CommentFilterDialog())
-
-        // Private Info
-        dialogs.add(AcquiredFromFilterDialog())
-        dialogs.add(InventoryLocationFilterDialog())
-        dialogs.add(PrivateCommentFilterDialog())
-
-        /// Info
-        dialogs.add(CollectionNameFilterDialog())
-
         // Community
         dialogs.add(RecommendedPlayerCountFilterDialog())
     }

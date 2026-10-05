@@ -79,6 +79,11 @@ class CollectionActivity : BaseActivity() {
         PlayerNumberFilter,
         SuggestedAgeFilter,
         YearPublishedFilter,
+        CommentFilter,
+        PrivateCommentFilter,
+        AcquiredFromFilter,
+        InventoryLocationFilter,
+        CollectionNameFilter,
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,6 +109,9 @@ class CollectionActivity : BaseActivity() {
             val loggedPlayResult by viewModel.loggedPlayResult.observeAsState()
             val errorMessage by viewModel.errorMessage.observeAsState()
             val toastMessage by viewModel.toastMessage.observeAsState()
+
+            val acquiredFromList by viewModel.acquiredFrom.observeAsState(emptyList())
+            val inventoryLocationList by viewModel.inventoryLocation.observeAsState(emptyList())
 
             val initialViewId = intent.getIntExtra(KEY_VIEW_ID, viewModel.defaultViewId.value ?: CollectionViewPrefs.DEFAULT_DEFAULT_ID)
             val views by viewModel.views.observeAsState(emptyList())
@@ -296,6 +304,11 @@ class CollectionActivity : BaseActivity() {
                                     CollectionViewFilterType.NumberOfPlayers.key -> DialogType.PlayerNumberFilter
                                     CollectionViewFilterType.SuggestedAge.key -> DialogType.SuggestedAgeFilter
                                     CollectionViewFilterType.YearPublished.key -> DialogType.YearPublishedFilter
+                                    CollectionViewFilterType.Comment.key -> DialogType.CommentFilter
+                                    CollectionViewFilterType.PrivateComment.key -> DialogType.PrivateCommentFilter
+                                    CollectionViewFilterType.AcquiredFrom.key -> DialogType.AcquiredFromFilter
+                                    CollectionViewFilterType.InventoryLocation.key -> DialogType.InventoryLocationFilter
+                                    CollectionViewFilterType.CollectionName.key -> DialogType.CollectionNameFilter
                                     else -> {
                                         launchFilterDialog(filterType, filters)
                                         null
@@ -373,6 +386,26 @@ class CollectionActivity : BaseActivity() {
                                     }
                                     CollectionViewFilterType.YearPublished.key -> {
                                         dialogType = DialogType.YearPublishedFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.Comment.key -> {
+                                        dialogType = DialogType.CommentFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.PrivateComment.key -> {
+                                        dialogType = DialogType.PrivateCommentFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.AcquiredFrom.key -> {
+                                        dialogType = DialogType.AcquiredFromFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.InventoryLocation.key -> {
+                                        dialogType = DialogType.InventoryLocationFilter
+                                        bottomSheet = null
+                                    }
+                                    CollectionViewFilterType.CollectionName.key -> {
+                                        dialogType = DialogType.CollectionNameFilter
                                         bottomSheet = null
                                     }
                                     else -> {
@@ -680,6 +713,106 @@ class CollectionActivity : BaseActivity() {
                                 },
                                 onClearFilter = {
                                     viewModel.removeFilter(CollectionViewFilterType.YearPublished.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.CommentFilter -> {
+                            val filter = filters.filterIsInstance<CommentFilter>().firstOrNull()
+                            CommentFilterDialog(
+                                title = stringResource(R.string.menu_comment),
+                                textOperator = filter?.textOperator ?: TextOperator.default,
+                                filterText = filter?.filterText.orEmpty(),
+                                ignoreCase = filter?.ignoreCase ?: true,
+                                onSetFilter = { textOperator, filterText, ignoreCase ->
+                                    viewModel.addFilter(CommentFilter(this).apply {
+                                        this.textOperator = textOperator
+                                        this.filterText = filterText
+                                        this.ignoreCase = ignoreCase
+                                    })
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.Comment.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.PrivateCommentFilter -> {
+                            val filter = filters.filterIsInstance<PrivateCommentFilter>().firstOrNull()
+                            PrivateCommentFilterDialog(
+                                title = stringResource(R.string.menu_private_comment),
+                                textOperator = filter?.textOperator ?: TextOperator.default,
+                                filterText = filter?.filterText.orEmpty(),
+                                ignoreCase = filter?.ignoreCase ?: true,
+                                onSetFilter = { textOperator, filterText, ignoreCase ->
+                                    viewModel.addFilter(PrivateCommentFilter(this).apply {
+                                        this.textOperator = textOperator
+                                        this.filterText = filterText
+                                        this.ignoreCase = ignoreCase
+                                    })
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.PrivateComment.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.AcquiredFromFilter -> {
+                            val filter = filters.filterIsInstance<AcquiredFromFilter>().firstOrNull()
+                            AcquiredFromFilterDialog(
+                                title = stringResource(R.string.menu_acquired_from),
+                                textOperator = filter?.textOperator ?: TextOperator.default,
+                                filterText = filter?.filterText.orEmpty(),
+                                ignoreCase = filter?.ignoreCase ?: true,
+                                suggestions = acquiredFromList,
+                                onSetFilter = { textOperator, filterText, ignoreCase ->
+                                    viewModel.addFilter(AcquiredFromFilter(this).apply {
+                                        this.textOperator = textOperator
+                                        this.filterText = filterText
+                                        this.ignoreCase = ignoreCase
+                                    })
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.AcquiredFrom.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.InventoryLocationFilter -> {
+                            val filter = filters.filterIsInstance<InventoryLocationFilter>().firstOrNull()
+                            InventoryLocationFilterDialog(
+                                title = stringResource(R.string.menu_inventory_location),
+                                textOperator = filter?.textOperator ?: TextOperator.default,
+                                filterText = filter?.filterText.orEmpty(),
+                                ignoreCase = filter?.ignoreCase ?: true,
+                                suggestions = inventoryLocationList,
+                                onSetFilter = { textOperator, filterText, ignoreCase ->
+                                    viewModel.addFilter(InventoryLocationFilter(this).apply {
+                                        this.textOperator = textOperator
+                                        this.filterText = filterText
+                                        this.ignoreCase = ignoreCase
+                                    })
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.InventoryLocation.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
+                        DialogType.CollectionNameFilter -> {
+                            val filter = filters.filterIsInstance<CollectionNameFilter>().firstOrNull()
+                            CollectionNameFilterDialog(
+                                title = stringResource(R.string.menu_collection_name),
+                                filterText = filter?.filterText.orEmpty(),
+                                startsWith = filter?.startsWith ?: false,
+                                onSetFilter = { filterText, startsWith ->
+                                    viewModel.addFilter(CollectionNameFilter(this).apply {
+                                        this.filterText = filterText
+                                        this.startsWith = startsWith
+                                    })
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.CollectionName.key)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
