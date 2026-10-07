@@ -42,7 +42,6 @@ import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
 import com.boardgamegeek.ui.collectionview.*
 import com.boardgamegeek.ui.compose.*
-import com.boardgamegeek.ui.dialog.CollectionFilterDialogFactory
 import com.boardgamegeek.ui.dialog.SaveViewDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.CollectionViewViewModel
@@ -52,7 +51,6 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import java.text.NumberFormat
 
 @AndroidEntryPoint
@@ -84,6 +82,7 @@ class CollectionActivity : BaseActivity() {
         AcquiredFromFilter,
         InventoryLocationFilter,
         CollectionNameFilter,
+        RecommendedPlayerCountFilter,
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -309,10 +308,8 @@ class CollectionActivity : BaseActivity() {
                                     CollectionViewFilterType.AcquiredFrom.key -> DialogType.AcquiredFromFilter
                                     CollectionViewFilterType.InventoryLocation.key -> DialogType.InventoryLocationFilter
                                     CollectionViewFilterType.CollectionName.key -> DialogType.CollectionNameFilter
-                                    else -> {
-                                        launchFilterDialog(filterType, filters)
-                                        null
-                                    }
+                                    CollectionViewFilterType.RecommendedPlayerCount.key -> DialogType.RecommendedPlayerCountFilter
+                                    else -> null
                                 }
                             },
                             onFilterLongClick = { filterType -> viewModel.removeFilter(filterType) },
@@ -408,9 +405,11 @@ class CollectionActivity : BaseActivity() {
                                         dialogType = DialogType.CollectionNameFilter
                                         bottomSheet = null
                                     }
-                                    else -> {
-                                        launchFilterDialog(type, filters)
+                                    CollectionViewFilterType.RecommendedPlayerCount.key -> {
+                                        dialogType = DialogType.RecommendedPlayerCountFilter
+                                        bottomSheet = null
                                     }
+                                    else -> { }
                                 }
                             },
                             onDismissRequest = { bottomSheet = null }
@@ -817,6 +816,24 @@ class CollectionActivity : BaseActivity() {
                                 onDismissRequest = { dialogType = null }
                             )
                         }
+                        DialogType.RecommendedPlayerCountFilter -> {
+                            val filter = filters.filterIsInstance<RecommendedPlayerCountFilterer>().firstOrNull()
+                            RecommendedPlayerCountFilterDialog(
+                                title = stringResource(R.string.menu_recommended_player_count),
+                                playerCount = filter?.playerCount ?: 4,
+                                recommendation = filter?.recommendation ?: RecommendedPlayerCountFilterer.RECOMMENDED,
+                                onSetFilter = { playerCount, recommendation ->
+                                    viewModel.addFilter(RecommendedPlayerCountFilterer(this).apply {
+                                        this.playerCount = playerCount
+                                        this.recommendation = recommendation
+                                    })
+                                },
+                                onClearFilter = {
+                                    viewModel.removeFilter(CollectionViewFilterType.RecommendedPlayerCount.key)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
                     }
                 }
             }
@@ -899,17 +916,6 @@ class CollectionActivity : BaseActivity() {
             } else {
                 CollectionEmptyStateInfo(R.string.empty_collection, true)
             }
-        }
-    }
-
-    private fun launchFilterDialog(filterType: Int, filters: List<CollectionFilterer>): Boolean {
-        val dialog = CollectionFilterDialogFactory().create(this, filterType)
-        return if (dialog != null) {
-            dialog.createDialog(this, filters.find { it.type == filterType })
-            true
-        } else {
-            Timber.w("Couldn't find a filter dialog of type %s", filterType)
-            false
         }
     }
 
