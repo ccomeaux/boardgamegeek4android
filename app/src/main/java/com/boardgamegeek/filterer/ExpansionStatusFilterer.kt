@@ -1,12 +1,12 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.model.Game
 
-class ExpansionStatusFilterer(context: Context) : CollectionFilterer(context) {
+class ExpansionStatusFilterer : CollectionFilterer() {
     var selectedSubtype = ALL
 
     override val type = CollectionViewFilterType.Subtype.key
@@ -20,8 +20,15 @@ class ExpansionStatusFilterer(context: Context) : CollectionFilterer(context) {
     override val iconResourceId: Int
         get() = R.drawable.expansion_24px
 
-    override fun chipText(): String {
-        return mapToDescription(selectedSubtype)
+    override val isValid: Boolean
+        get() = true
+
+    override fun chipText(resources: Resources): String {
+        return mapToDescription(resources, selectedSubtype)
+    }
+
+    fun getDescriptions(resources: Resources): List<String> {
+        return (0..3).map { mapToDescription(resources, it) }
     }
 
     override fun filter(item: CollectionItem): Boolean {
@@ -32,21 +39,15 @@ class ExpansionStatusFilterer(context: Context) : CollectionFilterer(context) {
             3 -> Game.Subtype.BoardGameAccessory
             else -> Game.Subtype.Unknown
         }.databaseValue
-        return if (subtypeDatabaseValue.isNotEmpty()) {
-            (item.subtype == null) || (item.subtype.databaseValue == subtypeDatabaseValue)
-        } else true
+        return subtypeDatabaseValue.isEmpty() || (item.subtype == null) || (item.subtype.databaseValue == subtypeDatabaseValue)
     }
 
-    fun getDescriptions(): List<String> {
-        return (0..3).map { mapToDescription(it) }
-    }
-
-    private fun mapToDescription(subtype: Int): String {
+    private fun mapToDescription(resources: Resources, subtype: Int): String {
         return when (subtype) {
-            0 -> context.getString(R.string.all)
-            1 -> context.getString(R.string.base_games)
-            2 -> context.getString(R.string.expansions)
-            3 -> context.getString(R.string.accessories)
+            0 -> resources.getString(R.string.all)
+            1 -> resources.getString(R.string.base_games)
+            2 -> resources.getString(R.string.expansions)
+            3 -> resources.getString(R.string.accessories)
             else -> ""
         }
     }

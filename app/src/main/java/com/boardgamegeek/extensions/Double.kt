@@ -1,9 +1,8 @@
 package com.boardgamegeek.extensions
 
 import android.content.Context
-import android.graphics.Color
+import android.content.res.Resources
 import androidx.annotation.ArrayRes
-import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.core.content.res.ResourcesCompat
 import com.boardgamegeek.R
@@ -14,24 +13,36 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.reflect.KProperty
 
+fun Double.asPersonalRating(resources: Resources?, @StringRes defaultResId: Int = R.string.unrated_abbr): String {
+    return asBoundedRating(resources, DecimalFormat("#0.#"), defaultResId)
+}
+
 fun Double.asPersonalRating(context: Context?, @StringRes defaultResId: Int = R.string.unrated_abbr): String {
-    return asBoundedRating(context, DecimalFormat("#0.#"), defaultResId)
+    return asPersonalRating(context?.resources, defaultResId)
+}
+
+fun Double.asBoundedRating(resources: Resources?, format: DecimalFormat, @StringRes defaultResId: Int = ResourcesCompat.ID_NULL): String {
+    return when {
+        this in 1.0..10.0 -> asScore(resources, defaultResId, format)
+        defaultResId != ResourcesCompat.ID_NULL && resources != null -> resources.getString(defaultResId)
+        else -> ""
+    }
 }
 
 fun Double.asBoundedRating(context: Context?, format: DecimalFormat, @StringRes defaultResId: Int = ResourcesCompat.ID_NULL): String {
+    return asBoundedRating(context?.resources, format, defaultResId)
+}
+
+fun Double?.asScore(resources: Resources? = null, @StringRes defaultResId: Int = ResourcesCompat.ID_NULL, format: DecimalFormat = DecimalFormat("#,##0.#")): String {
     return when {
-        this in 1.0..10.0 -> asScore(context, defaultResId, format)
-        defaultResId != ResourcesCompat.ID_NULL && context != null -> context.getString(defaultResId)
+        this != null -> format.format(this)
+        defaultResId != ResourcesCompat.ID_NULL && resources != null -> resources.getString(defaultResId)
         else -> ""
     }
 }
 
-fun Double?.asScore(context: Context? = null, @StringRes defaultResId: Int = ResourcesCompat.ID_NULL, format: DecimalFormat = DecimalFormat("#,##0.#")): String {
-    return when {
-        this != null -> format.format(this)
-        defaultResId != ResourcesCompat.ID_NULL && context != null -> context.getString(defaultResId)
-        else -> ""
-    }
+fun Double?.asScore(context: Context?, @StringRes defaultResId: Int = ResourcesCompat.ID_NULL, format: DecimalFormat = DecimalFormat("#,##0.#")): String {
+    return asScore(context?.resources, defaultResId, format)
 }
 
 fun Double.asPercentage(format: DecimalFormat = DecimalFormat("0.0")): String {
@@ -43,17 +54,6 @@ fun Double.toDescription(context: Context, @ArrayRes arrayResId: Int, @StringRes
     val array = context.resources.getStringArray(arrayResId)
     val index = this.roundToInt() - 1
     return array.getOrElse(index) { context.getString(zeroStringResId) }
-}
-
-@ColorInt
-fun Double.toColor(colors: List<Int>, defaultColor: Int = Color.TRANSPARENT): Int {
-    return if (this < 1 || this > colors.size) defaultColor
-    else {
-        val index = this.toInt()
-        val low = colors.getOrNull(index - 1) ?: defaultColor
-        val high = colors.getOrNull(index) ?: defaultColor
-        low.blendWith(high, index + 1 - this)
-    }
 }
 
 // exponential distribution cumulative distribution function

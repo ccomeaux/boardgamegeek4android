@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -15,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_YES
@@ -104,7 +104,6 @@ fun CollectionScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CollectionList(
     items: List<CollectionItem>,
@@ -154,7 +153,6 @@ private fun CollectionList(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CollectionFilterSortChips(
     sorter: Pair<CollectionSorter, Boolean>?,
@@ -199,7 +197,7 @@ private fun CollectionFilterSortChips(
                 FilterChip(
                     selected = true,
                     onClick = { onFilterClick(filter.type) },
-                    label = { Text(filter.chipText()) },
+                    label = { Text(filter.chipText(LocalResources.current)) },
                     leadingIcon = if (filter.iconResourceId != CollectionFilterer.INVALID_ICON) {
                         {
                             Icon(
@@ -235,8 +233,8 @@ private fun CollectionFilterSortChipsPreview() {
         CollectionFilterSortChips(
             PlayCountSorter(LocalContext.current) to true,
             listOf(
-                AverageRatingFilterer(LocalContext.current),
-                ExpansionStatusFilterer(LocalContext.current),
+                AverageRatingFilterer(),
+                ExpansionStatusFilterer(),
             ),
         )
     }
@@ -299,7 +297,7 @@ private fun CollectionScreenEmptyWithFiltersPreview() {
             isRefreshing = false,
             isFiltering = false,
             sorter = PlayCountSorter(LocalContext.current) to true,
-            filters = listOf(AverageRatingFilterer(LocalContext.current)),
+            filters = listOf(AverageRatingFilterer()),
             selectedItemIds = emptySet(),
             onRefresh = {},
             onItemClick = {},

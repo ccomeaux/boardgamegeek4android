@@ -1,13 +1,13 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.IntervalDelegate
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 import java.util.Locale
 
-class PlayerNumberFilterer(context: Context) : CollectionFilterer(context) {
+class PlayerNumberFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var isExact = false
@@ -26,12 +26,15 @@ class PlayerNumberFilterer(context: Context) : CollectionFilterer(context) {
     override val iconResourceId: Int
         get() = R.drawable.player_count_24px
 
-    override fun chipText(): String {
-        return "${if (isExact) "${context.getString(R.string.exactly)} " else ""}${describeRange()}"
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
+
+    override fun chipText(resources: Resources): String {
+        return "${if (isExact) "${resources.getString(R.string.exactly)} " else ""}${describeRange()}"
     }
 
-    override fun description(): String {
-        return "${chipText()} ${context.getString(R.string.players)}"
+    override fun description(resources: Resources): String {
+        return "${chipText(resources)} ${resources.getString(R.string.players)}"
     }
 
     fun describeRange(rangeDelimiter: String = "-") = when (min) {

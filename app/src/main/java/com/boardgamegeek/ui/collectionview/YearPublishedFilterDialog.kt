@@ -7,7 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -88,13 +88,13 @@ private fun YearPublishedFilterDialogContent(
     onRangeTypeChange: (FilterRangeType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val defaultText = stringResource(R.string.all)
-    val displayText = remember(min, max, context, defaultText) {
-        YearPublishedFilterer(context).apply {
+    val displayText = remember(min, max, resources, defaultText) {
+        YearPublishedFilterer().apply {
             this.min = min
             this.max = max
-        }.chipText().ifBlank { defaultText }
+        }.chipText(resources).ifBlank { defaultText }
     }
 
     Column(

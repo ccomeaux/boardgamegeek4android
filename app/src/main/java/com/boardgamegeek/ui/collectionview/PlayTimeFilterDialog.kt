@@ -85,7 +85,7 @@ private fun PlayTimeFilterDialogContent(
     val context = LocalContext.current
     val defaultText = stringResource(R.string.all)
     val displayText = remember(min, max, context, defaultText) {
-        PlayTimeFilterer(context).apply {
+        PlayTimeFilterer().apply {
             this.min = min
             this.max = max
         }.describeRange(" - ").ifEmpty { defaultText }

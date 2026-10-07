@@ -82,7 +82,7 @@ private fun GeekRankingFilterDialogContent(
 ) {
     val context = LocalContext.current
     val displayText = remember(min, max, includeUnranked, context) {
-        GeekRankingFilterer(context).apply {
+        GeekRankingFilterer().apply {
             this.min = min
             this.max = max
             this.includeUnranked = includeUnranked

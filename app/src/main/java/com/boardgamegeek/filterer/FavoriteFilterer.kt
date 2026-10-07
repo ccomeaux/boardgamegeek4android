@@ -1,11 +1,11 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 
-class FavoriteFilterer(context: Context) : CollectionFilterer(context) {
+class FavoriteFilterer : CollectionFilterer() {
     var isFavorite = false
 
     override val type = CollectionViewFilterType.Favorite.key
@@ -19,7 +19,10 @@ class FavoriteFilterer(context: Context) : CollectionFilterer(context) {
     override val iconResourceId: Int
         get() = R.drawable.favorite_filled_24px
 
-    override fun chipText() = context.getString(if (isFavorite) R.string.favorites else R.string.not_favorites)
+    override val isValid: Boolean
+        get() = true
+
+    override fun chipText(resources: Resources) = resources.getString(if (isFavorite) R.string.favorites else R.string.not_favorites)
 
     override fun filter(item: CollectionItem): Boolean {
         return item.isFavorite == isFavorite

@@ -98,7 +98,7 @@ private fun PlayerNumberFilterDialogContent(
 ) {
     val context = LocalContext.current
     val displayText = remember(min, max, context) {
-        PlayerNumberFilterer(context).apply {
+        PlayerNumberFilterer().apply {
             this.min = min
             this.max = max
         }.describeRange(" - ")

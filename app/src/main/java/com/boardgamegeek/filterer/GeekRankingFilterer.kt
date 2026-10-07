@@ -1,6 +1,6 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.IntervalDelegate
@@ -9,7 +9,7 @@ import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.model.Game
 import java.util.Locale
 
-class GeekRankingFilterer(context: Context) : CollectionFilterer(context) {
+class GeekRankingFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var includeUnranked = false
@@ -28,12 +28,15 @@ class GeekRankingFilterer(context: Context) : CollectionFilterer(context) {
     override val iconResourceId: Int
         get() = R.drawable.trophy_24px
 
-    override fun chipText() = describe(R.string.unranked_abbr)
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
 
-    override fun description() = "${context.getString(R.string.ranked)} ${describe(R.string.unranked)}"
+    override fun chipText(resources: Resources) = describe(resources, R.string.unranked_abbr)
 
-    private fun describe(@StringRes unrankedResId: Int): String {
-        val unranked = if (includeUnranked) " (+${context.getString(unrankedResId)})" else ""
+    override fun description(resources: Resources) = "${resources.getString(R.string.ranked)} ${describe(resources, R.string.unranked)}"
+
+    private fun describe(resources: Resources, @StringRes unrankedResId: Int): String {
+        val unranked = if (includeUnranked) " (+${resources.getString(unrankedResId)})" else ""
         return "#${describeRange()}$unranked"
     }
 

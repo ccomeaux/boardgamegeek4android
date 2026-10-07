@@ -1,13 +1,13 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.IntervalDelegate
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 import java.util.Locale
 
-class PlayCountFilterer(context: Context) : CollectionFilterer(context) {
+class PlayCountFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
 
@@ -25,12 +25,15 @@ class PlayCountFilterer(context: Context) : CollectionFilterer(context) {
     override val iconResourceId: Int
         get() = R.drawable.log_play_24px
 
-    override fun chipText(): String {
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
+
+    override fun chipText(resources: Resources): String {
         return describeRange()
     }
 
-    override fun description(): String {
-        return "${describeRange(" - ")} ${context.getString(R.string.plays)}"
+    override fun description(resources: Resources): String {
+        return "${describeRange(" - ")} ${resources.getString(R.string.plays)}"
     }
 
     fun describeRange(rangeDelimiter: String = "-") = when {

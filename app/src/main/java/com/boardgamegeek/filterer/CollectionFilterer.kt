@@ -1,35 +1,32 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.core.content.res.ResourcesCompat
 import com.boardgamegeek.model.CollectionItem
 
-abstract class CollectionFilterer(protected val context: Context) {
+abstract class CollectionFilterer {
     open val type: Int = CollectionFiltererFactory.TYPE_UNKNOWN
 
     @get:DrawableRes
     open val iconResourceId: Int
         get() = INVALID_ICON
 
-    abstract fun chipText(): String
+    abstract fun chipText(resources: Resources): String
 
-    open fun description(): String = chipText()
+    open fun description(resources: Resources): String = chipText(resources)
 
     open fun filter(item: CollectionItem): Boolean = true
 
-    val isValid: Boolean
-        get() = chipText().isNotEmpty()
+    open val isValid: Boolean
+        get() = false
 
     abstract fun inflate(data: String)
 
     abstract fun deflate(): String
 
     override fun equals(other: Any?): Boolean {
-        if (other == null || other !is CollectionFilterer) {
-            return false
-        }
-        return other.type == this.type
+        return !(other == null || other !is CollectionFilterer) && other.type == this.type
     }
 
     override fun hashCode() = type

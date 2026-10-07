@@ -1,11 +1,11 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 
-class CollectionNameFilter(context: Context) : CollectionFilterer(context) {
+class CollectionNameFilter : CollectionFilterer() {
     var filterText = ""
     var startsWith = false
 
@@ -21,9 +21,12 @@ class CollectionNameFilter(context: Context) : CollectionFilterer(context) {
     override val iconResourceId: Int
         get() = R.drawable.quote_24px
 
-    override fun chipText() = if (startsWith) "$filterText*" else "*$filterText*"
+    override val isValid: Boolean
+        get() = true
 
-    override fun description() = context.getString(if (startsWith) R.string.starts_with_prefix else R.string.named_prefix, filterText)
+    override fun chipText(resources: Resources) = if (startsWith) "$filterText*" else "*$filterText*"
+
+    override fun description(resources: Resources) = resources.getString(if (startsWith) R.string.starts_with_prefix else R.string.named_prefix, filterText)
 
     override fun filter(item: CollectionItem): Boolean {
         return if (startsWith) {

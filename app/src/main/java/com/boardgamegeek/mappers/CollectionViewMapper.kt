@@ -1,18 +1,16 @@
 package com.boardgamegeek.mappers
 
-import android.content.Context
 import com.boardgamegeek.db.model.CollectionViewEntity
 import com.boardgamegeek.db.model.CollectionViewFilterEntity
-import com.boardgamegeek.model.CollectionView
-import com.boardgamegeek.export.model.CollectionViewForExport
 import com.boardgamegeek.export.model.CollectionViewFilterForExport
+import com.boardgamegeek.export.model.CollectionViewForExport
 import com.boardgamegeek.filterer.CollectionFilterer
 import com.boardgamegeek.filterer.CollectionFiltererFactory
+import com.boardgamegeek.model.CollectionView
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.sorter.CollectionSorterFactory
 
-fun CollectionViewEntity.mapToModel(filters: List<CollectionViewFilterEntity>? = null, context: Context? = null): CollectionView {
-    val factory = context?.let { CollectionFiltererFactory(it) }
+fun CollectionViewEntity.mapToModel(filters: List<CollectionViewFilterEntity>? = null): CollectionView {
     return CollectionView(
         id = id,
         name = name.orEmpty(),
@@ -22,7 +20,7 @@ fun CollectionViewEntity.mapToModel(filters: List<CollectionViewFilterEntity>? =
         starred = starred == true,
         filters = filters?.let { list ->
             list.mapNotNull {
-                factory?.create(it.type ?: CollectionFiltererFactory.TYPE_UNKNOWN, it.data.orEmpty())
+                CollectionFiltererFactory().create(it.type ?: CollectionFiltererFactory.TYPE_UNKNOWN, it.data.orEmpty())
             }
         }
     )
@@ -35,8 +33,7 @@ fun CollectionView.mapForExport() = CollectionViewForExport(
     filters = this.filters?.map { CollectionViewFilterForExport(it.type, it.deflate()) }.orEmpty(),
 )
 
-fun CollectionViewForExport.mapToModel(context: Context? = null): CollectionView {
-    val factory = context?.let { CollectionFiltererFactory(it) }
+fun CollectionViewForExport.mapToModel(): CollectionView {
     return CollectionView(
         id = BggContract.INVALID_ID,
         name = name,
@@ -44,7 +41,7 @@ fun CollectionViewForExport.mapToModel(context: Context? = null): CollectionView
         count = 0,
         timestamp = 0L,
         starred = starred,
-        filters = filters.mapNotNull { factory?.create(it.type, it.data) }
+        filters = filters.mapNotNull { CollectionFiltererFactory().create(it.type, it.data) }
     )
 }
 

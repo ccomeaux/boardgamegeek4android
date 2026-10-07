@@ -1,9 +1,9 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 
-abstract class CollectionTextFilter(context: Context) : CollectionFilterer(context) {
+abstract class CollectionTextFilter : CollectionFilterer() {
     var textOperator = TextOperator.default
     var filterText = ""
     var ignoreCase = true
@@ -20,6 +20,9 @@ abstract class CollectionTextFilter(context: Context) : CollectionFilterer(conte
 
     override fun deflate() = "1$DELIMITER${textOperator.key}$DELIMITER$filterText$DELIMITER" + if (ignoreCase) "1" else "0"
 
+    override val isValid: Boolean
+        get() = true
+
     protected fun chipText(prefix: String): String {
         val ignoreCaseText = if (ignoreCase) "~" else ""
         return "$prefix $ignoreCaseText" + when (textOperator) {
@@ -34,17 +37,17 @@ abstract class CollectionTextFilter(context: Context) : CollectionFilterer(conte
         }
     }
 
-    protected fun description(prefix: String): String {
-        //val ignoreCaseText = if (ignoreCase) "~" else ""
-        return "$prefix " + when (textOperator) {
-            TextOperator.Is -> context.getString(R.string.is_prefix, filterText)
-            TextOperator.IsNot -> context.getString(R.string.is_not_prefix, filterText)
-            TextOperator.Contains -> context.getString(R.string.contains_prefix, filterText)
-            TextOperator.DoesNotContain -> context.getString(R.string.does_not_contain_prefix, filterText)
-            TextOperator.StartsWith -> context.getString(R.string.starts_with_prefix, filterText)
-            TextOperator.EndsWith -> context.getString(R.string.ends_with_prefix, filterText)
-            TextOperator.IsEmpty -> context.getString(R.string.is_empty)
-            TextOperator.IsNotEmpty -> context.getString(R.string.is_not_empty)
+    protected fun description(resources: Resources, prefix: String): String {
+        val ignoreCaseText = if (ignoreCase) "~" else ""
+        return "$prefix $ignoreCaseText" + when (textOperator) {
+            TextOperator.Is -> resources.getString(R.string.is_prefix, filterText)
+            TextOperator.IsNot -> resources.getString(R.string.is_not_prefix, filterText)
+            TextOperator.Contains -> resources.getString(R.string.contains_prefix, filterText)
+            TextOperator.DoesNotContain -> resources.getString(R.string.does_not_contain_prefix, filterText)
+            TextOperator.StartsWith -> resources.getString(R.string.starts_with_prefix, filterText)
+            TextOperator.EndsWith -> resources.getString(R.string.ends_with_prefix, filterText)
+            TextOperator.IsEmpty -> resources.getString(R.string.is_empty)
+            TextOperator.IsNotEmpty -> resources.getString(R.string.is_not_empty)
         }
     }
 

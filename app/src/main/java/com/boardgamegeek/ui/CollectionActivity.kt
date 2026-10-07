@@ -236,7 +236,7 @@ class CollectionActivity : BaseActivity() {
                                 onSaveView = {
                                     activity?.supportFragmentManager?.let {
                                         val name = if (selectedViewId <= 0) "" else selectedViewName.orEmpty()
-                                        val dialog = SaveViewDialogFragment.newInstance(name, createViewDescription(sorter, filters))
+                                        val dialog = SaveViewDialogFragment.newInstance(name, createViewDescription(sorter, filters, context))
                                         dialog.show(it, "view_save")
                                     }
                                 },
@@ -248,6 +248,7 @@ class CollectionActivity : BaseActivity() {
                                         sorter,
                                         filters,
                                         items,
+                                        context,
                                     )
                                 },
                                 onRandomGame = {
@@ -431,7 +432,7 @@ class CollectionActivity : BaseActivity() {
                                     if (selectedSubtype == 0) {
                                         viewModel.removeFilter(CollectionViewFilterType.Subtype.key)
                                     } else {
-                                        viewModel.addFilter(ExpansionStatusFilterer(this).apply {
+                                        viewModel.addFilter(ExpansionStatusFilterer().apply {
                                             this.selectedSubtype = selectedSubtype
                                         })
                                     }
@@ -444,7 +445,7 @@ class CollectionActivity : BaseActivity() {
                             CollectionStatusFilterDialog(
                                 selectedStatuses = filter?.selectedStatuses ?: BooleanArray(0),
                                 onSetFilter = { selectedStatuses, shouldJoinWithOr ->
-                                    viewModel.addFilter(CollectionStatusFilterer(this).apply {
+                                    viewModel.addFilter(CollectionStatusFilterer().apply {
                                         this.selectedStatuses = selectedStatuses
                                         this.shouldJoinWithOr = shouldJoinWithOr
                                     })
@@ -460,7 +461,7 @@ class CollectionActivity : BaseActivity() {
                             FavoriteFilterDialog(
                                 isFavorite = filter?.isFavorite ?: true,
                                 onSetFilter = { isFavorite ->
-                                    viewModel.addFilter(FavoriteFilterer(this).apply {
+                                    viewModel.addFilter(FavoriteFilterer().apply {
                                         this.isFavorite = isFavorite
                                     })
                                 },
@@ -482,7 +483,7 @@ class CollectionActivity : BaseActivity() {
                                     if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
                                         viewModel.removeFilter(CollectionViewFilterType.MyRating.key)
                                     } else {
-                                        viewModel.addFilter(MyRatingFilterer(this).apply {
+                                        viewModel.addFilter(MyRatingFilterer().apply {
                                             this.min = min
                                             this.max = max
                                             this.includeUndefined = includeUndefined
@@ -508,7 +509,7 @@ class CollectionActivity : BaseActivity() {
                                     if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
                                         viewModel.removeFilter(CollectionViewFilterType.AverageRating.key)
                                     } else {
-                                        viewModel.addFilter(AverageRatingFilterer(this).apply {
+                                        viewModel.addFilter(AverageRatingFilterer().apply {
                                             this.min = min
                                             this.max = max
                                             this.includeUndefined = includeUndefined
@@ -534,7 +535,7 @@ class CollectionActivity : BaseActivity() {
                                     if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
                                         viewModel.removeFilter(CollectionViewFilterType.GeekRating.key)
                                     } else {
-                                        viewModel.addFilter(GeekRatingFilterer(this).apply {
+                                        viewModel.addFilter(GeekRatingFilterer().apply {
                                             this.min = min
                                             this.max = max
                                             this.includeUndefined = includeUndefined
@@ -558,7 +559,7 @@ class CollectionActivity : BaseActivity() {
                                     if (min == PlayCountFilterer.LOWER_BOUND && max == PlayCountFilterer.UPPER_BOUND) {
                                         viewModel.removeFilter(CollectionViewFilterType.PlayCount.key)
                                     } else {
-                                        viewModel.addFilter(PlayCountFilterer(this).apply {
+                                        viewModel.addFilter(PlayCountFilterer().apply {
                                             this.min = min
                                             this.max = max
                                         })
@@ -582,7 +583,7 @@ class CollectionActivity : BaseActivity() {
                                     if (!ignoreRange && min == AverageWeightFilterer.LOWER_BOUND && max == AverageWeightFilterer.UPPER_BOUND && !includeUndefined) {
                                         viewModel.removeFilter(CollectionViewFilterType.AverageWeight.key)
                                     } else {
-                                        viewModel.addFilter(AverageWeightFilterer(this).apply {
+                                        viewModel.addFilter(AverageWeightFilterer().apply {
                                             this.min = min
                                             this.max = max
                                             this.includeUndefined = includeUndefined
@@ -607,7 +608,7 @@ class CollectionActivity : BaseActivity() {
                                     if (min == GeekRankingFilterer.LOWER_BOUND && max == GeekRankingFilterer.UPPER_BOUND && !includeUnranked) {
                                         viewModel.removeFilter(CollectionViewFilterType.GeekRanking.key)
                                     } else {
-                                        viewModel.addFilter(GeekRankingFilterer(this).apply {
+                                        viewModel.addFilter(GeekRankingFilterer().apply {
                                             this.min = min
                                             this.max = max
                                             this.includeUnranked = includeUnranked
@@ -631,7 +632,7 @@ class CollectionActivity : BaseActivity() {
                                     if (min == PlayTimeFilterer.LOWER_BOUND && max == PlayTimeFilterer.UPPER_BOUND && !includeUndefined) {
                                         viewModel.removeFilter(CollectionViewFilterType.PlayTime.key)
                                     } else {
-                                        viewModel.addFilter(PlayTimeFilterer(this).apply {
+                                        viewModel.addFilter(PlayTimeFilterer().apply {
                                             this.min = min
                                             this.max = max
                                             this.includeUndefined = includeUndefined
@@ -655,7 +656,7 @@ class CollectionActivity : BaseActivity() {
                                     if (min == PlayerNumberFilterer.LOWER_BOUND && max == PlayerNumberFilterer.UPPER_BOUND && !isExact) {
                                         viewModel.removeFilter(CollectionViewFilterType.NumberOfPlayers.key)
                                     } else {
-                                        viewModel.addFilter(PlayerNumberFilterer(this).apply {
+                                        viewModel.addFilter(PlayerNumberFilterer().apply {
                                             this.min = min
                                             this.max = max
                                             this.isExact = isExact
@@ -680,7 +681,7 @@ class CollectionActivity : BaseActivity() {
                                     if (!ignoreRange && min == SuggestedAgeFilterer.LOWER_BOUND && max == SuggestedAgeFilterer.UPPER_BOUND && !includeUndefined) {
                                         viewModel.removeFilter(CollectionViewFilterType.SuggestedAge.key)
                                     } else {
-                                        viewModel.addFilter(SuggestedAgeFilterer(this).apply {
+                                        viewModel.addFilter(SuggestedAgeFilterer().apply {
                                             this.min = min
                                             this.max = max
                                             this.includeUndefined = includeUndefined
@@ -704,7 +705,7 @@ class CollectionActivity : BaseActivity() {
                                     if (min == YearPublishedFilterer.LOWER_BOUND && max == YearPublishedFilterer.upperBound) {
                                         viewModel.removeFilter(CollectionViewFilterType.YearPublished.key)
                                     } else {
-                                        viewModel.addFilter(YearPublishedFilterer(this).apply {
+                                        viewModel.addFilter(YearPublishedFilterer().apply {
                                             this.min = min
                                             this.max = max
                                         })
@@ -724,7 +725,7 @@ class CollectionActivity : BaseActivity() {
                                 filterText = filter?.filterText.orEmpty(),
                                 ignoreCase = filter?.ignoreCase ?: true,
                                 onSetFilter = { textOperator, filterText, ignoreCase ->
-                                    viewModel.addFilter(CommentFilter(this).apply {
+                                    viewModel.addFilter(CommentFilter().apply {
                                         this.textOperator = textOperator
                                         this.filterText = filterText
                                         this.ignoreCase = ignoreCase
@@ -744,7 +745,7 @@ class CollectionActivity : BaseActivity() {
                                 filterText = filter?.filterText.orEmpty(),
                                 ignoreCase = filter?.ignoreCase ?: true,
                                 onSetFilter = { textOperator, filterText, ignoreCase ->
-                                    viewModel.addFilter(PrivateCommentFilter(this).apply {
+                                    viewModel.addFilter(PrivateCommentFilter().apply {
                                         this.textOperator = textOperator
                                         this.filterText = filterText
                                         this.ignoreCase = ignoreCase
@@ -765,7 +766,7 @@ class CollectionActivity : BaseActivity() {
                                 ignoreCase = filter?.ignoreCase ?: true,
                                 suggestions = acquiredFromList,
                                 onSetFilter = { textOperator, filterText, ignoreCase ->
-                                    viewModel.addFilter(AcquiredFromFilter(this).apply {
+                                    viewModel.addFilter(AcquiredFromFilter().apply {
                                         this.textOperator = textOperator
                                         this.filterText = filterText
                                         this.ignoreCase = ignoreCase
@@ -786,7 +787,7 @@ class CollectionActivity : BaseActivity() {
                                 ignoreCase = filter?.ignoreCase ?: true,
                                 suggestions = inventoryLocationList,
                                 onSetFilter = { textOperator, filterText, ignoreCase ->
-                                    viewModel.addFilter(InventoryLocationFilter(this).apply {
+                                    viewModel.addFilter(InventoryLocationFilter().apply {
                                         this.textOperator = textOperator
                                         this.filterText = filterText
                                         this.ignoreCase = ignoreCase
@@ -805,7 +806,7 @@ class CollectionActivity : BaseActivity() {
                                 filterText = filter?.filterText.orEmpty(),
                                 startsWith = filter?.startsWith ?: false,
                                 onSetFilter = { filterText, startsWith ->
-                                    viewModel.addFilter(CollectionNameFilter(this).apply {
+                                    viewModel.addFilter(CollectionNameFilter().apply {
                                         this.filterText = filterText
                                         this.startsWith = startsWith
                                     })
@@ -823,7 +824,7 @@ class CollectionActivity : BaseActivity() {
                                 playerCount = filter?.playerCount ?: 4,
                                 recommendation = filter?.recommendation ?: RecommendedPlayerCountFilterer.RECOMMENDED,
                                 onSetFilter = { playerCount, recommendation ->
-                                    viewModel.addFilter(RecommendedPlayerCountFilterer(this).apply {
+                                    viewModel.addFilter(RecommendedPlayerCountFilterer().apply {
                                         this.playerCount = playerCount
                                         this.recommendation = recommendation
                                     })
@@ -849,11 +850,11 @@ class CollectionActivity : BaseActivity() {
         }
     }
 
-    private fun createViewDescription(sort: Pair<CollectionSorter, Boolean>?, filters: List<CollectionFilterer>): String {
+    private fun createViewDescription(sort: Pair<CollectionSorter, Boolean>?, filters: List<CollectionFilterer>, context: Context): String {
         val text = StringBuilder()
         if (filters.isNotEmpty()) {
             text.append(getString(R.string.filtered_by))
-            filters.map { "\n\u2022 ${it.description()}" }.forEach { text.append(it) }
+            filters.map { "\n\u2022 ${it.description(context.resources)}" }.forEach { text.append(it) }
         }
         text.append("\n\n")
         sort?.let {
@@ -872,6 +873,7 @@ class CollectionActivity : BaseActivity() {
         sorter: Pair<CollectionSorter, Boolean>?,
         filters: List<CollectionFilterer>,
         items: List<CollectionItem>,
+        context: Context,
     ) {
         val description: String = when {
             viewId > 0 && viewName.isNotEmpty() -> viewName
@@ -891,7 +893,7 @@ class CollectionActivity : BaseActivity() {
         val username = preferences()[AccountPreferences.KEY_USERNAME, ""]
         val fullName = preferences()[AccountPreferences.KEY_FULL_NAME, ""]
         text.append("\n")
-            .append(createViewDescription(sorter, filters))
+            .append(createViewDescription(sorter, filters, context))
             .append("\n")
             .append("\n")
             .append(getString(R.string.share_collection_complete_footer, "https://www.boardgamegeek.com/collection/user/${username.encodeForUrl()}"))
@@ -907,7 +909,7 @@ class CollectionActivity : BaseActivity() {
             if (lastSyncTimestamp == 0L) {
                 CollectionEmptyStateInfo(R.string.empty_collection_sync_never, false)
             } else if (filters.isNotEmpty()) {
-                val appliedStatuses = filters.filterIsInstance<CollectionStatusFilterer>().firstOrNull()?.getSelectedStatusesSet().orEmpty()
+                val appliedStatuses = filters.filterIsInstance<CollectionStatusFilterer>().firstOrNull()?.getSelectedStatusesSet(resources).orEmpty()
                 if (syncedStatuses.containsAll(appliedStatuses)) {
                     CollectionEmptyStateInfo(R.string.empty_collection_filter_on, false)
                 } else {

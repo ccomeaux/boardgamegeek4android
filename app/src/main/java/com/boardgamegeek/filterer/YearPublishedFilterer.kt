@@ -1,6 +1,6 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.IntervalDelegate
@@ -10,7 +10,7 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 import java.util.Calendar
 
-class YearPublishedFilterer(context: Context) : CollectionFilterer(context) {
+class YearPublishedFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, upperBound)
     var max by IntervalDelegate(upperBound, LOWER_BOUND, upperBound)
 
@@ -28,7 +28,10 @@ class YearPublishedFilterer(context: Context) : CollectionFilterer(context) {
 
     override fun deflate() = "$min$DELIMITER$max"
 
-    override fun chipText(): String {
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..upperBound && max in LOWER_BOUND..upperBound)
+
+    override fun chipText(resources: Resources): String {
         val year = describeRange("-")
         return when {
             min == LOWER_BOUND && max == upperBound -> ""
@@ -38,8 +41,8 @@ class YearPublishedFilterer(context: Context) : CollectionFilterer(context) {
         }
     }
 
-    override fun description(): String {
-        val year: String = describeRange()
+    override fun description(resources: Resources): String {
+        val year: String = describeRange(" - ")
         @StringRes val prepositionResId: Int = when {
             min == LOWER_BOUND && max == upperBound -> return ""
             min == LOWER_BOUND -> R.string.before
@@ -47,11 +50,10 @@ class YearPublishedFilterer(context: Context) : CollectionFilterer(context) {
             min == max -> R.string.`in`
             else -> R.string.`in`
         }
-        return context.getString(R.string.published_prefix, context.getString(prepositionResId), year)
+        return resources.getString(R.string.published_prefix, resources.getString(prepositionResId), year)
     }
 
-    @Suppress("SameParameterValue")
-    private fun describeRange(rangeSeparator: String = " - "): String {
+    private fun describeRange(rangeSeparator: String): String {
         return when {
             min == LOWER_BOUND && max == upperBound -> ""
             min == LOWER_BOUND -> max.toString()

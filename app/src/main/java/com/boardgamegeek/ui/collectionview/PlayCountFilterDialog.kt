@@ -90,7 +90,7 @@ private fun PlayCountFilterDialogContent(
 ) {
     val context = LocalContext.current
     val displayRangeText = remember(min, max, context) {
-        PlayCountFilterer(context).apply {
+        PlayCountFilterer().apply {
             this.min = min
             this.max = max
         }.describeRange(" - ")

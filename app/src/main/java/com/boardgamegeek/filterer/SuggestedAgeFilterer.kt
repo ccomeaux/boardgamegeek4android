@@ -1,6 +1,6 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.IntervalDelegate
@@ -8,7 +8,7 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 import java.util.Locale
 
-class SuggestedAgeFilterer(context: Context) : CollectionFilterer(context) {
+class SuggestedAgeFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var includeUndefined = false
@@ -30,28 +30,31 @@ class SuggestedAgeFilterer(context: Context) : CollectionFilterer(context) {
     override val iconResourceId: Int
         get() = R.drawable.ic_baseline_supervisor_account_24
 
-    override fun chipText(): String {
-        val range = describeRange(R.string.and_up_suffix_abbr)
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
+
+    override fun chipText(resources: Resources): String {
+        val range = describeRange(resources, R.string.and_up_suffix_abbr)
         return when {
-            ignoreRange && includeUndefined -> context.getString(R.string.unknown_abbr)
-            includeUndefined -> "$range (+${context.getString(R.string.unknown_abbr)})"
+            ignoreRange && includeUndefined -> resources.getString(R.string.unknown_abbr)
+            includeUndefined -> "$range (+${resources.getString(R.string.unknown_abbr)})"
             else -> range
         }
     }
 
-    override fun description(): String {
-        val range = describeRange(R.string.and_up_suffix_abbr)
-        return "${context.getString(R.string.ages)} " + when {
-            ignoreRange && includeUndefined -> context.getString(R.string.unknown_abbr)
-            includeUndefined -> "$range (+${context.getString(R.string.unknown_abbr)})"
+    override fun description(resources: Resources): String {
+        val range = describeRange(resources, R.string.and_up_suffix_abbr)
+        return "${resources.getString(R.string.ages)} " + when {
+            ignoreRange && includeUndefined -> resources.getString(R.string.unknown_abbr)
+            includeUndefined -> "$range (+${resources.getString(R.string.unknown_abbr)})"
             else -> range
         }
     }
 
-    fun describeRange(@StringRes andUpResId: Int = R.string.and_up_suffix_abbr, rangeSeparator: String = "-"): String {
+    fun describeRange(resources: Resources, @StringRes andUpResId: Int = R.string.and_up_suffix_abbr, rangeSeparator: String = "-"): String {
         val range = when {
             ignoreRange -> ""
-            max == UPPER_BOUND -> context.getString(andUpResId, min)
+            max == UPPER_BOUND -> resources.getString(andUpResId, min)
             min == max -> String.format(Locale.getDefault(), "%,d", max)
             else -> String.format(Locale.getDefault(), "%,d$rangeSeparator%,d", min, max)
         }
@@ -63,7 +66,7 @@ class SuggestedAgeFilterer(context: Context) : CollectionFilterer(context) {
             ignoreRange -> false
             max == UPPER_BOUND -> item.minimumAge >= min
             else -> item.minimumAge in min..max
-        } || if (includeUndefined) item.minimumAge == 0 else false
+        } || includeUndefined && item.minimumAge == 0
     }
 
     companion object {

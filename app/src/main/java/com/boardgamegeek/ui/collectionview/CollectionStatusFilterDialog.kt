@@ -13,7 +13,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,8 +30,8 @@ fun CollectionStatusFilterDialog(
     onClearFilter: () -> Unit = {},
     onDismissRequest: () -> Unit = {},
 ) {
-    val context = LocalContext.current
-    val options = remember(context) { CollectionStatusFilterer(context).getDescriptions() }
+    val resources = LocalResources.current
+    val options = remember(resources) { CollectionStatusFilterer().getDescriptions(resources) }
     val currentStatuses = remember(selectedStatuses, options.size) {
         mutableStateListOf<Boolean>().apply {
             options.indices.forEach { i ->

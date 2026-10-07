@@ -12,7 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -29,8 +29,8 @@ fun ExpansionStatusFilterDialog(
     onDismissRequest: () -> Unit = {},
 ) {
     var currentSelection by remember(selectedSubtype) { mutableIntStateOf(selectedSubtype) }
-    val context = LocalContext.current
-    val options = remember(context) { ExpansionStatusFilterer(context).getDescriptions() }
+    val resources = LocalResources.current
+    val options = remember(resources) { ExpansionStatusFilterer().getDescriptions(resources) }
 
     FilterDialog(
         title = stringResource(R.string.menu_expansion_status),

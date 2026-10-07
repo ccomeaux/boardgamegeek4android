@@ -7,7 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
@@ -65,7 +65,7 @@ fun SuggestedAgeFilterDialog(
             Button(
                 onClick = {
                     val isRangeIgnored = currentRangeType == FilterRangeType.NONE
-                    val isIncludeUndefined = if (isRangeIgnored) true else currentIncludeUndefined
+                    val isIncludeUndefined = isRangeIgnored || currentIncludeUndefined
                     onSetFilter(currentMin, currentMax, isIncludeUndefined, isRangeIgnored)
                     onDismissRequest()
                 }
@@ -119,13 +119,13 @@ private fun SuggestedAgeFilterDialogContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (rangeType != FilterRangeType.NONE) {
-            val context = LocalContext.current
+            val resources = LocalResources.current
             val defaultText = stringResource(R.string.all)
-            val displayAgeText = remember(min, max, rangeType, context, defaultText) {
-                SuggestedAgeFilterer(context).apply {
+            val displayAgeText = remember(min, max, rangeType, resources, defaultText) {
+                SuggestedAgeFilterer().apply {
                     this.min = min
                     this.max = max
-                }.describeRange(rangeSeparator = " - ").ifEmpty { defaultText }
+                }.describeRange(resources, rangeSeparator = " - ").ifEmpty { defaultText }
             }
 
             Text(
@@ -192,7 +192,7 @@ private fun SuggestedAgeFilterDialogContent(
 
         FilterCheckboxRow(
             text = stringResource(R.string.include_missing_values),
-            checked = if (rangeType == FilterRangeType.NONE) true else includeUndefined,
+            checked = rangeType == FilterRangeType.NONE || includeUndefined,
             enabled = rangeType != FilterRangeType.NONE,
             onCheckedChange = onIncludeUndefinedChange
         )
