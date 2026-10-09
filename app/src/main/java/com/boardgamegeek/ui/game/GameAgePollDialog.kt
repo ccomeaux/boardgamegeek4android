@@ -1,4 +1,4 @@
-package com.boardgamegeek.ui.dialog
+package com.boardgamegeek.ui.game
 
 import android.view.ViewGroup
 import androidx.compose.animation.*
@@ -51,6 +51,7 @@ private fun GameAgePollDialogContent(
     modifier: Modifier = Modifier,
 ) {
     var detailMessage by remember { mutableStateOf<String?>(null) }
+    val format = remember { DecimalFormat("#0") }
 
     AndroidView(
         factory = { context ->
@@ -71,7 +72,7 @@ private fun GameAgePollDialogContent(
                             context.resources.getQuantityString(
                                 R.plurals.pie_chart_click_description,
                                 pieEntry.y.toInt(),
-                                FORMAT.format(pieEntry.y),
+                                format.format(pieEntry.y),
                                 pieEntry.label
                             )
                         }
@@ -126,8 +127,6 @@ private fun GameAgePollDialogContent(
         }
     }
 }
-
-private val FORMAT = DecimalFormat("#0")
 
 @Preview(showBackground = true)
 @Composable

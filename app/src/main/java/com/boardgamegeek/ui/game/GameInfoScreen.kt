@@ -34,7 +34,6 @@ import com.boardgamegeek.ui.compose.Rating
 import com.boardgamegeek.ui.compose.darkenColor
 import com.boardgamegeek.ui.compose.getTextColor
 import com.boardgamegeek.ui.compose.toComposeColor
-import com.boardgamegeek.ui.dialog.GameAgePollDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
 import com.boardgamegeek.ui.widget.SuggestedPlayerCountDialog
