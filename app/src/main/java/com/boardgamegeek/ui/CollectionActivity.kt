@@ -5,7 +5,6 @@ package com.boardgamegeek.ui
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
@@ -27,7 +26,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.graphics.drawable.IconCompat
-import androidx.fragment.app.FragmentActivity
 import com.boardgamegeek.R
 import com.boardgamegeek.auth.Authenticator
 import com.boardgamegeek.extensions.*
@@ -42,7 +40,6 @@ import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
 import com.boardgamegeek.ui.collectionview.*
 import com.boardgamegeek.ui.compose.*
-import com.boardgamegeek.ui.dialog.SaveViewDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.CollectionViewViewModel
 import com.google.firebase.Firebase
@@ -64,6 +61,7 @@ class CollectionActivity : BaseActivity() {
     }
 
     private enum class DialogType {
+        SaveView,
         ExpansionFilter,
         CollectionStatusFilter,
         FavoriteFilter,
@@ -151,7 +149,6 @@ class CollectionActivity : BaseActivity() {
             }
 
             BggAppTheme {
-                val activity = LocalActivity.current as? FragmentActivity
                 Drawer(
                     drawerState = drawerState,
                     selectedItem = DrawerItem.Collection,
@@ -234,11 +231,7 @@ class CollectionActivity : BaseActivity() {
                                 onSort = { bottomSheet = BottomSheetType.Sort },
                                 onFilter = { bottomSheet = BottomSheetType.Filter },
                                 onSaveView = {
-                                    activity?.supportFragmentManager?.let {
-                                        val name = if (selectedViewId <= 0) "" else selectedViewName.orEmpty()
-                                        val dialog = SaveViewDialogFragment.newInstance(name, createViewDescription(sorter, filters, context))
-                                        dialog.show(it, "view_save")
-                                    }
+                                    dialogType = DialogType.SaveView
                                 },
                                 onDeleteView = { bottomSheet = BottomSheetType.DeleteView },
                                 onShareView = {
@@ -424,6 +417,25 @@ class CollectionActivity : BaseActivity() {
                 }
                 dialogType?.let {
                     when (it) {
+                        DialogType.SaveView -> {
+                            val initialName = if (selectedViewId <= 0) "" else selectedViewName.orEmpty()
+                            val description = createViewDescription(sorter, filters, context)
+                            val defaultViewId by viewModel.defaultViewId.observeAsState(CollectionViewPrefs.DEFAULT_DEFAULT_ID)
+
+                            SaveViewDialog(
+                                initialName = initialName,
+                                description = description,
+                                isDefault = (defaultViewId != CollectionViewPrefs.DEFAULT_DEFAULT_ID) && (viewModel.findViewId(initialName) == defaultViewId),
+                                findViewId = { name -> viewModel.findViewId(name) },
+                                onSave = { name, isDefault ->
+                                    viewModel.insert(name, isDefault)
+                                },
+                                onUpdate = { name, isDefault ->
+                                    viewModel.update(name, isDefault)
+                                },
+                                onDismissRequest = { dialogType = null }
+                            )
+                        }
                         DialogType.ExpansionFilter -> {
                             val filter = filters.filterIsInstance<ExpansionStatusFilterer>().firstOrNull()
                             ExpansionStatusFilterDialog(
