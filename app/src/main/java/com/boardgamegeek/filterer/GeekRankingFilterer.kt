@@ -37,14 +37,17 @@ class GeekRankingFilterer : CollectionFilterer() {
 
     private fun describe(resources: Resources, @StringRes unrankedResId: Int): String {
         val unranked = if (includeUnranked) " (+${resources.getString(unrankedResId)})" else ""
-        return "#${describeRange()}$unranked"
+        return "${describeRange()}$unranked"
     }
 
-    fun describeRange() = when {
-        max == UPPER_BOUND -> String.format(Locale.getDefault(), "%,d+", min)
-        min == max -> String.format(Locale.getDefault(), "%,d", max)
-        min == LOWER_BOUND -> String.format(Locale.getDefault(), "<%,d", max)
-        else -> String.format(Locale.getDefault(), "%,d-%,d", min, max)
+    fun describeRange(): String {
+        val format = "#%,d"
+        return when {
+            max == UPPER_BOUND -> String.format(Locale.getDefault(), "$format+", min)
+            min == max -> String.format(Locale.getDefault(), format, max)
+            min == LOWER_BOUND -> String.format(Locale.getDefault(), "<$format", max)
+            else -> String.format(Locale.getDefault(), "$format-$format", min, max)
+        }
     }
 
     override fun filter(item: CollectionItem): Boolean {
