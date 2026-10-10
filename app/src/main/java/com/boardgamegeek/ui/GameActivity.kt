@@ -669,13 +669,13 @@ private fun GameTopBar(
         navigationIcon = { UpAppBarAction(onUpClick) },
         actions = {
             ViewAppBarAction(onOpenInBrowserClick)
-            var isOverflowMenuExpanded by remember { mutableStateOf(false) }
+            var isOverflowMenuExpanded by remember { mutableStateOf(true) }
             OverflowAppBarAction { isOverflowMenuExpanded = !isOverflowMenuExpanded }
             DropdownMenu(
                 expanded = isOverflowMenuExpanded,
                 onDismissRequest = { isOverflowMenuExpanded = false }
             ) {
-                var isPlayLoggingExpanded by remember { mutableStateOf(false) }
+                var isPlayLoggingExpanded by remember { mutableStateOf(true) }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.menu_log_play)) },
                     leadingIcon = {
@@ -684,32 +684,41 @@ private fun GameTopBar(
                             contentDescription = stringResource(R.string.menu_log_play)
                         )
                     },
-                    onClick = { isPlayLoggingExpanded = true },
+                    trailingIcon = {
+                        Icon(
+                            painterResource(if (isPlayLoggingExpanded) R.drawable.arrow_upward_24px else R.drawable.arrow_downward_24px),
+                            contentDescription = null
+                        )
+                    },
+                    onClick = { isPlayLoggingExpanded = !isPlayLoggingExpanded },
                 )
-                // TODO support sub menus better
-                DropdownMenu(
-                    expanded = isPlayLoggingExpanded,
-                    onDismissRequest = { isPlayLoggingExpanded = false }
-                ) {
+                if (isPlayLoggingExpanded) {
+                    val padding = Modifier.padding(start = 40.dp)
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_log_play_short)) },
+                        modifier = padding,
                         onClick = {
                             onLogPlay()
                             isPlayLoggingExpanded = false
+                            isOverflowMenuExpanded = false
                         }
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_log_play_wizard_short)) },
+                        modifier = padding,
                         onClick = {
                             onLogPlayWizard()
                             isPlayLoggingExpanded = false
+                            isOverflowMenuExpanded = false
                         }
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_log_play_quick_short)) },
+                        modifier = padding,
                         onClick = {
                             onQuickLogPlay()
                             isPlayLoggingExpanded = false
+                            isOverflowMenuExpanded = false
                         }
                     )
                 }
@@ -825,7 +834,7 @@ private fun GameTabRowPreview() {
     }
 }
 
-@Preview
+@Preview(heightDp = 600)
 @Composable
 private fun GameTopBarPreview() {
     BggAppTheme {
