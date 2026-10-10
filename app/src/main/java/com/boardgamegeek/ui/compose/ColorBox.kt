@@ -15,7 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -39,6 +41,7 @@ object ColorBoxDefaults {
  * @param colorName The name of the color to display (e.g., "red", "blue").
  * @param modifier The modifier to be applied to the box.
  * @param size The size of the box.
+ * @param isDisabled Whether to display the color as disabled.
  * @param content The content to be displayed inside the box. It receives the recommended "on" color
  * based on the brightness of the background color.
  */
@@ -47,6 +50,7 @@ fun ColorBox(
     colorName: String,
     modifier: Modifier = Modifier,
     size: Dp = ColorBoxDefaults.sizeMedium,
+    isDisabled: Boolean = false,
     content: @Composable BoxScope.(Color) -> Unit = {},
 ) {
     val colorRgb = remember(colorName) { colorName.asColorRgb() }
@@ -54,6 +58,7 @@ fun ColorBox(
         colorRgb = colorRgb,
         modifier = modifier,
         size = size,
+        isDisabled = isDisabled,
         content = content,
     )
 }
@@ -64,6 +69,7 @@ fun ColorBox(
  * @param colorRgb The RGB value of the color to display.
  * @param modifier The modifier to be applied to the box.
  * @param size The size of the box.
+ * @param isDisabled Whether to display the color as disabled.
  * @param content The content to be displayed inside the box. It receives the recommended "on" color
  * based on the brightness of the background color.
  */
@@ -72,13 +78,24 @@ fun ColorBox(
     @ColorInt colorRgb: Int,
     modifier: Modifier = Modifier,
     size: Dp = ColorBoxDefaults.sizeMedium,
+    isDisabled: Boolean = false,
     content: @Composable BoxScope.(Color) -> Unit = {},
 ) {
     val extendedColorScheme = MaterialTheme.extendedColorScheme.current
     val backgroundColor = remember(colorRgb) { Color(colorRgb) }
     val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
-    val onColor = remember(backgroundColor, extendedColorScheme) {
-        backgroundColor.getTextColor(extendedColorScheme)
+    val onColor = remember(backgroundColor, extendedColorScheme, isDisabled) {
+        val color = backgroundColor.getTextColor(extendedColorScheme)
+        if (isDisabled) color.copy(alpha = 0.5f) else color
+    }
+    val backgroundModifier = remember(backgroundColor, isDisabled) {
+        if (isDisabled) {
+            val grayish = lerp(backgroundColor, Color.Gray, 0.5f)
+            Modifier.background(grayish)
+        } else {
+            val gradientColors = listOf(backgroundColor.lightenColor(), backgroundColor, backgroundColor.darkenColor())
+            Modifier.background(Brush.linearGradient(gradientColors))
+        }
     }
 
     Box(
@@ -86,7 +103,7 @@ fun ColorBox(
             .padding(ColorBoxDefaults.padding)
             .size(size)
             .clip(CircleShape)
-            .background(backgroundColor)
+            .then(backgroundModifier)
             .border(ColorBoxDefaults.borderWidth, borderColor, CircleShape)
     ) {
         content(onColor)
@@ -126,6 +143,22 @@ private fun ColorBoxPreviewName(
 ) {
     BggAppTheme {
         ColorBox(color, size = ColorBoxDefaults.sizeMedium) { onColor ->
+            Text(
+                text = color.ifBlank { "X" }.first().uppercaseChar().toString(),
+                color = onColor,
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ColorBoxPreviewDisabled(
+    @PreviewParameter(ColorNameProvider::class) color: String
+) {
+    BggAppTheme {
+        ColorBox(color, size = ColorBoxDefaults.sizeMedium, isDisabled = true) { onColor ->
             Text(
                 text = color.ifBlank { "X" }.first().uppercaseChar().toString(),
                 color = onColor,

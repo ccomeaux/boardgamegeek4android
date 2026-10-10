@@ -3,6 +3,8 @@ package com.boardgamegeek.ui.compose
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
 import com.boardgamegeek.ui.theme.ExtendedColorScheme
 
 fun Double.toComposeColor(colors: List<Color>, defaultColor: Color): Color {
@@ -22,6 +24,22 @@ fun Color.darkenColor(ratio: Float = 0.25f): Color {
     } else {
         lerp(this, Color.Black, ratio)
     }
+}
+
+fun Color.lightenColor(ratio: Float = 0.25f): Color {
+    return if (this == Color.Transparent) {
+        Color.Gray.copy(alpha = ratio)
+    } else {
+        lerp(this, Color.White, ratio)
+    }
+}
+
+@Suppress("unused")
+fun Color.desaturate(ratio: Float = 0.4f): Color {
+    val outHsl = FloatArray(3)
+    ColorUtils.colorToHSL(this.toArgb(), outHsl)
+    outHsl[1] *= ratio
+    return Color(ColorUtils.HSLToColor(outHsl))
 }
 
 fun Color.getTextColor(extendedColorScheme: ExtendedColorScheme): Color {
