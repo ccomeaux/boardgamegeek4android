@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -275,13 +277,14 @@ fun LogPlayPlayerColorPickerDialogContent(
     Surface(
         modifier = modifier
             .fillMaxWidth(0.9f)
-            .widthIn(min = 280.dp, max = 560.dp),
+            .widthIn(min = 320.dp, max = 560.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 6.dp,
     ) {
         Column(
             modifier = Modifier
+                .fillMaxWidth()
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -307,25 +310,40 @@ fun LogPlayPlayerColorPickerDialogContent(
                     )
                 }
 
-                if (!showMore) {
-                    TextButton(
-                        onClick = { showMore = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                    IconButton(
+                        onClick = { showMore = !showMore },
                     ) {
-                        Text(stringResource(R.string.more))
+                        val rotation by animateFloatAsState(
+                            targetValue = if (showMore) 180f else 0f,
+                            label = "expand_rotation",
+                        )
+                        Icon(
+                            painter = painterResource(R.drawable.expand_circle_down_24px),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.rotate(rotation),
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                }
+
+                if (showMore) {
+                    remainingChoices.chunked(columns).forEach { rowItems ->
+                        ColorGridRow(
+                            rowItems = rowItems,
+                            columns = columns,
+                            selectedColor = selectedColor,
+                            disabledColors = disabledColors,
+                            onColorClick = onColorSelected,
+                        )
                     }
                 }
-            }
-
-            if (showMore) {
-                if (featuredChoices.isNotEmpty()) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp)
-                    )
-                }
-
+            } else {
                 remainingChoices.chunked(columns).forEach { rowItems ->
                     ColorGridRow(
                         rowItems = rowItems,
