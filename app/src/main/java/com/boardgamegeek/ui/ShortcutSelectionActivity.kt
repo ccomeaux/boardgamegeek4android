@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.pm.ShortcutManagerCompat
 import com.boardgamegeek.R
+import com.boardgamegeek.ui.compose.CloseAppBarAction
 import com.boardgamegeek.ui.compose.SearchTextField
 import com.boardgamegeek.ui.compose.SimpleCollectionItemList
 import com.boardgamegeek.ui.theme.BggAppTheme
@@ -91,7 +92,6 @@ class ShortcutSelectionActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ShortcutTopAppBar(
     modifier: Modifier = Modifier,
@@ -136,12 +136,7 @@ private fun ShortcutTopAppBar(
         modifier = modifier,
         navigationIcon = {
             if (!isSearchExpanded) {
-                IconButton(onClick = onCloseClick) {
-                    Icon(
-                        painterResource(R.drawable.close_24px),
-                        contentDescription = stringResource(R.string.close)
-                    )
-                }
+                CloseAppBarAction(onCloseClick)
             }
         },
         actions = {

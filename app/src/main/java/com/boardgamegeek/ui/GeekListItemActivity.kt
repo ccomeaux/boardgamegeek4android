@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.boardgamegeek.ui
 
 import android.content.Context
@@ -62,7 +60,6 @@ class GeekListItemActivity : BaseActivity() {
     private var order = 0
     private var geekListItem = GeekListItem()
 
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         geekListTitle = intent.getStringExtra(KEY_TITLE).orEmpty()
@@ -210,18 +207,10 @@ private fun GeekListItemTopAppBar(
         modifier = modifier,
         scrollBehavior = scrollBehavior,
         navigationIcon = { UpAppBarAction { onUpClick() } },
-        actions = {
-            IconButton(onClick = { onViewClick() }) {
-                Icon(
-                    painterResource(R.drawable.open_in_browser_24px),
-                    contentDescription = stringResource(R.string.menu_view_in_browser)
-                )
-            }
-        }
+        actions = { ViewAppBarAction(onViewClick) }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @PreviewLightDark
 @Composable
 private fun GeekListItemTopAppBarPreview() {

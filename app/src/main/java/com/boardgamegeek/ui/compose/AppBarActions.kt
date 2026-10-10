@@ -89,6 +89,16 @@ fun OverflowAppBarAction(onClick: () -> Unit) {
 }
 
 @Composable
+fun RefreshAppBarAction(onClick: () -> Unit) {
+    IconButton(onClick) {
+        Icon(
+            painterResource(R.drawable.refresh_24px),
+            contentDescription = stringResource(R.string.menu_refresh),
+        )
+    }
+}
+
+@Composable
 fun ViewAppBarAction(onView: () -> Unit) {
     IconButton(onClick = { onView() }) {
         Icon(

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.boardgamegeek.ui
 
@@ -111,13 +111,7 @@ private fun LocationsTopBar(
         scrollBehavior = scrollBehavior,
         navigationIcon = { UpAppBarAction { onUpClick() } },
         actions = {
-            IconButton(onClick = { expandedMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.sort_24px),
-                    contentDescription = stringResource(R.string.menu_sort),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            SortAppBarAction { expandedMenu = true }
             DropdownMenu(
                 expanded = expandedMenu,
                 onDismissRequest = { expandedMenu = false }

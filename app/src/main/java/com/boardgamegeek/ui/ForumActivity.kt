@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.boardgamegeek.ui
 
@@ -227,7 +227,7 @@ class ForumActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalMaterial3ExpressiveApi
 @Composable
 private fun ForumTopAppBar(
@@ -248,13 +248,6 @@ private fun ForumTopAppBar(
         modifier = modifier,
         scrollBehavior = scrollBehavior,
         navigationIcon = { UpAppBarAction { onUpClick() } },
-        actions = {
-            IconButton(onClick = { onOpenInBrowser() }) {
-                Icon(
-                    painterResource(R.drawable.open_in_browser_24px),
-                    contentDescription = stringResource(R.string.menu_view_in_browser)
-                )
-            }
-        }
+        actions = { ViewAppBarAction(onOpenInBrowser) }
     )
 }

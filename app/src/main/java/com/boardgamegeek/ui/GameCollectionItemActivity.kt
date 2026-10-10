@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalCoilApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.boardgamegeek.ui
 
@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import coil3.annotation.ExperimentalCoilApi
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.model.CollectionItem
@@ -368,9 +367,9 @@ private fun CollectionItemTopBar(
         modifier = modifier,
         navigationIcon = {
             if (isEditMode)
-                CloseAppBarAction { onDiscardClick() }
+                CloseAppBarAction(onDiscardClick)
             else
-                UpAppBarAction { onUpClick() }
+                UpAppBarAction(onUpClick)
         },
         actions = {
             if (!isEditMode) {

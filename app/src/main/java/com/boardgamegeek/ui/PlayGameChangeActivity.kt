@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.provider.BggContract
+import com.boardgamegeek.ui.compose.CloseAppBarAction
 import com.boardgamegeek.ui.compose.SearchTextField
 import com.boardgamegeek.ui.compose.SimpleCollectionItemList
 import com.boardgamegeek.ui.theme.BggAppTheme
@@ -103,7 +104,6 @@ class PlayGameChangeActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayGameChangeTopAppBar(
     modifier: Modifier = Modifier,
@@ -148,12 +148,7 @@ private fun PlayGameChangeTopAppBar(
         modifier = modifier,
         navigationIcon = {
             if (!isSearchExpanded) {
-                IconButton(onClick = onCloseClick) {
-                    Icon(
-                        painterResource(R.drawable.close_24px),
-                        contentDescription = stringResource(R.string.close)
-                    )
-                }
+                CloseAppBarAction(onCloseClick)
             }
         },
         actions = {

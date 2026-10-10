@@ -325,9 +325,9 @@ private fun PlaysTopAppBar(
         scrollBehavior = scrollBehavior,
         navigationIcon = {
             if (selectedCount > 0)
-                CloseAppBarAction { onCloseClick() }
+                CloseAppBarAction(onCloseClick)
             else
-                UpAppBarAction { onUpClick() }
+                UpAppBarAction(onUpClick)
         },
         actions = {
             if (selectedCount > 0) {

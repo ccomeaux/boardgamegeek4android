@@ -9,7 +9,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.annotation.ColorInt
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -107,7 +106,6 @@ class GameColorsActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GameColorsContent(
     colors: List<String>,
@@ -189,7 +187,7 @@ private fun GameColorsContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GameColorsTopBar(
     isSelectionMode: Boolean,
@@ -209,9 +207,7 @@ private fun GameColorsTopBar(
             TopAppBar(
                 title = { Text(pluralStringResource(R.plurals.msg_colors_selected, selectedCount, selectedCount)) },
                 navigationIcon = {
-                    IconButton(onClick = onCloseSelection) {
-                        Icon(painterResource(R.drawable.close_24px), contentDescription = stringResource(R.string.close))
-                    }
+                    CloseAppBarAction(onCloseSelection)
                 },
                 actions = {
                     IconButton(onClick = onDeleteSelected) {
@@ -303,7 +299,6 @@ private fun GameColorsFAB(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GameColorsList(
     colors: List<String>,
@@ -378,7 +373,6 @@ private fun GameColorsList(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ColorListItem(
     colorName: String,

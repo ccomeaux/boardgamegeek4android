@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.boardgamegeek.ui
 
 import android.content.Context
@@ -170,13 +168,7 @@ private fun PlayersTopBar(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
-            IconButton(onClick = { expandedMenu = true }) {
-                Icon(
-                    painter = painterResource(R.drawable.sort_24px),
-                    contentDescription = stringResource(R.string.menu_sort),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            SortAppBarAction { expandedMenu = true }
             DropdownMenu(
                 expanded = expandedMenu,
                 onDismissRequest = { expandedMenu = false }

@@ -8,28 +8,11 @@ import android.os.Bundle
 import android.text.format.DateUtils
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -61,12 +44,7 @@ import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.Play
 import com.boardgamegeek.model.PlayPlayer
 import com.boardgamegeek.provider.BggContract.Companion.INVALID_ID
-import com.boardgamegeek.ui.compose.BggLoadingIndicatorBox
-import com.boardgamegeek.ui.compose.ColorBox
-import com.boardgamegeek.ui.compose.Drawer
-import com.boardgamegeek.ui.compose.EmptyContent
-import com.boardgamegeek.ui.compose.PullToRefreshBox
-import com.boardgamegeek.ui.compose.UpAppBarAction
+import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.PlayViewModel
 import com.google.firebase.Firebase
@@ -338,7 +316,6 @@ class PlayActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayTopBar(
     play: Play?,
@@ -358,9 +335,7 @@ private fun PlayTopBar(
         navigationIcon = { UpAppBarAction(onUpClick) },
         actions = {
             if (play != null) {
-                IconButton(onClick = { overflowMenuExpanded = true }) {
-                    Icon(painterResource(R.drawable.overflow_menu_24px), contentDescription = stringResource(R.string.more))
-                }
+                OverflowAppBarAction { overflowMenuExpanded = true }
                 DropdownMenu(
                     expanded = overflowMenuExpanded,
                     onDismissRequest = { overflowMenuExpanded = false }

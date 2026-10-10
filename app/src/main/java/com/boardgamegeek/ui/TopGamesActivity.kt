@@ -8,22 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
@@ -37,14 +22,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.boardgamegeek.R
 import com.boardgamegeek.auth.Authenticator
-import com.boardgamegeek.extensions.asYear
-import com.boardgamegeek.extensions.linkBgg
-import com.boardgamegeek.extensions.notifyLoggedPlay
-import com.boardgamegeek.extensions.shareGames
-import com.boardgamegeek.extensions.toggle
+import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.Status
 import com.boardgamegeek.model.TopGame
 import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.compose.ListItemDefaults
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.TopGamesViewModel
 import com.google.firebase.Firebase
@@ -56,7 +38,6 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class TopGamesActivity : BaseActivity() {
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -208,7 +189,6 @@ class TopGamesActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MultiSelectionTopAppBar(
     selectedCount: Int,
@@ -225,9 +205,7 @@ private fun MultiSelectionTopAppBar(
             Text(pluralStringResource(R.plurals.msg_games_selected, selectedCount, selectedCount))
         },
         navigationIcon = {
-            IconButton(onClick = { onClear() }) {
-                Icon(painterResource(R.drawable.arrow_back_24px), contentDescription = stringResource(R.string.up))
-            }
+            UpAppBarAction(onClear)
         },
         actions = {
             if (isAuthenticated) {

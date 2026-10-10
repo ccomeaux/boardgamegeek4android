@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.boardgamegeek.ui
 
 import android.content.Context
@@ -231,7 +229,6 @@ class BuddyActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BuddyTopBar(
     username: String,
@@ -249,29 +246,19 @@ private fun BuddyTopBar(
         navigationIcon = { UpAppBarAction { onUpClick() } },
         actions = {
             if (username.isBlank()) {
-                IconButton(
-                    onClick = { onAddUsernameClick() },
-                ) {
+                IconButton(onClick = { onAddUsernameClick() }) {
                     Icon(
                         painterResource(R.drawable.add_24px),
                         contentDescription = stringResource(R.string.menu_add_username)
                     )
                 }
             } else {
-                IconButton(
-                    onClick = { onViewUserClick() },
-                ) {
-                    Icon(
-                        painterResource(R.drawable.open_in_browser_24px),
-                        contentDescription = stringResource(R.string.menu_view_in_browser)
-                    )
-                }
+                ViewAppBarAction(onViewUserClick)
             }
         }
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun BuddyScreen(
     buddy: User?,
@@ -650,7 +637,8 @@ private fun AddUsernameDialog(
                             when (usernameValidity) {
                                 UsernameValidity.Unknown -> onValidate(textFieldValue.value)
                                 UsernameValidity.Valid -> onConfirmation(textFieldValue.value)
-                                else -> { /* do nothing */ }
+                                else -> { /* do nothing */
+                                }
                             }
                         }
                     ),
@@ -683,8 +671,16 @@ private fun AddUsernameDialog(
                             )
                             Spacer(Modifier.width(4.dp))
                         }
-                        UsernameValidity.Valid -> Icon(painterResource(R.drawable.valid_24px), contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                        UsernameValidity.Invalid -> Icon(painterResource(R.drawable.invalid_24px), contentDescription = null, modifier = Modifier.padding(end = 4.dp))
+                        UsernameValidity.Valid -> Icon(
+                            painterResource(R.drawable.valid_24px),
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
+                        UsernameValidity.Invalid -> Icon(
+                            painterResource(R.drawable.invalid_24px),
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 4.dp)
+                        )
                     }
                     Text(
                         stringResource(
@@ -745,7 +741,7 @@ private fun UpdateNicknameDialog(
         text = {
             Column {
                 TextField(
-                    value =  TextFieldValue(
+                    value = TextFieldValue(
                         text = textFieldValue,
                         selection = TextRange(textFieldValue.length)
                     ),

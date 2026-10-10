@@ -56,7 +56,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @AndroidEntryPoint
 class GeekListActivity : BaseActivity() {
     private var geekListId = BggContract.INVALID_ID
@@ -235,7 +235,7 @@ class GeekListActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalMaterial3ExpressiveApi
 @Composable
 private fun GeekListTopAppBar(
@@ -252,23 +252,13 @@ private fun GeekListTopAppBar(
         scrollBehavior = scrollBehavior,
         navigationIcon = { UpAppBarAction { onUpClick() } },
         actions = {
-            IconButton(onClick = { onOpenInBrowser() }) {
-                Icon(
-                    painterResource(R.drawable.open_in_browser_24px),
-                    contentDescription = stringResource(R.string.menu_view_in_browser)
-                )
-            }
-            IconButton(onClick = { onShare() }) {
-                Icon(
-                    painterResource(R.drawable.share_24px),
-                    contentDescription = stringResource(R.string.menu_share)
-                )
-            }
+            ViewAppBarAction(onOpenInBrowser)
+            ShareAppBarAction(onShare)
         }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @PreviewLightDark
 @Composable
 private fun GeekListTopAppBarPreview() {

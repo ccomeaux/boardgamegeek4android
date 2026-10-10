@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.boardgamegeek.ui
 
 import android.content.ActivityNotFoundException
@@ -37,6 +35,7 @@ import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.User
 import com.boardgamegeek.ui.compose.Drawer
 import com.boardgamegeek.ui.compose.UpAppBarAction
+import com.boardgamegeek.ui.compose.ViewAppBarAction
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.SelfUserViewModel
 import com.google.firebase.Firebase
@@ -89,7 +88,6 @@ class AccountActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AccountTopBar(
     modifier: Modifier = Modifier,
@@ -102,20 +100,10 @@ private fun AccountTopBar(
         },
         modifier = modifier,
         navigationIcon = { UpAppBarAction { onUpClick() } },
-        actions = {
-            IconButton(
-                onClick = { onViewUserClick() },
-            ) {
-                Icon(
-                    painterResource(R.drawable.open_in_browser_24px),
-                    contentDescription = stringResource(R.string.menu_view_in_browser)
-                )
-            }
-        }
+        actions = { ViewAppBarAction(onViewUserClick) }
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun AccountScreen(
     user: User?,
@@ -167,7 +155,7 @@ private fun AccountScreen(
             ) {
                 Text(text = stringResource(R.string.sign_out))
             }
-            OutlinedButton (
+            OutlinedButton(
                 onClick = {
                     val intent = Intent(Settings.ACTION_SYNC_SETTINGS)
                     try {

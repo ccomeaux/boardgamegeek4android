@@ -38,7 +38,6 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class HotnessActivity : BaseActivity() {
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -191,7 +190,6 @@ class HotnessActivity : BaseActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MultiSelectionTopAppBar(
     selectedCount: Int,
@@ -208,9 +206,7 @@ private fun MultiSelectionTopAppBar(
             Text(pluralStringResource(R.plurals.msg_games_selected, selectedCount, selectedCount))
         },
         navigationIcon = {
-            IconButton(onClick = { onClear() }) {
-                Icon(painterResource(R.drawable.arrow_back_24px), contentDescription = stringResource(R.string.up))
-            }
+            UpAppBarAction(onClear)
         },
         actions = {
             if (isAuthenticated) {

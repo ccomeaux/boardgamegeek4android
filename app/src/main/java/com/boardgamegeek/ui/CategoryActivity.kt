@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.boardgamegeek.ui
 
@@ -20,9 +20,7 @@ import com.boardgamegeek.extensions.linkToBgg
 import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.provider.BggContract
-import com.boardgamegeek.ui.compose.SimpleCollectionItemList
-import com.boardgamegeek.ui.compose.SubtitleWithIcon
-import com.boardgamegeek.ui.compose.UpAppBarAction
+import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.CategoryViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -84,7 +82,6 @@ private enum class CategoryCollectionSort(
     Rating(CollectionItem.SortType.RATING, R.string.menu_sort_rating),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CategoryTopBar(
     title: String,
@@ -117,18 +114,8 @@ private fun CategoryTopBar(
         scrollBehavior = scrollBehavior,
         navigationIcon = { UpAppBarAction { onUpClick() } },
         actions = {
-            IconButton(onClick = onViewInBrowserClick) {
-                Icon(
-                    painterResource(R.drawable.open_in_browser_24px),
-                    contentDescription = stringResource(R.string.menu_view_in_browser),
-                )
-            }
-            IconButton(onClick = { showSortMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.sort_24px),
-                    contentDescription = stringResource(R.string.menu_sort),
-                )
-            }
+            ViewAppBarAction(onViewInBrowserClick)
+            SortAppBarAction { showSortMenu = true }
             DropdownMenu(
                 expanded = showSortMenu,
                 onDismissRequest = { showSortMenu = false }

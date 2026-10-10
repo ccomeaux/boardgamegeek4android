@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3Api::class)
-
 package com.boardgamegeek.ui
 
 import android.os.Bundle
@@ -30,7 +28,7 @@ import com.boardgamegeek.ui.viewmodel.ArtistsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @AndroidEntryPoint
 class ArtistsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,7 +97,6 @@ private enum class ArtistsSort(
     Whitmore(Person.SortType.WhitmoreScore, R.string.menu_sort_whitmore_score)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalMaterial3ExpressiveApi
 @Composable
 private fun ArtistsTopBar(
@@ -126,20 +123,8 @@ private fun ArtistsTopBar(
         modifier = modifier,
         navigationIcon = { UpAppBarAction { onUpClick() } },
         actions = {
-            IconButton(onClick = { onRefreshClick() }) {
-                Icon(
-                    painterResource(R.drawable.refresh_24px),
-                    contentDescription = stringResource(R.string.menu_refresh),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            IconButton(onClick = { expandedMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.sort_24px),
-                    contentDescription = stringResource(R.string.menu_sort),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            RefreshAppBarAction(onRefreshClick)
+            SortAppBarAction { expandedMenu = true }
             DropdownMenu(
                 expanded = expandedMenu,
                 onDismissRequest = { expandedMenu = false }
@@ -165,7 +150,7 @@ private fun ArtistsTopBar(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @PreviewLightDark
 @Composable
 private fun ArtistsHeaderPreview() {

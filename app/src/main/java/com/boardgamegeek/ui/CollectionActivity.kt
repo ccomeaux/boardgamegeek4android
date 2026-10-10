@@ -1081,13 +1081,8 @@ private fun CollectionBottomAppBar(
                     .padding(start = dimensionResource(R.dimen.material_margin_horizontal))
                     .weight(1f)
             )
-            SortAppBarAction { onSort() }
-            IconButton(onFilter) {
-                Icon(
-                    painterResource(R.drawable.filter_list_24px),
-                    contentDescription = stringResource(R.string.menu_collection_filter_add),
-                )
-            }
+            SortAppBarAction(onSort)
+            FilterAppBarAction(onFilter)
             var showMenu by remember { mutableStateOf(false) }
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                 OverflowAppBarAction { showMenu = !showMenu }

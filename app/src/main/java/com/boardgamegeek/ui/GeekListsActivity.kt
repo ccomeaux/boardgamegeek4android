@@ -37,7 +37,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @AndroidEntryPoint
 class GeekListsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -140,7 +140,7 @@ private enum class GeekListsSort(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalMaterial3ExpressiveApi
 @Composable
 private fun GeekListsTopAppBar(
@@ -162,13 +162,7 @@ private fun GeekListsTopAppBar(
         scrollBehavior = scrollBehavior,
         navigationIcon = { MenuAppBarAction { onMenuClick() } },
         actions = {
-            IconButton(onClick = { expandedMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.sort_24px),
-                    contentDescription = stringResource(R.string.menu_sort),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            SortAppBarAction { expandedMenu = true }
             DropdownMenu(
                 expanded = expandedMenu,
                 onDismissRequest = { expandedMenu = false }

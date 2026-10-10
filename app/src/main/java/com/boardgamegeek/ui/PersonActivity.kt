@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalCoilApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalCoilApi::class)
 
 package com.boardgamegeek.ui
 
@@ -309,12 +309,7 @@ private fun PersonTopBar(
         },
         actions = {
             ViewAppBarAction(onOpenInBrowserClick)
-            IconButton(onClick = { showSortMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.sort_24px),
-                    contentDescription = stringResource(R.string.menu_sort),
-                )
-            }
+            SortAppBarAction { showSortMenu = true }
             DropdownMenu(
                 expanded = showSortMenu,
                 onDismissRequest = { showSortMenu = false }
