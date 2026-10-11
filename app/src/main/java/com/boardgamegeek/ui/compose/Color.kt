@@ -42,11 +42,30 @@ fun Color.desaturate(ratio: Float = 0.4f): Color {
     return Color(ColorUtils.HSLToColor(outHsl))
 }
 
-fun Color.getTextColor(extendedColorScheme: ExtendedColorScheme): Color {
+fun Color?.getTextColor(extendedColorScheme: ExtendedColorScheme): Color {
     return when {
+        this == null -> Color.Unspecified
         this == Color.Transparent -> Color.Unspecified
         this.isDark() -> extendedColorScheme.onDarkBackground
         else -> extendedColorScheme.onLightBackground
+    }
+}
+
+fun Color?.getSurfaceTextColor(extendedColorScheme: ExtendedColorScheme): Color {
+    return when {
+        this == null -> Color.Unspecified
+        this == Color.Transparent -> Color.Unspecified
+        this.isDark() -> extendedColorScheme.onDarkSurface
+        else -> extendedColorScheme.onLightSurface
+    }
+}
+
+fun Color?.getSurfaceVariantTextColor(extendedColorScheme: ExtendedColorScheme): Color {
+    return when {
+        this == null -> Color.Unspecified
+        this == Color.Transparent -> Color.Unspecified
+        this.isDark() -> extendedColorScheme.onDarkSurfaceVariant
+        else -> extendedColorScheme.onLightSurfaceVariant
     }
 }
 

@@ -20,6 +20,10 @@ data class ExtendedColorScheme(
     val valid: ColorFamily,
     val onDarkBackground: Color,
     val onLightBackground: Color,
+    val onDarkSurface: Color,
+    val onLightSurface: Color,
+    val onDarkSurfaceVariant: Color,
+    val onLightSurfaceVariant: Color,
 )
 
 private val lightScheme = lightColorScheme(
@@ -259,6 +263,10 @@ val extendedLight = ExtendedColorScheme(
     ),
     onDarkBackground = onBackgroundDark,
     onLightBackground = onBackgroundLight,
+    onDarkSurface = onSurfaceDark,
+    onLightSurface = onSurfaceLight,
+    onDarkSurfaceVariant = onSurfaceVariantDark,
+    onLightSurfaceVariant = onSurfaceVariantLight,
 )
 
 val extendedDark = ExtendedColorScheme(
@@ -270,6 +278,10 @@ val extendedDark = ExtendedColorScheme(
     ),
     onDarkBackground = onBackgroundDark,
     onLightBackground = onBackgroundLight,
+    onDarkSurface = onSurfaceDark,
+    onLightSurface = onSurfaceLight,
+    onDarkSurfaceVariant = onSurfaceVariantDark,
+    onLightSurfaceVariant = onSurfaceVariantLight,
 )
 
 val extendedLightMediumContrast = ExtendedColorScheme(
@@ -281,6 +293,10 @@ val extendedLightMediumContrast = ExtendedColorScheme(
     ),
     onDarkBackground = onBackgroundDarkMediumContrast,
     onLightBackground = onBackgroundLightMediumContrast,
+    onDarkSurface = onSurfaceDark,
+    onLightSurface = onSurfaceLight,
+    onDarkSurfaceVariant = onSurfaceVariantDark,
+    onLightSurfaceVariant = onSurfaceVariantLight,
 )
 
 val extendedLightHighContrast = ExtendedColorScheme(
@@ -292,6 +308,10 @@ val extendedLightHighContrast = ExtendedColorScheme(
     ),
     onDarkBackground = onBackgroundDarkHighContrast,
     onLightBackground = onBackgroundLightHighContrast,
+    onDarkSurface = onSurfaceDark,
+    onLightSurface = onSurfaceLight,
+    onDarkSurfaceVariant = onSurfaceVariantDark,
+    onLightSurfaceVariant = onSurfaceVariantLight,
 )
 
 val extendedDarkMediumContrast = ExtendedColorScheme(
@@ -303,6 +323,10 @@ val extendedDarkMediumContrast = ExtendedColorScheme(
     ),
     onDarkBackground = onBackgroundDarkMediumContrast,
     onLightBackground = onBackgroundLightMediumContrast,
+    onDarkSurface = onSurfaceDark,
+    onLightSurface = onSurfaceLight,
+    onDarkSurfaceVariant = onSurfaceVariantDark,
+    onLightSurfaceVariant = onSurfaceVariantLight,
 )
 
 val extendedDarkHighContrast = ExtendedColorScheme(
@@ -314,6 +338,10 @@ val extendedDarkHighContrast = ExtendedColorScheme(
     ),
     onDarkBackground = onBackgroundDarkHighContrast,
     onLightBackground = onBackgroundLightHighContrast,
+    onDarkSurface = onSurfaceDark,
+    onLightSurface = onSurfaceLight,
+    onDarkSurfaceVariant = onSurfaceVariantDark,
+    onLightSurfaceVariant = onSurfaceVariantLight,
 )
 
 @Immutable
