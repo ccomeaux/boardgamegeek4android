@@ -15,10 +15,10 @@ class RankSorter(context: Context) : CollectionSorter(context) {
     private val defaultText = context.resources.getString(R.string.text_not_available)
 
     override val ascendingSortType: Int
-        get() = CollectionViewSortType.RankDescending.key
+        get() = CollectionViewSortType.RankAscending.key
 
     override val descendingSortType: Int
-        get() = CollectionViewSortType.RankAscending.key
+        get() = CollectionViewSortType.RankDescending.key
 
     override val descriptionResId: Int
         @StringRes
