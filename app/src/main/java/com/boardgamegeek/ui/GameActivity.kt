@@ -669,13 +669,13 @@ private fun GameTopBar(
         navigationIcon = { UpAppBarAction(onUpClick) },
         actions = {
             ViewAppBarAction(onOpenInBrowserClick)
-            var isOverflowMenuExpanded by remember { mutableStateOf(true) }
+            var isOverflowMenuExpanded by remember { mutableStateOf(false) }
             OverflowAppBarAction { isOverflowMenuExpanded = !isOverflowMenuExpanded }
             DropdownMenu(
                 expanded = isOverflowMenuExpanded,
                 onDismissRequest = { isOverflowMenuExpanded = false }
             ) {
-                var isPlayLoggingExpanded by remember { mutableStateOf(true) }
+                var isPlayLoggingExpanded by remember { mutableStateOf(false) }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.menu_log_play)) },
                     leadingIcon = {
