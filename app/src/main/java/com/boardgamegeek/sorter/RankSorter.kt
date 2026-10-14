@@ -24,9 +24,9 @@ class RankSorter(context: Context) : CollectionSorter(context) {
         @StringRes
         get() = R.string.collection_sort_rank
 
-    override fun sortAscending(items: Iterable<CollectionItem>) = items.sortedBy { it.rank }
+    override fun sortAscending(items: Iterable<CollectionItem>) = items.sortedByDescending { it.rank }
 
-    override fun sortDescending(items: Iterable<CollectionItem>) = items.sortedByDescending { it.rank }
+    override fun sortDescending(items: Iterable<CollectionItem>) = items.sortedBy { it.rank }
 
     override fun getHeaderText(item: CollectionItem): String {
         return (0 until ranks.size)
