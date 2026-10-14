@@ -183,7 +183,7 @@ class SearchResultsActivity : BaseActivity() {
                                     val result = snackbarHostState.showSnackbar(
                                         message,
                                         actionLabel = resources.getString(R.string.more),
-                                        duration = SnackbarDuration.Indefinite
+                                        withDismissAction = true,
                                     )
                                     if (result == SnackbarResult.ActionPerformed) {
                                         viewModel.searchInexact(query?.text.orEmpty())
