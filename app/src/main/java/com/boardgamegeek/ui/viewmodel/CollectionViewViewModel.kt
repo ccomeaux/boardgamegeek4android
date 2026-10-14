@@ -15,10 +15,7 @@ import com.boardgamegeek.filterer.CollectionFiltererFactory
 import com.boardgamegeek.livedata.Event
 import com.boardgamegeek.livedata.LiveSharedPreference
 import com.boardgamegeek.livedata.ThrottledLiveData
-import com.boardgamegeek.model.CollectionItem
-import com.boardgamegeek.model.CollectionStatus
-import com.boardgamegeek.model.CollectionView
-import com.boardgamegeek.model.PlayUploadResult
+import com.boardgamegeek.model.*
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.repository.CollectionViewRepository
 import com.boardgamegeek.repository.GameCollectionRepository
@@ -51,7 +48,7 @@ class CollectionViewViewModel @Inject constructor(
 
     private val collectionSorterFactory: CollectionSorterFactory by lazy { CollectionSorterFactory(application) }
 
-    private val _sortType = MutableLiveData<Int>()
+    private val _sortType = MutableLiveData<CollectionViewSortType>()
     private val _addedFilters = MutableLiveData<List<CollectionFilterer>>()
     private val _removedFilterTypes = MutableLiveData<List<Int>>()
 
@@ -107,7 +104,7 @@ class CollectionViewViewModel @Inject constructor(
 
     private val selectedView: LiveData<CollectionView> = _selectedViewId.switchMap {
         liveData {
-            _sortType.postValue(CollectionSorterFactory.TYPE_UNKNOWN)
+            _sortType.postValue(CollectionSorterFactory.TYPE_DEFAULT)
             _addedFilters.postValue(emptyList())
             _removedFilterTypes.postValue(emptyList())
             if (it == CollectionViewPrefs.DEFAULT_DEFAULT_ID)
@@ -178,19 +175,15 @@ class CollectionViewViewModel @Inject constructor(
 
     fun findViewId(viewName: String) = views.value?.find { it.name == viewName }?.id ?: BggContract.INVALID_ID
 
-    fun setSort(sortType: Int) {
+    fun setSort(sortType: CollectionViewSortType) {
         Timber.d("Sort by $sortType")
         firebaseAnalytics.logEvent("Sort") {
             param(FirebaseAnalytics.Param.CONTENT_TYPE, "Collection")
             param("SortBy", sortType.toString())
         }
-        val type = when (sortType) {
-            CollectionSorterFactory.TYPE_UNKNOWN -> CollectionSorterFactory.TYPE_DEFAULT
-            else -> sortType
-        }
-        if (_sortType.value != type) {
+        if (_sortType.value != sortType) {
             _isFiltering.postValue(true)
-            _sortType.value = type
+            _sortType.value = sortType
         }
     }
 
@@ -269,12 +262,8 @@ class CollectionViewViewModel @Inject constructor(
         }
     }
 
-    private fun createEffectiveSort(loadedView: CollectionView?, sortType: Int?) {
-        val type = if (sortType == null || sortType == CollectionSorterFactory.TYPE_UNKNOWN) {
-            loadedView?.sortType ?: CollectionSorterFactory.TYPE_DEFAULT
-        } else {
-            sortType
-        }
+    private fun createEffectiveSort(loadedView: CollectionView?, sortType: CollectionViewSortType?) {
+        val type = sortType ?: (loadedView?.sortType ?: CollectionSorterFactory.TYPE_DEFAULT)
         _effectiveSort.postValue(collectionSorterFactory.create(type))
     }
 

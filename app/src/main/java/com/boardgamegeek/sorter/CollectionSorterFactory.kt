@@ -1,11 +1,12 @@
 package com.boardgamegeek.sorter
 
 import android.content.Context
+import com.boardgamegeek.model.CollectionViewSortType
 import timber.log.Timber
 
 class CollectionSorterFactory(context: Context) {
-    private val ascendingSorters = mutableMapOf<Int, CollectionSorter>()
-    private val descendingSorters = mutableMapOf<Int, CollectionSorter>()
+    private val ascendingSorters = mutableMapOf<CollectionViewSortType, CollectionSorter>()
+    private val descendingSorters = mutableMapOf<CollectionViewSortType, CollectionSorter>()
 
     init {
         add(CollectionNameSorter(context))
@@ -36,7 +37,7 @@ class CollectionSorterFactory(context: Context) {
         }
     }
 
-    fun create(type: Int): Pair<CollectionSorter, Boolean>? {
+    fun create(type: CollectionViewSortType): Pair<CollectionSorter, Boolean>? {
         val ascendingSorter = ascendingSorters[type]
         if (ascendingSorter != null) return ascendingSorter to false
 
@@ -52,12 +53,13 @@ class CollectionSorterFactory(context: Context) {
         }
     }
 
-    fun reverse(type: Int): Int? {
+    fun reverse(type: CollectionViewSortType): CollectionViewSortType? {
         return ascendingSorters[type]?.descendingSortType ?: descendingSorters[type]?.ascendingSortType
     }
 
     companion object {
-        const val TYPE_UNKNOWN = 0
-        const val TYPE_DEFAULT = 1 // name
+        val TYPE_DEFAULT = CollectionViewSortType.NameAscending
+
+        fun findByType(sortType: Int?): CollectionViewSortType = CollectionViewSortType.entries.find { sortType == it.key } ?: TYPE_DEFAULT
     }
 }

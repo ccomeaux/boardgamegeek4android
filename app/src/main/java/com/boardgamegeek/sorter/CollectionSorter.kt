@@ -3,6 +3,7 @@ package com.boardgamegeek.sorter
 import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 
 abstract class CollectionSorter(protected val context: Context) {
     @get:StringRes
@@ -11,9 +12,9 @@ abstract class CollectionSorter(protected val context: Context) {
     val description: String
         get() = context.getString(descriptionResId)
 
-    abstract val ascendingSortType: Int
+    abstract val ascendingSortType: CollectionViewSortType
 
-    abstract val descendingSortType: Int
+    abstract val descendingSortType: CollectionViewSortType
 
     fun getType(direction: Boolean) = if (direction) descendingSortType else ascendingSortType
 

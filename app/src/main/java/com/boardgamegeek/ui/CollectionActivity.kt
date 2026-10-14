@@ -318,7 +318,7 @@ class CollectionActivity : BaseActivity() {
                 bottomSheet?.let {
                     when (it) {
                         BottomSheetType.Sort -> CollectionSortBottomSheet(
-                            selectedSort = sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_UNKNOWN,
+                            selectedSort = sorter?.first?.getType(sorter?.second ?: false) ?: CollectionSorterFactory.TYPE_DEFAULT,
                             playsAreSynced = syncPlays,
                             onSort = { type -> viewModel.setSort(type) },
                             onDismissRequest = { bottomSheet = null },

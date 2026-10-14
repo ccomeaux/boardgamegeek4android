@@ -7,11 +7,11 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewSortType
 
 class LastPlayDateSorter(context: Context) : CollectionDateSorter(context) {
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.PlayDateAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayDateAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.PlayTimeDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayTimeDescending
 
     override val descriptionResId: Int
         @StringRes

@@ -8,11 +8,11 @@ import com.boardgamegeek.model.CollectionViewSortType
 import java.text.DecimalFormat
 
 class AverageRatingSorter(context: Context) : RatingSorter(context) {
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.AverageRatingAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.AverageRatingAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.AverageRatingDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.AverageRatingDescending
 
     override val descriptionResId: Int
         @StringRes

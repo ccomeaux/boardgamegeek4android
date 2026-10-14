@@ -7,11 +7,11 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewSortType
 
 class PricePaidSorter(context: Context) : MoneySorter(context) {
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.PricePaidAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PricePaidAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.PricePaidDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PricePaidDescending
 
     override val descriptionResId: Int
         @StringRes

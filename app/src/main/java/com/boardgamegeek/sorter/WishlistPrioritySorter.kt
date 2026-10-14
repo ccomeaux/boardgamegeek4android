@@ -9,11 +9,11 @@ import com.boardgamegeek.model.CollectionViewSortType
 class WishlistPrioritySorter(context: Context) : CollectionSorter(context) {
     private val priorityDescriptions = context.resources.getStringArray(R.array.wishlist_priority)
 
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.WishlistPriorityAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.WishlistPriorityAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.WishlistPriorityDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.WishlistPriorityDescending
 
     override val descriptionResId: Int
         @StringRes

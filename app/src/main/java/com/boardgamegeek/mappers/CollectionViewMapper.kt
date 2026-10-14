@@ -14,7 +14,7 @@ fun CollectionViewEntity.mapToModel(filters: List<CollectionViewFilterEntity>? =
     return CollectionView(
         id = id,
         name = name.orEmpty(),
-        sortType = sortType ?: CollectionSorterFactory.TYPE_UNKNOWN,
+        sortType = CollectionSorterFactory.findByType(sortType),
         count = selectedCount ?: 0,
         timestamp = selectedTimestamp ?: 0L,
         starred = starred == true,
@@ -28,7 +28,7 @@ fun CollectionViewEntity.mapToModel(filters: List<CollectionViewFilterEntity>? =
 
 fun CollectionView.mapForExport() = CollectionViewForExport(
     name = this.name,
-    sortType = this.sortType,
+    sortType = this.sortType.key,
     starred = this.starred,
     filters = this.filters?.map { CollectionViewFilterForExport(it.type, it.deflate()) }.orEmpty(),
 )
@@ -37,7 +37,7 @@ fun CollectionViewForExport.mapToModel(): CollectionView {
     return CollectionView(
         id = BggContract.INVALID_ID,
         name = name,
-        sortType = sortType,
+        sortType = CollectionSorterFactory.findByType(sortType),
         count = 0,
         timestamp = 0L,
         starred = starred,
@@ -48,7 +48,7 @@ fun CollectionViewForExport.mapToModel(): CollectionView {
 fun CollectionView.mapToEntity() = CollectionViewEntity(
     id = if (id == BggContract.INVALID_ID) 0 else id,
     name = name,
-    sortType = sortType,
+    sortType = sortType.key,
     selectedCount = count,
     selectedTimestamp = timestamp,
     starred = starred,

@@ -8,11 +8,11 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewSortType
 
 class LastViewedSorter(context: Context) : CollectionSorter(context) {
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.LastViewedAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.LastViewedAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.LastViewedDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.LastViewedDescending
 
     override val descriptionResId: Int
         @StringRes

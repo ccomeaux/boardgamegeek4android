@@ -10,11 +10,11 @@ import com.boardgamegeek.model.CollectionViewSortType
 class PlayTimeSorter(context: Context) : CollectionSorter(context) {
     private val defaultValue = context.resources.getString(R.string.text_unknown)
 
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.PlayTimeAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayTimeAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.PlayTimeDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayTimeDescending
 
     override val descriptionResId: Int
         @StringRes

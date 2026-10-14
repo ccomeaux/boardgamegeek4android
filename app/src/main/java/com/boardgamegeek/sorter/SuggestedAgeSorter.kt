@@ -9,11 +9,11 @@ import com.boardgamegeek.model.CollectionViewSortType
 class SuggestedAgeSorter(context: Context) : CollectionSorter(context) {
     private val defaultValue = context.getString(R.string.text_unknown)
 
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.SuggestedAgeAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.SuggestedAgeAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.SuggestedAgeDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.SuggestedAgeDescending
 
     override val descriptionResId: Int
         @StringRes

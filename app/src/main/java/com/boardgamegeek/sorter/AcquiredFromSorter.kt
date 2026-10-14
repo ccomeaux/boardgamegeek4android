@@ -9,11 +9,11 @@ import com.boardgamegeek.model.CollectionViewSortType
 class AcquiredFromSorter(context: Context) : CollectionSorter(context) {
     private val nowhere = context.getString(R.string.nowhere_in_angle_brackets)
 
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.AcquiredFromAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.AcquiredFromAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.AcquiredFromDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.AcquiredFromDescending
 
     override val descriptionResId: Int
         @StringRes

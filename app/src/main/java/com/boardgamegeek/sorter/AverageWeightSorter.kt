@@ -10,11 +10,11 @@ import java.text.DecimalFormat
 class AverageWeightSorter(context: Context) : CollectionSorter(context) {
     private val defaultValue = context.getString(R.string.text_unknown)
 
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.AverageWeightAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.AverageWeightAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.AverageWeightDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.AverageWeightDescending
 
     override val descriptionResId: Int
         @StringRes

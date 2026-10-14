@@ -8,11 +8,11 @@ import com.boardgamegeek.model.CollectionViewSortType
 import java.text.NumberFormat
 
 class PlayCountSorter(context: Context) : CollectionSorter(context) {
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.PlayCountAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayCountAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.PlayCountDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayCountDescending
 
     override val descriptionResId: Int
         @StringRes

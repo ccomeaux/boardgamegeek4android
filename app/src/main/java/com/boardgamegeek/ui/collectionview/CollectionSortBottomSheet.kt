@@ -5,13 +5,7 @@ package com.boardgamegeek.ui.collectionview
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,10 +32,10 @@ private class SortEntry(
     val descendingType: CollectionViewSortType,
     val defaultSortOrder: SortOrder,
 ) {
-    fun toggleSort(currentSortKey: Int): CollectionViewSortType {
+    fun toggleSort(currentSortKey: CollectionViewSortType): CollectionViewSortType {
         return when (currentSortKey) {
-            ascendingType.key -> descendingType
-            descendingType.key -> ascendingType
+            ascendingType -> descendingType
+            descendingType -> ascendingType
             else -> if (defaultSortOrder == SortOrder.Ascending) ascendingType else descendingType
         }
     }
@@ -54,10 +48,10 @@ private data class SortSection(
 
 @Composable
 fun CollectionSortBottomSheet(
-    selectedSort: Int,
+    selectedSort: CollectionViewSortType,
     modifier: Modifier = Modifier,
     playsAreSynced: Boolean = false,
-    onSort: (sortType: Int) -> Unit = {},
+    onSort: (sortType: CollectionViewSortType) -> Unit = {},
     onDismissRequest: () -> Unit = {},
 ) {
     val sections = remember {
@@ -238,9 +232,9 @@ fun CollectionSortBottomSheet(
 @Composable
 private fun CollectionSortContent(
     sections: List<SortSection>,
-    selectedSort: Int,
+    selectedSort: CollectionViewSortType,
     modifier: Modifier = Modifier,
-    onSortClick: (sortType: Int) -> Unit,
+    onSortClick: (sortType: CollectionViewSortType) -> Unit,
 ) {
     Column(modifier = modifier.verticalScroll(rememberScrollState())) {
         Text(
@@ -277,24 +271,20 @@ private fun CollectionSortContent(
 @Composable
 private fun SortChip(
     entry: SortEntry,
-    selectedSort: Int,
-    onSort: (sortType: Int) -> Unit,
+    selectedSort: CollectionViewSortType,
+    onSort: (sortType: CollectionViewSortType) -> Unit,
 ) {
     AssistChip(
-        onClick = { onSort(entry.toggleSort(selectedSort).key) },
+        onClick = { onSort(entry.toggleSort(selectedSort)) },
         label = { Text(stringResource(entry.nameResId)) },
         leadingIcon = {
             val iconRes = when (selectedSort) {
-                entry.ascendingType.key -> R.drawable.ascending_24px
-                entry.descendingType.key -> R.drawable.descending_24px
+                entry.ascendingType -> R.drawable.ascending_24px
+                entry.descendingType -> R.drawable.descending_24px
                 else -> null
             }
             if (iconRes != null) {
-                val contentDescription = if (selectedSort == entry.ascendingType.key) {
-                    R.string.ascending
-                } else {
-                    R.string.descending
-                }
+                val contentDescription = if (selectedSort == entry.ascendingType) R.string.ascending else R.string.descending
                 Icon(painterResource(iconRes), stringResource(contentDescription))
             }
         }
@@ -319,8 +309,8 @@ private fun CollectionSortContentPreview() {
                     )
                 )
             ),
-            selectedSort = CollectionViewSortType.MyRatingDescending.key,
-            onSortClick = {}
+            selectedSort = CollectionViewSortType.MyRatingDescending,
+            onSortClick = {},
         )
     }
 }

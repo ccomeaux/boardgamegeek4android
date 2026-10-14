@@ -7,11 +7,11 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewSortType
 
 class CurrentValueSorter(context: Context) : MoneySorter(context) {
-    override val ascendingSortType: Int
-        get() = CollectionViewSortType.CurrentValueAscending.key
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.CurrentValueAscending
 
-    override val descendingSortType: Int
-        get() = CollectionViewSortType.CurrentValueDescending.key
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.CurrentValueDescending
 
     override val descriptionResId: Int
         @StringRes
