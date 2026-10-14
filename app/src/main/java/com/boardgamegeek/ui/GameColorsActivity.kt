@@ -13,25 +13,33 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
-import com.boardgamegeek.extensions.showAndSurvive
 import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.compose.ListItemDefaults
-import com.boardgamegeek.ui.dialog.AddColorToGameDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
 import com.boardgamegeek.ui.viewmodel.GameColorsViewModel
@@ -41,6 +49,7 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color as ComposeColor
 
@@ -76,14 +85,11 @@ class GameColorsActivity : BaseActivity() {
                         GameActivity.startUp(this, gameId, gameName)
                         finish()
                     },
-                    onAddColorClick = {
-                        showAndSurvive(AddColorToGameDialogFragment())
-                    },
                     onRemoveColor = { viewModel.removeColor(it) },
                     onRemoveColors = { viewModel.removeColors(it) },
                     onClearColors = { viewModel.clearColors() },
                     onAddColor = { viewModel.addColor(it) },
-                    onComputeColors = { viewModel.computeColors() }
+                    onComputeColors = { viewModel.computeColors() },
                 )
             }
         }
@@ -110,7 +116,6 @@ private fun GameColorsContent(
     iconColor: Int,
     gameName: String?,
     onUpClick: () -> Unit = {},
-    onAddColorClick: () -> Unit = {},
     onRemoveColor: (String) -> Unit = {},
     onRemoveColors: (List<String>) -> Unit = {},
     onClearColors: () -> Unit = {},
@@ -123,6 +128,7 @@ private fun GameColorsContent(
 
     var selectedColors by remember { mutableStateOf(setOf<String>()) }
     val isSelectionMode by remember { derivedStateOf { selectedColors.isNotEmpty() } }
+    var showAddColorDialog by remember { mutableStateOf(false) }
 
     BackHandler(enabled = isSelectionMode) {
         selectedColors = emptySet()
@@ -156,7 +162,11 @@ private fun GameColorsContent(
             )
         },
         floatingActionButton = {
-            GameColorsFAB(iconColor, !isSelectionMode, onAddColorClick)
+            GameColorsFAB(
+                iconColor = iconColor,
+                isVisible = !isSelectionMode,
+                onClick = { showAddColorDialog = true }
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
@@ -182,6 +192,115 @@ private fun GameColorsContent(
             resources = resources,
             modifier = Modifier.padding(padding)
         )
+    }
+
+    if (showAddColorDialog) {
+        AddColorToGameDialog(
+            onDismiss = { showAddColorDialog = false },
+            onAddColor = { color ->
+                onAddColor(color)
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddColorToGameDialog(
+    modifier: Modifier = Modifier,
+    initialColor: String = "",
+    onDismiss: () -> Unit = {},
+    onAddColor: (color: String) -> Unit = {},
+) {
+    val textFieldState = rememberTextFieldState(initialColor)
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val isInspection = LocalInspectionMode.current
+
+    val dialogContent = @Composable {
+        Surface(
+            shape = AlertDialogDefaults.shape,
+            color = AlertDialogDefaults.containerColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
+            modifier = modifier,
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.title_add_color),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedTextField(
+                    state = textFieldState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Done,
+                    ),
+                    onKeyboardAction = {
+                        val text = textFieldState.text.toString()
+                        if (text.isNotBlank()) {
+                            onAddColor(text.trim())
+                        }
+                        onDismiss()
+                    },
+                    shape = MaterialTheme.shapes.small,
+                    label = { Text(stringResource(R.string.color_name)) },
+                    trailingIcon = {
+                        if (textFieldState.text.isNotEmpty()) {
+                            IconButton(onClick = { textFieldState.clearText() }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.clear_24px),
+                                    contentDescription = stringResource(R.string.clear),
+                                )
+                            }
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(
+                        onClick = {
+                            val text = textFieldState.text.toString()
+                            if (text.isNotBlank()) {
+                                onAddColor(text.trim())
+                            }
+                            onDismiss()
+                        },
+                    ) {
+                        Text(stringResource(R.string.ok))
+                    }
+                }
+            }
+        }
+    }
+
+    if (isInspection) {
+        dialogContent()
+    } else {
+        BasicAlertDialog(
+            onDismissRequest = onDismiss,
+            content = dialogContent,
+        )
+
+        LaunchedEffect(Unit) {
+            awaitFrame()
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
 }
 
@@ -344,7 +463,7 @@ private fun GameColorsList(
                                     val result = snackbarHostState.showSnackbar(
                                         message = resources.getString(R.string.msg_color_deleted, color),
                                         actionLabel = resources.getString(R.string.undo),
-                                        duration = SnackbarDuration.Indefinite
+                                        withDismissAction = true,
                                     )
                                     if (result == SnackbarResult.ActionPerformed) {
                                         onAddColor(color)
@@ -424,5 +543,13 @@ private fun GameColorsContentEmptyPreview() {
             iconColor = Color.TRANSPARENT,
             gameName = "Catan"
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AddColorToGameDialogPreview() {
+    BggAppTheme {
+        AddColorToGameDialog()
     }
 }
