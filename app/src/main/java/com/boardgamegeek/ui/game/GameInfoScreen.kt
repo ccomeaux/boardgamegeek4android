@@ -36,7 +36,6 @@ import com.boardgamegeek.ui.compose.getTextColor
 import com.boardgamegeek.ui.compose.toComposeColor
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
-import com.boardgamegeek.ui.widget.SuggestedPlayerCountDialog
 import java.text.DecimalFormat
 
 private enum class DialogType {
