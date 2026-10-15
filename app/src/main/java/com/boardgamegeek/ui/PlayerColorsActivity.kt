@@ -8,45 +8,15 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -58,19 +28,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
-import com.boardgamegeek.ui.dialog.PlayerColorPickerDialogFragment
+import com.boardgamegeek.extensions.startActivity
+import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.compose.ListItemDefaults
+import com.boardgamegeek.ui.dialog.PlayerColorPickerDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.PlayerColorsViewModel
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.analytics.logEvent
-import com.boardgamegeek.extensions.*
-import com.boardgamegeek.ui.compose.ColorBox
-import com.boardgamegeek.ui.compose.EmptyContent
-import com.boardgamegeek.ui.compose.ListItemDefaults
-import com.boardgamegeek.ui.compose.SwipeToDeleteBackground
-import com.boardgamegeek.ui.compose.UpAppBarAction
 import com.google.firebase.Firebase
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
+import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -120,9 +87,7 @@ class PlayerColorsActivity : BaseActivity() {
                         BuddyActivity.startUp(this, username, playerName)
                         finish()
                     },
-                    onShowColorPicker = {
-                        PlayerColorPickerDialogFragment.launch(this, ArrayList(colors))
-                    },
+                    onAddColor = { color -> viewModel.add(color) },
                     onClear = { viewModel.clear() },
                     onGenerate = { viewModel.generate() },
                     onRemove = { viewModel.remove(it) },
@@ -158,7 +123,7 @@ private fun PlayerColorsContent(
     username: String?,
     playerName: String?,
     onBack: () -> Unit = {},
-    onShowColorPicker: () -> Unit = {},
+    onAddColor: (String) -> Unit = {},
     onClear: () -> Unit = {},
     onGenerate: () -> Unit = {},
     onRemove: (String) -> Unit = {},
@@ -168,6 +133,7 @@ private fun PlayerColorsContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    var showColorPicker by rememberSaveable { mutableStateOf(false) }
 
     val subtitle = remember(username, playerName) {
         when {
@@ -176,6 +142,18 @@ private fun PlayerColorsContent(
             !playerName.isNullOrBlank() -> playerName
             else -> null
         }
+    }
+
+    if (showColorPicker) {
+        PlayerColorPickerDialog(
+            title = stringResource(R.string.title_add_color),
+            hiddenColors = colors,
+            onDismissRequest = { showColorPicker = false },
+            onColorSelected = { item ->
+                onAddColor(item.first)
+                showColorPicker = false
+            }
+        )
     }
 
     Scaffold(
@@ -226,7 +204,7 @@ private fun PlayerColorsContent(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onShowColorPicker) {
+            FloatingActionButton(onClick = { showColorPicker = true }) {
                 Icon(
                     painterResource(R.drawable.add_24px),
                     contentDescription = stringResource(R.string.title_add_color)
@@ -315,7 +293,7 @@ private fun ReorderableCollectionItemScope.PlayerColorItem(
                     val result = snackbarHostState.showSnackbar(
                         message = resources.getString(R.string.removed_suffix, colorName),
                         actionLabel = resources.getString(R.string.undo),
-                        duration = SnackbarDuration.Long,
+                        withDismissAction = true,
                     )
                     if (result == SnackbarResult.ActionPerformed) {
                         onUndoRemove(colorName, index)

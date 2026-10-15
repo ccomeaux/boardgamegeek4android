@@ -4,10 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -461,77 +458,70 @@ private fun PlayerColors(
                 text = stringResource(R.string.title_favorite_colors),
                 style = MaterialTheme.typography.headlineSmall,
             )
-            AnimatedVisibility(
-                colors.isNotEmpty(),
-                enter = fadeIn(),
-                exit = fadeOut(),
+            Button(
+                onClick = { onEditClick() },
+                colors = ButtonDefaults.buttonColors().copy(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
             ) {
-                Button(
-                    onClick = { onEditClick() },
-                    colors = ButtonDefaults.buttonColors().copy(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    Text(text = stringResource(R.string.edit))
-                }
+                Text(text = stringResource(R.string.edit))
             }
         }
-        AnimatedVisibility(
-            colors.isEmpty(),
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                Button(
-                    onClick = { onGenerateClick() },
-                    modifier = Modifier.align(Alignment.Center)
+        AnimatedContent(
+            targetState = colors.isEmpty(),
+            transitionSpec = {
+                fadeIn() togetherWith fadeOut()
+            },
+            label = "PlayerColorsCrossfade",
+        ) { isEmpty ->
+            if (isEmpty) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
                 ) {
-                    Text(text = stringResource(R.string.empty_player_colors_button))
-                }
-            }
-        }
-        AnimatedVisibility(
-            colors.isNotEmpty(),
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val firstChoice = colors.firstOrNull()
-                firstChoice?.let {
-                    ColorBox(firstChoice.description, size = ColorBoxDefaults.sizeLarge) { foregroundColor ->
-                        Text(
-                            text = firstChoice.sortOrder.toString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = foregroundColor,
-                            modifier = Modifier.align(Alignment.Center)
-                        )
+                    Button(
+                        onClick = { onGenerateClick() },
+                        modifier = Modifier.align(Alignment.Center)
+                    ) {
+                        Text(text = stringResource(R.string.empty_player_colors_button))
                     }
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.Start,
-                    verticalArrangement = Arrangement.Center,
-                    maxItemsInEachRow = 4,
-                    maxLines = 2,
+            } else {
+                Row(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    colors.drop(1).forEach {
-                        ColorBox(it.description) { foregroundColor ->
+                    val firstChoice = colors.firstOrNull()
+                    firstChoice?.let {
+                        ColorBox(firstChoice.description, size = ColorBoxDefaults.sizeLarge) { foregroundColor ->
                             Text(
-                                text = it.sortOrder.toString(),
-                                style = MaterialTheme.typography.labelSmall,
+                                text = firstChoice.sortOrder.toString(),
+                                style = MaterialTheme.typography.labelLarge,
                                 color = foregroundColor,
                                 modifier = Modifier.align(Alignment.Center)
                             )
+                        }
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.Start,
+                        verticalArrangement = Arrangement.Center,
+                        maxItemsInEachRow = 4,
+                        maxLines = 2,
+                    ) {
+                        colors.drop(1).forEach {
+                            ColorBox(it.description) { foregroundColor ->
+                                Text(
+                                    text = it.sortOrder.toString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = foregroundColor,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            }
                         }
                     }
                 }
