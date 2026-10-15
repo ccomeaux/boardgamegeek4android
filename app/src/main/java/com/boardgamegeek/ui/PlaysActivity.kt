@@ -100,11 +100,9 @@ class PlaysActivity : BaseActivity() {
                                 onRefreshClick = { showDialog = DialogType.RefreshDate },
                                 onSendClick = {
                                     showDialog = DialogType.SendPlays
-                                    selectedIds.clear()
                                 },
                                 onDeleteClick = {
                                     showDialog = DialogType.DeletePlays
-                                    selectedIds.clear()
                                 },
                             )
                         },
@@ -216,6 +214,7 @@ class PlaysActivity : BaseActivity() {
                                             onClick = {
                                                 viewModel.send(selectedIds.toList())
                                                 selectedIds.clear()
+                                                showDialog = null
                                             },
                                         ) {
                                             Text(stringResource(R.string.ok))
@@ -240,6 +239,7 @@ class PlaysActivity : BaseActivity() {
                                             onClick = {
                                                 viewModel.delete(selectedIds.toList())
                                                 selectedIds.clear()
+                                                showDialog = null
                                             },
                                         ) {
                                             Text(stringResource(R.string.ok))
