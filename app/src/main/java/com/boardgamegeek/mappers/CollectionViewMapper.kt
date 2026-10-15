@@ -20,7 +20,9 @@ fun CollectionViewEntity.mapToModel(filters: List<CollectionViewFilterEntity>? =
         starred = starred == true,
         filters = filters?.let { list ->
             list.mapNotNull {
-                CollectionFiltererFactory().create(it.type ?: CollectionFiltererFactory.TYPE_UNKNOWN, it.data.orEmpty())
+                it.type?.let { type ->
+                    CollectionFiltererFactory().create(type, it.data.orEmpty())
+                }
             }
         }
     )
@@ -30,7 +32,7 @@ fun CollectionView.mapForExport() = CollectionViewForExport(
     name = this.name,
     sortType = this.sortType.key,
     starred = this.starred,
-    filters = this.filters?.map { CollectionViewFilterForExport(it.type, it.deflate()) }.orEmpty(),
+    filters = this.filters?.map { CollectionViewFilterForExport(it.type.key, it.deflate()) }.orEmpty(),
 )
 
 fun CollectionViewForExport.mapToModel(): CollectionView {
@@ -41,7 +43,9 @@ fun CollectionViewForExport.mapToModel(): CollectionView {
         count = 0,
         timestamp = 0L,
         starred = starred,
-        filters = filters.mapNotNull { CollectionFiltererFactory().create(it.type, it.data) }
+        filters = filters.mapNotNull { filter ->
+            CollectionFiltererFactory().create(filter.type, filter.data)
+        }
     )
 }
 
@@ -57,6 +61,6 @@ fun CollectionView.mapToEntity() = CollectionViewEntity(
 fun CollectionFilterer.mapToEntity(viewId: Int) = CollectionViewFilterEntity(
     id = 0, // This works because filters are always deleted and re-crated on upsert
     viewId = viewId,
-    type = type,
+    type = type.key,
     data = deflate(),
 )

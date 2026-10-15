@@ -14,7 +14,7 @@ class YearPublishedFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, upperBound)
     var max by IntervalDelegate(upperBound, LOWER_BOUND, upperBound)
 
-    override val type = CollectionViewFilterType.YearPublished.key
+    override val type = CollectionViewFilterType.YearPublished
 
     override val iconResourceId: Int
         get() = R.drawable.year_24px

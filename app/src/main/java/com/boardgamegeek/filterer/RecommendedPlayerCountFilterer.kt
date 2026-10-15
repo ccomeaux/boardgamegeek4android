@@ -9,7 +9,7 @@ class RecommendedPlayerCountFilterer : CollectionFilterer() {
     var playerCount = 4
     var recommendation = RECOMMENDED
 
-    override val type = CollectionViewFilterType.RecommendedPlayerCount.key
+    override val type = CollectionViewFilterType.RecommendedPlayerCount
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)

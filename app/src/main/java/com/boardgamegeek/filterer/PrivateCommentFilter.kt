@@ -6,7 +6,7 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 
 class PrivateCommentFilter : CollectionTextFilter() {
-    override val type = CollectionViewFilterType.PrivateComment.key
+    override val type = CollectionViewFilterType.PrivateComment
 
     override val iconResourceId: Int
         get() = R.drawable.private_comment_24px

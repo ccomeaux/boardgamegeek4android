@@ -26,6 +26,7 @@ import com.boardgamegeek.filterer.AverageRatingFilterer
 import com.boardgamegeek.filterer.CollectionFilterer
 import com.boardgamegeek.filterer.ExpansionStatusFilterer
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.sorter.CollectionSorter
 import com.boardgamegeek.sorter.CollectionSorterFactory
 import com.boardgamegeek.sorter.PlayCountSorter
@@ -43,8 +44,8 @@ fun CollectionScreen(
     onItemClick: (CollectionItem) -> Unit,
     onItemLongClick: (CollectionItem) -> Unit,
     onSortClick: () -> Unit,
-    onFilterClick: (Int) -> Unit,
-    onFilterLongClick: (Int) -> Unit,
+    onFilterClick: (CollectionViewFilterType) -> Unit,
+    onFilterLongClick: (CollectionViewFilterType) -> Unit,
     emptyState: CollectionEmptyStateInfo,
     onEmptyButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -159,8 +160,8 @@ private fun CollectionFilterSortChips(
     filters: List<CollectionFilterer>,
     modifier: Modifier = Modifier,
     onSortClick: () -> Unit = {},
-    onFilterClick: (Int) -> Unit = {},
-    onFilterLongClick: (Int) -> Unit = {},
+    onFilterClick: (CollectionViewFilterType) -> Unit = {},
+    onFilterLongClick: (CollectionViewFilterType) -> Unit = {},
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,

@@ -35,7 +35,7 @@ private data class FilterSection(
 fun CollectionFilterBottomSheet(
     filters: List<CollectionFilterer>,
     modifier: Modifier = Modifier,
-    onFilter: (filterType: Int) -> Unit = {},
+    onFilter: (filterType: CollectionViewFilterType) -> Unit = {},
     onDismissRequest: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -47,9 +47,8 @@ fun CollectionFilterBottomSheet(
     ) {
         CollectionFilterContent(
             filters = filters.map { it.type },
-//            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal)),
             onFilterClick = {
-                onFilter(it.key)
+                onFilter(it)
                 scope.launch { sheetState.hide() }.invokeOnCompletion {
                     if (!sheetState.isVisible) onDismissRequest()
                 }
@@ -60,7 +59,7 @@ fun CollectionFilterBottomSheet(
 
 @Composable
 private fun CollectionFilterContent(
-    filters: List<Int>,
+    filters: List<CollectionViewFilterType>,
     modifier: Modifier = Modifier,
     onFilterClick: (filterType: CollectionViewFilterType) -> Unit = {},
 ) {
@@ -87,7 +86,7 @@ private fun CollectionFilterContent(
                 section.entries.forEach { entry ->
                     FiltererChip(
                         entry = entry,
-                        filters.contains(entry.type.key),
+                        filters.contains(entry.type),
                         onFilter = { onFilterClick(it) }
                     )
                 }
@@ -107,10 +106,6 @@ private fun FiltererChip(
         onClick = { onFilter(entry.type) },
         label = { Text(stringResource(entry.nameResId)) },
         leadingIcon = { Icon(painterResource(entry.checkedIconResId), stringResource(entry.nameResId)) },
-//        trailingIcon = {
-//            if (selected)
-//                Icon(painterResource(R.drawable.close_24px), null)
-//        },
     )
 }
 
@@ -243,7 +238,7 @@ private fun CollectionSortContentPreview() {
     BggAppTheme {
         CollectionFilterContent(
             filters = listOf(
-                CollectionViewFilterType.MyRating.key,
+                CollectionViewFilterType.MyRating,
             ),
         )
     }

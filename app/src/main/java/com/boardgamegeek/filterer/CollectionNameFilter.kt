@@ -9,7 +9,7 @@ class CollectionNameFilter : CollectionFilterer() {
     var filterText = ""
     var startsWith = false
 
-    override val type = CollectionViewFilterType.CollectionName.key
+    override val type = CollectionViewFilterType.CollectionName
 
     override fun inflate(data: String) {
         filterText = data.substringBeforeLast(DELIMITER)

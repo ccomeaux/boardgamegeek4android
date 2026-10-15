@@ -14,7 +14,7 @@ class SuggestedAgeFilterer : CollectionFilterer() {
     var includeUndefined = false
     var ignoreRange = false
 
-    override val type = CollectionViewFilterType.SuggestedAge.key
+    override val type = CollectionViewFilterType.SuggestedAge
 
     override fun inflate(data: String) {
         data.split(DELIMITER).run {

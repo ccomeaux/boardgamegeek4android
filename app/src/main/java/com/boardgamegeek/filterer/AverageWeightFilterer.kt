@@ -13,7 +13,7 @@ class AverageWeightFilterer : CollectionFilterer() {
     var includeUndefined = false
     var ignoreRange = false
 
-    override val type = CollectionViewFilterType.AverageWeight.key
+    override val type = CollectionViewFilterType.AverageWeight
 
     override fun inflate(data: String) {
         data.split(DELIMITER).run {

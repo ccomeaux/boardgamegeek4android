@@ -7,7 +7,7 @@ import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.provider.BggContract.Games
 
 class AverageRatingFilterer : RatingFilterer() {
-    override val type = CollectionViewFilterType.AverageRating.key
+    override val type = CollectionViewFilterType.AverageRating
 
     override val columnName = Games.Columns.STATS_AVERAGE
 

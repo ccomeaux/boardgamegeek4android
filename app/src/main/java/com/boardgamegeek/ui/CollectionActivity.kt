@@ -284,26 +284,25 @@ class CollectionActivity : BaseActivity() {
                             onSortClick = { viewModel.reverseSort() },
                             onFilterClick = { filterType ->
                                 dialogType = when (filterType) {
-                                    CollectionViewFilterType.Subtype.key -> DialogType.ExpansionFilter
-                                    CollectionViewFilterType.CollectionStatus.key -> DialogType.CollectionStatusFilter
-                                    CollectionViewFilterType.Favorite.key -> DialogType.FavoriteFilter
-                                    CollectionViewFilterType.MyRating.key -> DialogType.MyRatingFilter
-                                    CollectionViewFilterType.AverageRating.key -> DialogType.AverageRatingFilter
-                                    CollectionViewFilterType.GeekRating.key -> DialogType.GeekRatingFilter
-                                    CollectionViewFilterType.PlayCount.key -> DialogType.PlayCountFilter
-                                    CollectionViewFilterType.AverageWeight.key -> DialogType.AverageWeightFilter
-                                    CollectionViewFilterType.GeekRanking.key -> DialogType.GeekRankingFilter
-                                    CollectionViewFilterType.PlayTime.key -> DialogType.PlayTimeFilter
-                                    CollectionViewFilterType.NumberOfPlayers.key -> DialogType.PlayerNumberFilter
-                                    CollectionViewFilterType.SuggestedAge.key -> DialogType.SuggestedAgeFilter
-                                    CollectionViewFilterType.YearPublished.key -> DialogType.YearPublishedFilter
-                                    CollectionViewFilterType.Comment.key -> DialogType.CommentFilter
-                                    CollectionViewFilterType.PrivateComment.key -> DialogType.PrivateCommentFilter
-                                    CollectionViewFilterType.AcquiredFrom.key -> DialogType.AcquiredFromFilter
-                                    CollectionViewFilterType.InventoryLocation.key -> DialogType.InventoryLocationFilter
-                                    CollectionViewFilterType.CollectionName.key -> DialogType.CollectionNameFilter
-                                    CollectionViewFilterType.RecommendedPlayerCount.key -> DialogType.RecommendedPlayerCountFilter
-                                    else -> null
+                                    CollectionViewFilterType.Subtype -> DialogType.ExpansionFilter
+                                    CollectionViewFilterType.CollectionStatus -> DialogType.CollectionStatusFilter
+                                    CollectionViewFilterType.Favorite -> DialogType.FavoriteFilter
+                                    CollectionViewFilterType.MyRating -> DialogType.MyRatingFilter
+                                    CollectionViewFilterType.AverageRating -> DialogType.AverageRatingFilter
+                                    CollectionViewFilterType.GeekRating -> DialogType.GeekRatingFilter
+                                    CollectionViewFilterType.PlayCount -> DialogType.PlayCountFilter
+                                    CollectionViewFilterType.AverageWeight -> DialogType.AverageWeightFilter
+                                    CollectionViewFilterType.GeekRanking -> DialogType.GeekRankingFilter
+                                    CollectionViewFilterType.PlayTime -> DialogType.PlayTimeFilter
+                                    CollectionViewFilterType.NumberOfPlayers -> DialogType.PlayerNumberFilter
+                                    CollectionViewFilterType.SuggestedAge -> DialogType.SuggestedAgeFilter
+                                    CollectionViewFilterType.YearPublished -> DialogType.YearPublishedFilter
+                                    CollectionViewFilterType.Comment -> DialogType.CommentFilter
+                                    CollectionViewFilterType.PrivateComment -> DialogType.PrivateCommentFilter
+                                    CollectionViewFilterType.AcquiredFrom -> DialogType.AcquiredFromFilter
+                                    CollectionViewFilterType.InventoryLocation -> DialogType.InventoryLocationFilter
+                                    CollectionViewFilterType.CollectionName -> DialogType.CollectionNameFilter
+                                    CollectionViewFilterType.RecommendedPlayerCount -> DialogType.RecommendedPlayerCountFilter
                                 }
                             },
                             onFilterLongClick = { filterType -> viewModel.removeFilter(filterType) },
@@ -327,83 +326,82 @@ class CollectionActivity : BaseActivity() {
                             filters = filters,
                             onFilter = { type ->
                                 when (type) {
-                                    CollectionViewFilterType.Subtype.key -> {
+                                    CollectionViewFilterType.Subtype -> {
                                         dialogType = DialogType.ExpansionFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.CollectionStatus.key -> {
+                                    CollectionViewFilterType.CollectionStatus -> {
                                         dialogType = DialogType.CollectionStatusFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.Favorite.key -> {
+                                    CollectionViewFilterType.Favorite -> {
                                         dialogType = DialogType.FavoriteFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.MyRating.key -> {
+                                    CollectionViewFilterType.MyRating -> {
                                         dialogType = DialogType.MyRatingFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.AverageRating.key -> {
+                                    CollectionViewFilterType.AverageRating -> {
                                         dialogType = DialogType.AverageRatingFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.GeekRating.key -> {
+                                    CollectionViewFilterType.GeekRating -> {
                                         dialogType = DialogType.GeekRatingFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.PlayCount.key -> {
+                                    CollectionViewFilterType.PlayCount -> {
                                         dialogType = DialogType.PlayCountFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.AverageWeight.key -> {
+                                    CollectionViewFilterType.AverageWeight -> {
                                         dialogType = DialogType.AverageWeightFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.GeekRanking.key -> {
+                                    CollectionViewFilterType.GeekRanking -> {
                                         dialogType = DialogType.GeekRankingFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.PlayTime.key -> {
+                                    CollectionViewFilterType.PlayTime -> {
                                         dialogType = DialogType.PlayTimeFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.NumberOfPlayers.key -> {
+                                    CollectionViewFilterType.NumberOfPlayers -> {
                                         dialogType = DialogType.PlayerNumberFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.SuggestedAge.key -> {
+                                    CollectionViewFilterType.SuggestedAge -> {
                                         dialogType = DialogType.SuggestedAgeFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.YearPublished.key -> {
+                                    CollectionViewFilterType.YearPublished -> {
                                         dialogType = DialogType.YearPublishedFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.Comment.key -> {
+                                    CollectionViewFilterType.Comment -> {
                                         dialogType = DialogType.CommentFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.PrivateComment.key -> {
+                                    CollectionViewFilterType.PrivateComment -> {
                                         dialogType = DialogType.PrivateCommentFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.AcquiredFrom.key -> {
+                                    CollectionViewFilterType.AcquiredFrom -> {
                                         dialogType = DialogType.AcquiredFromFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.InventoryLocation.key -> {
+                                    CollectionViewFilterType.InventoryLocation -> {
                                         dialogType = DialogType.InventoryLocationFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.CollectionName.key -> {
+                                    CollectionViewFilterType.CollectionName -> {
                                         dialogType = DialogType.CollectionNameFilter
                                         bottomSheet = null
                                     }
-                                    CollectionViewFilterType.RecommendedPlayerCount.key -> {
+                                    CollectionViewFilterType.RecommendedPlayerCount -> {
                                         dialogType = DialogType.RecommendedPlayerCountFilter
                                         bottomSheet = null
                                     }
-                                    else -> { }
                                 }
                             },
                             onDismissRequest = { bottomSheet = null }
@@ -442,7 +440,7 @@ class CollectionActivity : BaseActivity() {
                                 selectedSubtype = filter?.selectedSubtype ?: 0,
                                 onSetSubtype = { selectedSubtype ->
                                     if (selectedSubtype == 0) {
-                                        viewModel.removeFilter(CollectionViewFilterType.Subtype.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.Subtype)
                                     } else {
                                         viewModel.addFilter(ExpansionStatusFilterer().apply {
                                             this.selectedSubtype = selectedSubtype
@@ -463,7 +461,7 @@ class CollectionActivity : BaseActivity() {
                                     })
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.CollectionStatus.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.CollectionStatus)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -478,7 +476,7 @@ class CollectionActivity : BaseActivity() {
                                     })
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.Favorite.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.Favorite)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -493,7 +491,7 @@ class CollectionActivity : BaseActivity() {
                                 ignoreRange = filter?.ignoreRange ?: false,
                                 onSetFilter = { min, max, includeUndefined, ignoreRange ->
                                     if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
-                                        viewModel.removeFilter(CollectionViewFilterType.MyRating.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.MyRating)
                                     } else {
                                         viewModel.addFilter(MyRatingFilterer().apply {
                                             this.min = min
@@ -504,7 +502,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.MyRating.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.MyRating)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -519,7 +517,7 @@ class CollectionActivity : BaseActivity() {
                                 ignoreRange = filter?.ignoreRange ?: false,
                                 onSetFilter = { min, max, includeUndefined, ignoreRange ->
                                     if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
-                                        viewModel.removeFilter(CollectionViewFilterType.AverageRating.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.AverageRating)
                                     } else {
                                         viewModel.addFilter(AverageRatingFilterer().apply {
                                             this.min = min
@@ -530,7 +528,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.AverageRating.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.AverageRating)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -545,7 +543,7 @@ class CollectionActivity : BaseActivity() {
                                 ignoreRange = filter?.ignoreRange ?: false,
                                 onSetFilter = { min, max, includeUndefined, ignoreRange ->
                                     if (!ignoreRange && min == RatingFilterer.LOWER_BOUND && max == RatingFilterer.UPPER_BOUND && !includeUndefined) {
-                                        viewModel.removeFilter(CollectionViewFilterType.GeekRating.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.GeekRating)
                                     } else {
                                         viewModel.addFilter(GeekRatingFilterer().apply {
                                             this.min = min
@@ -556,7 +554,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.MyRating.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.MyRating)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -569,7 +567,7 @@ class CollectionActivity : BaseActivity() {
                                 max = filter?.max ?: PlayCountFilterer.UPPER_BOUND,
                                 onSetFilter = { min, max ->
                                     if (min == PlayCountFilterer.LOWER_BOUND && max == PlayCountFilterer.UPPER_BOUND) {
-                                        viewModel.removeFilter(CollectionViewFilterType.PlayCount.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.PlayCount)
                                     } else {
                                         viewModel.addFilter(PlayCountFilterer().apply {
                                             this.min = min
@@ -578,7 +576,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.PlayCount.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.PlayCount)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -593,7 +591,7 @@ class CollectionActivity : BaseActivity() {
                                 ignoreRange = filter?.ignoreRange ?: false,
                                 onSetFilter = { min, max, includeUndefined, ignoreRange ->
                                     if (!ignoreRange && min == AverageWeightFilterer.LOWER_BOUND && max == AverageWeightFilterer.UPPER_BOUND && !includeUndefined) {
-                                        viewModel.removeFilter(CollectionViewFilterType.AverageWeight.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.AverageWeight)
                                     } else {
                                         viewModel.addFilter(AverageWeightFilterer().apply {
                                             this.min = min
@@ -604,7 +602,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.AverageWeight.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.AverageWeight)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -618,7 +616,7 @@ class CollectionActivity : BaseActivity() {
                                 includeUnranked = filter?.includeUnranked ?: false,
                                 onSetFilter = { min, max, includeUnranked ->
                                     if (min == GeekRankingFilterer.LOWER_BOUND && max == GeekRankingFilterer.UPPER_BOUND && !includeUnranked) {
-                                        viewModel.removeFilter(CollectionViewFilterType.GeekRanking.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.GeekRanking)
                                     } else {
                                         viewModel.addFilter(GeekRankingFilterer().apply {
                                             this.min = min
@@ -628,7 +626,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.GeekRanking.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.GeekRanking)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -642,7 +640,7 @@ class CollectionActivity : BaseActivity() {
                                 includeUndefined = filter?.includeUndefined ?: false,
                                 onSetFilter = { min, max, includeUndefined ->
                                     if (min == PlayTimeFilterer.LOWER_BOUND && max == PlayTimeFilterer.UPPER_BOUND && !includeUndefined) {
-                                        viewModel.removeFilter(CollectionViewFilterType.PlayTime.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.PlayTime)
                                     } else {
                                         viewModel.addFilter(PlayTimeFilterer().apply {
                                             this.min = min
@@ -652,7 +650,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.PlayTime.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.PlayTime)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -666,7 +664,7 @@ class CollectionActivity : BaseActivity() {
                                 isExact = filter?.isExact ?: false,
                                 onSetFilter = { min, max, isExact ->
                                     if (min == PlayerNumberFilterer.LOWER_BOUND && max == PlayerNumberFilterer.UPPER_BOUND && !isExact) {
-                                        viewModel.removeFilter(CollectionViewFilterType.NumberOfPlayers.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.NumberOfPlayers)
                                     } else {
                                         viewModel.addFilter(PlayerNumberFilterer().apply {
                                             this.min = min
@@ -676,7 +674,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.NumberOfPlayers.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.NumberOfPlayers)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -691,7 +689,7 @@ class CollectionActivity : BaseActivity() {
                                 ignoreRange = filter?.ignoreRange ?: false,
                                 onSetFilter = { min, max, includeUndefined, ignoreRange ->
                                     if (!ignoreRange && min == SuggestedAgeFilterer.LOWER_BOUND && max == SuggestedAgeFilterer.UPPER_BOUND && !includeUndefined) {
-                                        viewModel.removeFilter(CollectionViewFilterType.SuggestedAge.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.SuggestedAge)
                                     } else {
                                         viewModel.addFilter(SuggestedAgeFilterer().apply {
                                             this.min = min
@@ -702,7 +700,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.SuggestedAge.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.SuggestedAge)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -715,7 +713,7 @@ class CollectionActivity : BaseActivity() {
                                 max = filter?.max ?: YearPublishedFilterer.upperBound,
                                 onSetFilter = { min, max ->
                                     if (min == YearPublishedFilterer.LOWER_BOUND && max == YearPublishedFilterer.upperBound) {
-                                        viewModel.removeFilter(CollectionViewFilterType.YearPublished.key)
+                                        viewModel.removeFilter(CollectionViewFilterType.YearPublished)
                                     } else {
                                         viewModel.addFilter(YearPublishedFilterer().apply {
                                             this.min = min
@@ -724,7 +722,7 @@ class CollectionActivity : BaseActivity() {
                                     }
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.YearPublished.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.YearPublished)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -744,7 +742,7 @@ class CollectionActivity : BaseActivity() {
                                     })
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.Comment.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.Comment)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -764,7 +762,7 @@ class CollectionActivity : BaseActivity() {
                                     })
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.PrivateComment.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.PrivateComment)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -785,7 +783,7 @@ class CollectionActivity : BaseActivity() {
                                     })
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.AcquiredFrom.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.AcquiredFrom)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -806,7 +804,7 @@ class CollectionActivity : BaseActivity() {
                                     })
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.InventoryLocation.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.InventoryLocation)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -824,7 +822,7 @@ class CollectionActivity : BaseActivity() {
                                     })
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.CollectionName.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.CollectionName)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )
@@ -842,7 +840,7 @@ class CollectionActivity : BaseActivity() {
                                     })
                                 },
                                 onClearFilter = {
-                                    viewModel.removeFilter(CollectionViewFilterType.RecommendedPlayerCount.key)
+                                    viewModel.removeFilter(CollectionViewFilterType.RecommendedPlayerCount)
                                 },
                                 onDismissRequest = { dialogType = null }
                             )

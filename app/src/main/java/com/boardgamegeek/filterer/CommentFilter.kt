@@ -6,7 +6,7 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 
 class CommentFilter : CollectionTextFilter() {
-    override val type = CollectionViewFilterType.Comment.key
+    override val type = CollectionViewFilterType.Comment
 
     override val iconResourceId: Int
         get() = R.drawable.comment_24px

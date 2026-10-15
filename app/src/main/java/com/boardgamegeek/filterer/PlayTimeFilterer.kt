@@ -15,7 +15,7 @@ class PlayTimeFilterer : CollectionFilterer() {
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var includeUndefined = false
 
-    override val type = CollectionViewFilterType.PlayTime.key
+    override val type = CollectionViewFilterType.PlayTime
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)

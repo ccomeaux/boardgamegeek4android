@@ -6,7 +6,7 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 
 class InventoryLocationFilter : CollectionTextFilter() {
-    override val type = CollectionViewFilterType.InventoryLocation.key
+    override val type = CollectionViewFilterType.InventoryLocation
 
     override val iconResourceId: Int
         get() = R.drawable.location_24px

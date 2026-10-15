@@ -9,7 +9,7 @@ import com.boardgamegeek.model.Game
 class ExpansionStatusFilterer : CollectionFilterer() {
     var selectedSubtype = ALL
 
-    override val type = CollectionViewFilterType.Subtype.key
+    override val type = CollectionViewFilterType.Subtype
 
     override fun inflate(data: String) {
         selectedSubtype = data.toIntOrNull() ?: ALL

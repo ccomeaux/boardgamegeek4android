@@ -7,7 +7,7 @@ import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.provider.BggContract.Collection
 
 class MyRatingFilterer : RatingFilterer() {
-    override val type = CollectionViewFilterType.MyRating.key
+    override val type = CollectionViewFilterType.MyRating
 
     override val columnName = Collection.Columns.RATING
 

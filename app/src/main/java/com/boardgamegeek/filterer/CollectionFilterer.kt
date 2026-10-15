@@ -4,9 +4,10 @@ import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.core.content.res.ResourcesCompat
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
 abstract class CollectionFilterer {
-    open val type: Int = CollectionFiltererFactory.TYPE_UNKNOWN
+    abstract val type: CollectionViewFilterType
 
     @get:DrawableRes
     open val iconResourceId: Int
@@ -24,12 +25,6 @@ abstract class CollectionFilterer {
     abstract fun inflate(data: String)
 
     abstract fun deflate(): String
-
-    override fun equals(other: Any?): Boolean {
-        return !(other == null || other !is CollectionFilterer) && other.type == this.type
-    }
-
-    override fun hashCode() = type
 
     companion object {
         const val DELIMITER = ":"

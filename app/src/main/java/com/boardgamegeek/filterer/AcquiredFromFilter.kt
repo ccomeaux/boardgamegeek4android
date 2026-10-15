@@ -6,7 +6,7 @@ import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionViewFilterType
 
 class AcquiredFromFilter : CollectionTextFilter() {
-    override val type = CollectionViewFilterType.AcquiredFrom.key
+    override val type = CollectionViewFilterType.AcquiredFrom
 
     override val iconResourceId: Int
         get() = R.drawable.shopping_cart_24px

@@ -11,7 +11,6 @@ import com.boardgamegeek.extensions.PREFERENCES_KEY_SYNC_PLAYS
 import com.boardgamegeek.extensions.isStatusSetToSync
 import com.boardgamegeek.extensions.preferences
 import com.boardgamegeek.filterer.CollectionFilterer
-import com.boardgamegeek.filterer.CollectionFiltererFactory
 import com.boardgamegeek.livedata.Event
 import com.boardgamegeek.livedata.LiveSharedPreference
 import com.boardgamegeek.livedata.ThrottledLiveData
@@ -44,13 +43,14 @@ class CollectionViewViewModel @Inject constructor(
     private val prefs: SharedPreferences by lazy { application.preferences() }
     val syncPlays = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_PLAYS, defaultValue = false)
 
-    val defaultViewId: LiveSharedPreference<Int> = LiveSharedPreference(getApplication(), CollectionViewPrefs.PREFERENCES_KEY_DEFAULT_ID, defaultValue = CollectionViewPrefs.DEFAULT_DEFAULT_ID)
+    val defaultViewId: LiveSharedPreference<Int> =
+        LiveSharedPreference(getApplication(), CollectionViewPrefs.PREFERENCES_KEY_DEFAULT_ID, defaultValue = CollectionViewPrefs.DEFAULT_DEFAULT_ID)
 
     private val collectionSorterFactory: CollectionSorterFactory by lazy { CollectionSorterFactory(application) }
 
     private val _sortType = MutableLiveData<CollectionViewSortType>()
     private val _addedFilters = MutableLiveData<List<CollectionFilterer>>()
-    private val _removedFilterTypes = MutableLiveData<List<Int>>()
+    private val _removedFilterTypes = MutableLiveData<List<CollectionViewFilterType>>()
 
     private val _effectiveSort = MediatorLiveData<Pair<CollectionSorter, Boolean>>()
     val effectiveSort: LiveData<Pair<CollectionSorter, Boolean>>
@@ -221,7 +221,7 @@ class CollectionViewViewModel @Inject constructor(
         }
     }
 
-    fun removeFilter(type: Int) {
+    fun removeFilter(type: CollectionViewFilterType) {
         viewModelScope.launch(Dispatchers.Default) {
             _isFiltering.postValue(true)
 
@@ -252,7 +252,7 @@ class CollectionViewViewModel @Inject constructor(
     private fun createEffectiveFilters(
         loadedView: CollectionView?,
         addedFilters: List<CollectionFilterer>,
-        removedFilterTypes: List<Int>
+        removedFilterTypes: List<CollectionViewFilterType>
     ) {
         viewModelScope.launch(Dispatchers.Default) {
             val addedTypes = addedFilters.map { it.type }
@@ -275,7 +275,9 @@ class CollectionViewViewModel @Inject constructor(
         if (itemList == null) return
         viewModelScope.launch(Dispatchers.Default) {
             var list = itemList.asSequence()
-            if (_selectedViewId.value == CollectionViewPrefs.DEFAULT_DEFAULT_ID && filters.none { it.type == CollectionFiltererFactory.TYPE_STATUS }) {
+            if (_selectedViewId.value == CollectionViewPrefs.DEFAULT_DEFAULT_ID &&
+                filters.none { it.type == CollectionViewFilterType.CollectionStatus }
+            ) {
                 list = filterDefaultView(list)
             }
             filters.forEach { f ->

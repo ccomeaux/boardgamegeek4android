@@ -12,7 +12,7 @@ class CollectionStatusFilterer : CollectionFilterer() {
     var shouldJoinWithOr = false
     var selectedStatuses = BooleanArray(0)
 
-    override val type = CollectionViewFilterType.CollectionStatus.key
+    override val type = CollectionViewFilterType.CollectionStatus
 
     override fun inflate(data: String) {
         shouldJoinWithOr = data.substringBefore(DELIMITER, "0") == "1"

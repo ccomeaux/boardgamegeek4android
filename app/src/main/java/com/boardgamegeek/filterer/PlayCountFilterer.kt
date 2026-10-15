@@ -11,7 +11,7 @@ class PlayCountFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
 
-    override val type = CollectionViewFilterType.PlayCount.key
+    override val type = CollectionViewFilterType.PlayCount
 
     override fun inflate(data: String) {
         data.split(DELIMITER).run {

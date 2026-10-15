@@ -8,7 +8,7 @@ import com.boardgamegeek.model.CollectionViewFilterType
 class FavoriteFilterer : CollectionFilterer() {
     var isFavorite = false
 
-    override val type = CollectionViewFilterType.Favorite.key
+    override val type = CollectionViewFilterType.Favorite
 
     override fun inflate(data: String) {
         isFavorite = data == FAVORITE

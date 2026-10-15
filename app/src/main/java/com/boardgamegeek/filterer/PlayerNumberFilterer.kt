@@ -12,7 +12,7 @@ class PlayerNumberFilterer : CollectionFilterer() {
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var isExact = false
 
-    override val type = CollectionViewFilterType.NumberOfPlayers.key
+    override val type = CollectionViewFilterType.NumberOfPlayers
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)
