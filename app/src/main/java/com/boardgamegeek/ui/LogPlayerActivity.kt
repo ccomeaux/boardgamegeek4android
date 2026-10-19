@@ -1,318 +1,164 @@
 package com.boardgamegeek.ui
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
-import android.view.View
-import android.widget.EditText
-import androidx.activity.addCallback
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.viewModels
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
+import coil3.compose.AsyncImage
 import com.boardgamegeek.R
-import com.boardgamegeek.databinding.ActivityLogplayerBinding
-import com.boardgamegeek.model.PlayPlayer
 import com.boardgamegeek.extensions.*
+import com.boardgamegeek.model.PlayPlayer
+import com.boardgamegeek.model.Player
+import com.boardgamegeek.model.User
 import com.boardgamegeek.provider.BggContract
-import com.boardgamegeek.ui.adapter.BuddyNameAdapter
-import com.boardgamegeek.ui.adapter.GameColorAdapter
-import com.boardgamegeek.ui.adapter.PlayerNameAdapter
-import com.boardgamegeek.ui.dialog.ColorPickerWithListenerDialogFragment
+import com.boardgamegeek.ui.compose.ColorBox
+import com.boardgamegeek.ui.compose.ColorBoxDefaults
+import com.boardgamegeek.ui.dialog.LogPlayPlayerColorPickerDialog
+import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.LogPlayerViewModel
-import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 
 @AndroidEntryPoint
-class LogPlayerActivity : AppCompatActivity(), ColorPickerWithListenerDialogFragment.Listener {
-    private lateinit var binding: ActivityLogplayerBinding
-    private lateinit var firebaseAnalytics: FirebaseAnalytics
+class LogPlayerActivity : BaseActivity() {
     private val viewModel by viewModels<LogPlayerViewModel>()
-    private val playerNameAdapter: PlayerNameAdapter by lazy { PlayerNameAdapter(this) }
-    private val buddyNameAdapter: BuddyNameAdapter by lazy { BuddyNameAdapter(this) }
-    private val colorAdapter: GameColorAdapter by lazy { GameColorAdapter(this) }
-
-    private var gameName = ""
-    private var position = 0
-    private var player = PlayPlayer()
-    private var originalPlayer: PlayPlayer? = null
-
-    private var userHasShownTeamColor = false
-    private var userHasShownPosition = false
-    private var userHasShownScore = false
-    private var userHasShownRating = false
-    private var userHasShownNew = false
-    private var userHasShownWin = false
-    private var autoPosition = PlayPlayer.SEAT_UNKNOWN
-    private var isNewPlayer = false
-    private var usedColors: ArrayList<String>? = null
-    private val colors = arrayListOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        binding = ActivityLogplayerBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        val gameId = intent.getIntExtra(KEY_GAME_ID, BggContract.INVALID_ID)
+        val position = intent.getIntExtra(KEY_POSITION, INVALID_POSITION)
+        val gameName = intent.getStringExtra(KEY_GAME_NAME).orEmpty()
+        val heroImageUrl = intent.getStringExtra(KEY_HERO_IMAGE_URL).orEmpty()
+        val autoPosition = intent.getIntExtra(KEY_AUTO_POSITION, PlayPlayer.SEAT_UNKNOWN)
+        val usedColorsArray = intent.getStringArrayExtra(KEY_USED_COLORS)
+        val isRequestingToEndPlay = intent.getBooleanExtra(KEY_END_PLAY, false)
+        val fabColorInt = intent.getIntExtra(KEY_FAB_COLOR, ContextCompat.getColor(this, R.color.accent))
+        val isNewPlayer = intent.getBooleanExtra(KEY_NEW_PLAYER, false)
 
-        firebaseAnalytics = FirebaseAnalytics.getInstance(this)
-
-        onBackPressedDispatcher.addCallback(this) {
-            cancel()
+        val initialPlayer = if (savedInstanceState == null) {
+            var p = intent.getParcelableCompat<PlayPlayer>(KEY_PLAYER) ?: PlayPlayer()
+            if (autoPosition != PlayPlayer.SEAT_UNKNOWN) {
+                p = p.copy(startingPosition = autoPosition.toString())
+            }
+            p
+        } else {
+            savedInstanceState.getParcelableCompat(KEY_PLAYER) ?: PlayPlayer()
         }
 
-        binding.nameView.setOnItemClickListener { _, view, _, _ ->
-            binding.usernameView.setText(view.tag as String)
+        val originalPlayer = if (savedInstanceState == null) {
+            initialPlayer.copy()
+        } else {
+            intent.getParcelableCompat<PlayPlayer>(KEY_PLAYER) ?: PlayPlayer()
         }
-        binding.usernameView.setOnItemClickListener { _, view, _, _ ->
-            binding.nameView.setText(view.tag as String)
-        }
-        binding.teamColorView.doAfterTextChanged {
-            binding.colorView.setColorViewValue(it?.toString().asColorRgb())
-        }
-        binding.colorView.setOnClickListener {
-            showAndSurvive(ColorPickerWithListenerDialogFragment.newInstance(colors, binding.teamColorView.text.toString(), usedColors))
-        }
-        binding.positionContainer.setEndIconOnClickListener {
-            onNumberToTextClick(binding.positionContainer, binding.positionView, false)
-        }
-        binding.scoreContainer.setEndIconOnClickListener {
-            onNumberToTextClick(binding.scoreContainer, binding.scoreView, true)
-        }
-        binding.fab.setOnClickListener { addField() }
 
-        setDoneCancelActionBarView { v: View ->
-            when (v.id) {
-                R.id.menu_done -> save()
-                R.id.menu_cancel -> cancel()
+        val usedColorsList = (usedColorsArray?.toList() ?: emptyList()).filterNot { it == initialPlayer.color }
+
+        viewModel.setGameId(gameId)
+
+        setContent {
+            BggAppTheme {
+                LogPlayerScreen(
+                    viewModel = viewModel,
+                    gameName = gameName,
+                    heroImageUrl = heroImageUrl,
+                    autoPosition = autoPosition,
+                    position = position,
+                    initialPlayer = initialPlayer,
+                    originalPlayer = originalPlayer,
+                    usedColors = usedColorsList,
+                    isRequestingToEndPlay = isRequestingToEndPlay,
+                    fabColorInt = fabColorInt,
+                    isNewPlayer = isNewPlayer,
+                    savedState = savedInstanceState,
+                    onSaveResult = { updatedPlayer, pos ->
+                        setResult(RESULT_OK, Intent().apply {
+                            putExtra(KEY_PLAYER, updatedPlayer)
+                            putExtra(KEY_POSITION, pos)
+                        })
+                        finish()
+                    },
+                    onCancelResult = {
+                        setResult(RESULT_CANCELED)
+                        finish()
+                    }
+                )
             }
         }
-
-        val gameId = intent.getIntExtra(KEY_GAME_ID, BggContract.INVALID_ID)
-        position = intent.getIntExtra(KEY_POSITION, INVALID_POSITION)
-        gameName = intent.getStringExtra(KEY_GAME_NAME).orEmpty()
-        val heroImageUrl = intent.getStringExtra(KEY_HERO_IMAGE_URL).orEmpty()
-        autoPosition = intent.getIntExtra(KEY_AUTO_POSITION, PlayPlayer.SEAT_UNKNOWN)
-        val usedColors = intent.getStringArrayExtra(KEY_USED_COLORS)
-
-        viewModel.colors.observe(this) {
-            colors.clear()
-            colors.addAll(it)
-        }
-        viewModel.players.observe(this) {
-            playerNameAdapter.addPlayers(it)
-            buddyNameAdapter.addPlayers(it)
-        }
-        viewModel.users.observe(this) {
-            playerNameAdapter.addUsers(it)
-            buddyNameAdapter.addUsers(it)
-        }
-        viewModel.colors.observe(this) {
-            colorAdapter.addData(it)
-        }
-
-        if (intent.getBooleanExtra(KEY_END_PLAY, false)) {
-            userHasShownScore = true
-            binding.scoreView.requestFocus()
-        }
-        isNewPlayer = intent.getBooleanExtra(KEY_NEW_PLAYER, false)
-
-        binding.fab.colorize(intent.getIntExtra(KEY_FAB_COLOR, ContextCompat.getColor(this, R.color.accent)))
-        if (savedInstanceState == null) {
-            position = intent.getIntExtra(KEY_POSITION, INVALID_POSITION)
-            player = intent.getParcelableCompat(KEY_PLAYER) ?: PlayPlayer()
-            if (hasAutoPosition()) player = player.copy(startingPosition = autoPosition.toString())
-            originalPlayer = player.copy()
-        } else {
-            player = savedInstanceState.getParcelableCompat(KEY_PLAYER) ?: PlayPlayer()
-            userHasShownTeamColor = savedInstanceState.getBoolean(KEY_USER_HAS_SHOWN_TEAM_COLOR)
-            userHasShownPosition = savedInstanceState.getBoolean(KEY_USER_HAS_SHOWN_POSITION)
-            userHasShownScore = savedInstanceState.getBoolean(KEY_USER_HAS_SHOWN_SCORE)
-            userHasShownRating = savedInstanceState.getBoolean(KEY_USER_HAS_SHOWN_RATING)
-            userHasShownNew = savedInstanceState.getBoolean(KEY_USER_HAS_SHOWN_NEW)
-            userHasShownWin = savedInstanceState.getBoolean(KEY_USER_HAS_SHOWN_WIN)
-        }
-
-        this.usedColors = if (usedColors == null) arrayListOf() else ArrayList(listOf(*usedColors))
-        this.usedColors?.remove(player.color)
-
-        binding.thumbnailView.loadImage(heroImageUrl)
-
-        bindUi()
-        binding.nameView.setAdapter(playerNameAdapter)
-        binding.usernameView.setAdapter(buddyNameAdapter)
-        binding.teamColorView.setAdapter(colorAdapter)
-        viewModel.setGameId(gameId)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        setViewVisibility()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putParcelable(KEY_PLAYER, player)
-        outState.putBoolean(KEY_USER_HAS_SHOWN_TEAM_COLOR, userHasShownTeamColor)
-        outState.putBoolean(KEY_USER_HAS_SHOWN_POSITION, userHasShownPosition)
-        outState.putBoolean(KEY_USER_HAS_SHOWN_SCORE, userHasShownScore)
-        outState.putBoolean(KEY_USER_HAS_SHOWN_RATING, userHasShownRating)
-        outState.putBoolean(KEY_USER_HAS_SHOWN_NEW, userHasShownNew)
-        outState.putBoolean(KEY_USER_HAS_SHOWN_WIN, userHasShownWin)
+        outState.putParcelable(KEY_PLAYER, currentSavedPlayer)
+        outState.putBoolean(KEY_USER_HAS_SHOWN_TEAM_COLOR, currentSavedUserHasShownTeamColor)
+        outState.putBoolean(KEY_USER_HAS_SHOWN_POSITION, currentSavedUserHasShownPosition)
+        outState.putBoolean(KEY_USER_HAS_SHOWN_SCORE, currentSavedUserHasShownScore)
+        outState.putBoolean(KEY_USER_HAS_SHOWN_RATING, currentSavedUserHasShownRating)
+        outState.putBoolean(KEY_USER_HAS_SHOWN_NEW, currentSavedUserHasShownNew)
+        outState.putBoolean(KEY_USER_HAS_SHOWN_WIN, currentSavedUserHasShownWin)
     }
 
-    override fun onColorSelected(description: String) {
-        binding.teamColorView.setText(description)
-    }
+    companion object {
+        const val KEY_GAME_ID = "GAME_ID"
+        const val KEY_GAME_NAME = "GAME_NAME"
+        const val KEY_HERO_IMAGE_URL = "HERO_IMAGE_URL"
+        const val KEY_AUTO_POSITION = "AUTO_POSITION"
+        const val KEY_USED_COLORS = "USED_COLORS"
+        const val KEY_END_PLAY = "SCORE_SHOWN"
+        const val KEY_PLAYER = "PLAYER"
+        const val KEY_FAB_COLOR = "FAB_COLOR"
+        const val KEY_POSITION = "POSITION"
+        const val KEY_NEW_PLAYER = "NEW_PLAYER"
+        const val INVALID_POSITION = -1
+        const val KEY_USER_HAS_SHOWN_TEAM_COLOR = "USER_HAS_SHOWN_TEAM_COLOR"
+        const val KEY_USER_HAS_SHOWN_POSITION = "USER_HAS_SHOWN_POSITION"
+        const val KEY_USER_HAS_SHOWN_SCORE = "USER_HAS_SHOWN_SCORE"
+        const val KEY_USER_HAS_SHOWN_RATING = "USER_HAS_SHOWN_RATING"
+        const val KEY_USER_HAS_SHOWN_NEW = "USER_HAS_SHOWN_NEW"
+        const val KEY_USER_HAS_SHOWN_WIN = "USER_HAS_SHOWN_WIN"
 
-    private fun onNumberToTextClick(til: TextInputLayout, editText: EditText, includeSign: Boolean) {
-        if (editText.inputType and InputType.TYPE_CLASS_NUMBER == InputType.TYPE_CLASS_NUMBER) {
-            editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            til.setEndIconDrawable(R.drawable.ic_baseline_dialpad_24)
-        } else {
-            editText.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or if (includeSign) {
-                editText.inputType or InputType.TYPE_NUMBER_FLAG_SIGNED
-            } else {
-                editText.inputType and InputType.TYPE_NUMBER_FLAG_SIGNED.inv()
-            }
-            til.setEndIconDrawable(R.drawable.ic_baseline_keyboard_24)
-        }
-        editText.requestFocusAndKeyboard()
-    }
-
-    private fun bindUi() {
-        if (hasAutoPosition()) {
-            binding.titleView.text = gameName
-            binding.subtitleView.text = getString(R.string.generic_player, autoPosition)
-        } else {
-            binding.headerView.text = gameName
-        }
-        binding.headerView.isVisible = !hasAutoPosition()
-        binding.twoLineContainer.isVisible = hasAutoPosition()
-
-        binding.nameView.setTextKeepState(player.name)
-        binding.usernameView.setTextKeepState(player.username)
-        binding.teamColorView.setTextKeepState(player.color)
-        binding.positionView.setTextKeepState(player.startingPosition)
-        binding.scoreView.setTextKeepState(player.score)
-        binding.ratingView.setTextKeepState(if (player.rating == PlayPlayer.DEFAULT_RATING) "" else player.rating.toString())
-        binding.newView.isChecked = player.isNew
-        binding.winView.isChecked = player.isWin
-    }
-
-    private fun setViewVisibility() {
-        val prefs = preferences()
-        binding.teamColorContainer.isVisible = prefs.showLogPlayerTeamColor() || userHasShownTeamColor || player.color.isNotEmpty()
-        binding.positionContainer.isVisible =
-            !hasAutoPosition() && (prefs.showLogPlayerPosition() || userHasShownPosition || player.startingPosition.isNotEmpty())
-        binding.scoreContainer.isVisible = prefs.showLogPlayerScore() || userHasShownScore || player.score.isNotEmpty()
-        binding.ratingContainer.isVisible = prefs.showLogPlayerRating() || userHasShownRating || player.rating > 0
-        binding.newView.isVisible = prefs.showLogPlayerNew() || userHasShownNew || player.isNew
-        binding.winView.isVisible = prefs.showLogPlayerWin() || userHasShownWin || player.isWin
-
-        val enableButton = createAddFieldArray().isNotEmpty()
-        if (enableButton) binding.fab.show() else binding.fab.hide()
-        binding.fabBuffer.isVisible = enableButton
-    }
-
-    private fun hasAutoPosition(): Boolean {
-        return autoPosition != PlayPlayer.SEAT_UNKNOWN
-    }
-
-    private fun addField() {
-        val array = createAddFieldArray()
-        if (array.isEmpty()) return
-        AlertDialog.Builder(this).setTitle(R.string.add_field)
-            .setItems(array) { _, which ->
-                val selection = array[which].toString()
-                val views = when (selection) {
-                    resources.getString(R.string.team_color) -> {
-                        userHasShownTeamColor = true
-                        binding.teamColorView to binding.teamColorContainer
-                    }
-                    resources.getString(R.string.starting_position) -> {
-                        userHasShownPosition = true
-                        binding.positionView to binding.positionContainer
-                    }
-                    resources.getString(R.string.score) -> {
-                        userHasShownScore = true
-                        binding.scoreView to binding.scoreContainer
-                    }
-                    resources.getString(R.string.rating) -> {
-                        userHasShownRating = true
-                        binding.ratingView to binding.ratingContainer
-                    }
-                    resources.getString(R.string.new_label) -> {
-                        userHasShownNew = true
-                        binding.newView.isChecked = true
-                        binding.newView to binding.newView
-                    }
-                    resources.getString(R.string.win) -> {
-                        userHasShownWin = true
-                        binding.winView.isChecked = true
-                        binding.winView to binding.winView
-                    }
-                    else -> null to null
-                }
-                firebaseAnalytics.logEvent("AddField") {
-                    param(FirebaseAnalytics.Param.CONTENT_TYPE, "Player")
-                    param(FirebaseAnalytics.Param.ITEM_NAME, selection)
-                }
-                setViewVisibility()
-                views.first?.requestFocus()
-                views.second?.let {
-                    binding.scrollContainer.post { binding.scrollContainer.smoothScrollTo(0, it.bottom) }
-                }
-            }.show()
-    }
-
-    private fun createAddFieldArray(): Array<CharSequence> {
-        val list = mutableListOf<CharSequence>()
-        if (!binding.teamColorContainer.isVisible) list.add(resources.getString(R.string.team_color))
-        if (!hasAutoPosition() && !binding.positionContainer.isVisible) list.add(resources.getString(R.string.starting_position))
-        if (!binding.scoreContainer.isVisible) list.add(resources.getString(R.string.score))
-        if (!binding.ratingContainer.isVisible) list.add(resources.getString(R.string.rating))
-        if (!binding.newView.isVisible) list.add(resources.getString(R.string.new_label))
-        if (!binding.winView.isVisible) list.add(resources.getString(R.string.win))
-        return list.toTypedArray()
-    }
-
-    private fun save() {
-        captureForm()
-        setResult(Activity.RESULT_OK, Intent().apply {
-            putExtra(KEY_PLAYER, player)
-            putExtra(KEY_POSITION, position)
-        })
-        finish()
-    }
-
-    private fun cancel() {
-        captureForm()
-        if (player == originalPlayer) {
-            setResult(Activity.RESULT_CANCELED)
-            finish()
-        } else {
-            createDiscardDialog(R.string.player, isNew = isNewPlayer).show()
-        }
-    }
-
-    private fun captureForm() {
-        player = player.copy(
-            name = binding.nameView.text.toString().trim(),
-            username = binding.usernameView.text.toString().trim(),
-            color = binding.teamColorView.text.toString().trim(),
-            startingPosition = binding.positionView.text.toString().trim(),
-            score = binding.scoreView.text.toString().trim(),
-            rating = binding.ratingView.text.toString().toDoubleOrNull() ?: 0.0,
-            isNew = binding.newView.isChecked,
-            isWin = binding.winView.isChecked,
-        )
+        var currentSavedPlayer: PlayPlayer = PlayPlayer()
+        var currentSavedUserHasShownTeamColor = false
+        var currentSavedUserHasShownPosition = false
+        var currentSavedUserHasShownScore = false
+        var currentSavedUserHasShownRating = false
+        var currentSavedUserHasShownNew = false
+        var currentSavedUserHasShownWin = false
     }
 
     data class LaunchInput(
@@ -341,7 +187,7 @@ class LogPlayerActivity : AppCompatActivity(), ColorPickerWithListenerDialogFrag
 
         override fun parseResult(resultCode: Int, intent: Intent?): PlayPlayer? {
             return if (resultCode == RESULT_OK) {
-                intent?.getParcelableCompat(KEY_PLAYER) as? PlayPlayer
+                intent?.getParcelableCompat<PlayPlayer>(KEY_PLAYER)
             } else null
         }
     }
@@ -365,29 +211,951 @@ class LogPlayerActivity : AppCompatActivity(), ColorPickerWithListenerDialogFrag
         override fun parseResult(resultCode: Int, intent: Intent?): Pair<Int, PlayPlayer?> {
             return if (resultCode == RESULT_OK) {
                 val position = intent?.getIntExtra(KEY_POSITION, INVALID_POSITION) ?: INVALID_POSITION
-                val player = intent?.getParcelableCompat(KEY_PLAYER) as? PlayPlayer
+                val player = intent?.getParcelableCompat<PlayPlayer>(KEY_PLAYER)
                 position to player
             } else INVALID_POSITION to null
         }
     }
+}
 
-    companion object {
-        const val KEY_GAME_ID = "GAME_ID"
-        const val KEY_GAME_NAME = "GAME_NAME"
-        const val KEY_HERO_IMAGE_URL = "HERO_IMAGE_URL"
-        const val KEY_AUTO_POSITION = "AUTO_POSITION"
-        const val KEY_USED_COLORS = "USED_COLORS"
-        const val KEY_END_PLAY = "SCORE_SHOWN"
-        const val KEY_PLAYER = "PLAYER"
-        const val KEY_FAB_COLOR = "FAB_COLOR"
-        const val KEY_POSITION = "POSITION"
-        const val KEY_NEW_PLAYER = "NEW_PLAYER"
-        const val INVALID_POSITION = -1
-        const val KEY_USER_HAS_SHOWN_TEAM_COLOR = "USER_HAS_SHOWN_TEAM_COLOR"
-        const val KEY_USER_HAS_SHOWN_POSITION = "USER_HAS_SHOWN_POSITION"
-        const val KEY_USER_HAS_SHOWN_SCORE = "USER_HAS_SHOWN_SCORE"
-        const val KEY_USER_HAS_SHOWN_RATING = "USER_HAS_SHOWN_RATING"
-        const val KEY_USER_HAS_SHOWN_NEW = "USER_HAS_SHOWN_NEW"
-        const val KEY_USER_HAS_SHOWN_WIN = "USER_HAS_SHOWN_WIN"
+@Composable
+private fun LogPlayerScreen(
+    viewModel: LogPlayerViewModel,
+    gameName: String,
+    heroImageUrl: String,
+    autoPosition: Int,
+    position: Int,
+    initialPlayer: PlayPlayer,
+    originalPlayer: PlayPlayer,
+    usedColors: List<String>,
+    isRequestingToEndPlay: Boolean,
+    fabColorInt: Int,
+    isNewPlayer: Boolean,
+    savedState: Bundle?,
+    onSaveResult: (PlayPlayer, Int) -> Unit,
+    onCancelResult: () -> Unit,
+) {
+    val players by viewModel.players.observeAsState(emptyList())
+    val users by viewModel.users.observeAsState(emptyList())
+    val colors by viewModel.colors.observeAsState(emptyList())
+
+    LogPlayerContent(
+        gameName = gameName,
+        heroImageUrl = heroImageUrl,
+        autoPosition = autoPosition,
+        position = position,
+        initialPlayer = initialPlayer,
+        originalPlayer = originalPlayer,
+        usedColors = usedColors,
+        isRequestingToEndPlay = isRequestingToEndPlay,
+        fabColorInt = fabColorInt,
+        isNewPlayer = isNewPlayer,
+        savedState = savedState,
+        players = players,
+        users = users,
+        colors = colors,
+        onSaveResult = onSaveResult,
+        onCancelResult = onCancelResult,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LogPlayerContent(
+    gameName: String,
+    heroImageUrl: String,
+    autoPosition: Int,
+    position: Int,
+    initialPlayer: PlayPlayer,
+    originalPlayer: PlayPlayer,
+    usedColors: List<String>,
+    isRequestingToEndPlay: Boolean,
+    fabColorInt: Int,
+    isNewPlayer: Boolean,
+    savedState: Bundle? = null,
+    players: List<Player> = emptyList(),
+    users: List<User> = emptyList(),
+    colors: List<String> = emptyList(),
+    onSaveResult: (PlayPlayer, Int) -> Unit = { _, _ -> },
+    onCancelResult: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val hasAutoPosition = autoPosition != PlayPlayer.SEAT_UNKNOWN
+
+    var name by rememberSaveable { mutableStateOf(initialPlayer.name) }
+    var username by rememberSaveable { mutableStateOf(initialPlayer.username) }
+    var color by rememberSaveable { mutableStateOf(initialPlayer.color) }
+    var startingPosition by rememberSaveable { mutableStateOf(initialPlayer.startingPosition) }
+    var score by rememberSaveable { mutableStateOf(initialPlayer.score) }
+    var ratingText by rememberSaveable {
+        mutableStateOf(if (initialPlayer.rating == PlayPlayer.DEFAULT_RATING) "" else initialPlayer.rating.toString())
+    }
+    var isNew by rememberSaveable { mutableStateOf(initialPlayer.isNew) }
+    var isWin by rememberSaveable { mutableStateOf(initialPlayer.isWin) }
+
+    var userHasShownTeamColor by rememberSaveable {
+        mutableStateOf(savedState?.getBoolean(LogPlayerActivity.KEY_USER_HAS_SHOWN_TEAM_COLOR) ?: false)
+    }
+    var userHasShownPosition by rememberSaveable {
+        mutableStateOf(savedState?.getBoolean(LogPlayerActivity.KEY_USER_HAS_SHOWN_POSITION) ?: false)
+    }
+    var userHasShownScore by rememberSaveable {
+        mutableStateOf((savedState?.getBoolean(LogPlayerActivity.KEY_USER_HAS_SHOWN_SCORE) ?: false) || isRequestingToEndPlay)
+    }
+    var userHasShownRating by rememberSaveable {
+        mutableStateOf(savedState?.getBoolean(LogPlayerActivity.KEY_USER_HAS_SHOWN_RATING) ?: false)
+    }
+    var userHasShownNew by rememberSaveable {
+        mutableStateOf(savedState?.getBoolean(LogPlayerActivity.KEY_USER_HAS_SHOWN_NEW) ?: false)
+    }
+    var userHasShownWin by rememberSaveable {
+        mutableStateOf(savedState?.getBoolean(LogPlayerActivity.KEY_USER_HAS_SHOWN_WIN) ?: false)
+    }
+
+    var isPositionNumeric by rememberSaveable { mutableStateOf(true) }
+    var isScoreNumeric by rememberSaveable { mutableStateOf(true) }
+
+    var showDiscardDialog by remember { mutableStateOf(false) }
+    var showAddFieldDialog by remember { mutableStateOf(false) }
+    var showColorPicker by remember { mutableStateOf(false) }
+
+    val currentPlayer = remember(name, username, color, startingPosition, score, ratingText, isNew, isWin) {
+        PlayPlayer(
+            name = name.trim(),
+            username = username.trim(),
+            color = color.trim(),
+            startingPosition = startingPosition.trim(),
+            score = score.trim(),
+            rating = ratingText.trim().toDoubleOrNull() ?: 0.0,
+            isNew = isNew,
+            isWin = isWin,
+        )
+    }
+
+    // TODO delete this section? I think it's duplicating logic
+    LaunchedEffect(currentPlayer, userHasShownTeamColor, userHasShownPosition, userHasShownScore, userHasShownRating, userHasShownNew, userHasShownWin) {
+        LogPlayerActivity.currentSavedPlayer = currentPlayer
+        LogPlayerActivity.currentSavedUserHasShownTeamColor = userHasShownTeamColor
+        LogPlayerActivity.currentSavedUserHasShownPosition = userHasShownPosition
+        LogPlayerActivity.currentSavedUserHasShownScore = userHasShownScore
+        LogPlayerActivity.currentSavedUserHasShownRating = userHasShownRating
+        LogPlayerActivity.currentSavedUserHasShownNew = userHasShownNew
+        LogPlayerActivity.currentSavedUserHasShownWin = userHasShownWin
+    }
+
+    val onSave = {
+        onSaveResult(currentPlayer, position)
+    }
+
+    val onCancel = {
+        if (currentPlayer == originalPlayer) {
+            onCancelResult()
+        } else {
+            showDiscardDialog = true
+        }
+    }
+
+    BackHandler { onCancel() }
+
+    val prefs = remember { context.preferences() }
+    val showTeamColor = prefs.showLogPlayerTeamColor() || userHasShownTeamColor || color.isNotEmpty()
+    val showPosition = !hasAutoPosition && (prefs.showLogPlayerPosition() || userHasShownPosition || startingPosition.isNotEmpty())
+    val showScore = prefs.showLogPlayerScore() || userHasShownScore || score.isNotEmpty()
+    val showRating = prefs.showLogPlayerRating() || userHasShownRating || ratingText.isNotEmpty() || (ratingText.toDoubleOrNull() ?: 0.0) > 0
+    val showNew = prefs.showLogPlayerNew() || userHasShownNew || isNew
+    val showWin = prefs.showLogPlayerWin() || userHasShownWin || isWin
+
+    val scoreFocusRequester = remember { FocusRequester() }
+    val teamColorFocusRequester = remember { FocusRequester() }
+    val positionFocusRequester = remember { FocusRequester() }
+    val ratingFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        if (isRequestingToEndPlay) {
+            scoreFocusRequester.requestFocus()
+        }
+    }
+
+    val teamColorLabel = stringResource(R.string.team_color)
+    val startingPositionLabel = stringResource(R.string.starting_position)
+    val scoreLabel = stringResource(R.string.score)
+    val ratingLabel = stringResource(R.string.rating)
+    val newLabel = stringResource(R.string.new_label)
+    val winLabel = stringResource(R.string.win)
+
+    val addableFields = remember(
+        showTeamColor, showPosition, showScore, showRating, showNew, showWin,
+        teamColorLabel, startingPositionLabel, scoreLabel, ratingLabel, newLabel, winLabel
+    ) {
+        buildList {
+            if (!showTeamColor) add(teamColorLabel)
+            if (!hasAutoPosition && !showPosition) add(startingPositionLabel)
+            if (!showScore) add(scoreLabel)
+            if (!showRating) add(ratingLabel)
+            if (!showNew) add(newLabel)
+            if (!showWin) add(winLabel)
+        }
+    }
+
+    val fabColor = if (fabColorInt != 0) Color(fabColorInt) else MaterialTheme.colorScheme.primary
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    TextButton(onClick = onCancel) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_baseline_clear_24),
+                            contentDescription = stringResource(R.string.cancel)
+                        )
+                    }
+                },
+                actions = {
+                    Button(onClick = onSave) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+                // TODO we probably shouldn't color this...
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                )
+            )
+        },
+        // TODO Look to replace this with a FAB Menu = https://m3.material.io/components/fab-menu/specs
+        floatingActionButton = {
+            if (addableFields.isNotEmpty()) {
+                FloatingActionButton(
+                    onClick = { showAddFieldDialog = true },
+                    containerColor = fabColor,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_baseline_add_24),
+                        contentDescription = stringResource(R.string.add_field)
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            HeaderView(
+                gameName = gameName,
+                heroImageUrl = heroImageUrl,
+                autoPosition = autoPosition,
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Name Field
+                var isNameExpanded by remember { mutableStateOf(false) }
+                val nameResults = remember(name, players, users) {
+                    val playerListFiltered = if (name.isEmpty()) players else {
+                        players.filter { it.name.contains(name, ignoreCase = true) }
+                    }
+                    val playerResults = playerListFiltered.map { player ->
+                        PlayerNameResult(
+                            title = player.userFullName?.ifBlank { player.name } ?: player.name,
+                            subtitle = player.username,
+                            avatarUrl = player.userAvatarUrl,
+                            username = player.username,
+                            nickname = player.name,
+                        )
+                    }
+                    val userListFiltered = if (name.isEmpty()) users else {
+                        users.filter {
+                            it.username.contains(name, ignoreCase = true) ||
+                                it.firstName.contains(name, ignoreCase = true) ||
+                                it.lastName.contains(name, ignoreCase = true) ||
+                                it.fullName.contains(name, ignoreCase = true) ||
+                                it.playNickname.contains(name, ignoreCase = true)
+                        }
+                    }
+                    val usernames = playerResults.map { it.username }.toSet()
+                    val userResults = userListFiltered
+                        .filterNot { usernames.contains(it.username) }
+                        .map { user ->
+                            PlayerNameResult(
+                                title = user.playNickname.ifBlank { user.fullName },
+                                subtitle = if (user.playNickname.isBlank()) user.username else "${user.fullName} (${user.username})",
+                                avatarUrl = user.avatarUrl,
+                                username = user.username,
+                                nickname = user.playNickname.ifBlank { user.fullName },
+                            )
+                        }
+                    playerResults + userResults
+                }
+
+                ExposedDropdownMenuBox(
+                    expanded = isNameExpanded,
+                    onExpandedChange = { isNameExpanded = it },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = {
+                            name = it
+                            isNameExpanded = true
+                        },
+                        label = { Text(stringResource(R.string.player_name)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_baseline_face_24),
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isNameExpanded)
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            keyboardType = KeyboardType.Text
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    )
+                    if (nameResults.isNotEmpty()) {
+                        ExposedDropdownMenu(
+                            expanded = isNameExpanded,
+                            onDismissRequest = { isNameExpanded = false },
+                            modifier = Modifier
+                                .exposedDropdownSize()
+                                .requiredSizeIn(maxHeight = 240.dp)
+                        ) {
+                            nameResults.forEach { result ->
+                                DropdownMenuItem(
+                                    text = {
+                                        PlayerDropdownRow(
+                                            title = result.title,
+                                            subtitle = result.subtitle,
+                                            avatarUrl = result.avatarUrl
+                                        )
+                                    },
+                                    onClick = {
+                                        name = result.nickname
+                                        if (result.username.isNotBlank()) {
+                                            username = result.username
+                                        }
+                                        isNameExpanded = false
+                                    },
+                                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Username Field
+                var isUsernameExpanded by remember { mutableStateOf(false) }
+                val usernameResults = remember(username, players, users) {
+                    val playerListFiltered = if (username.isEmpty()) {
+                        players.filter { it.username.isNotBlank() }.distinctBy { it.username }
+                    } else {
+                        players.filter { it.username.isNotBlank() && it.username.startsWith(username, ignoreCase = true) }.distinctBy { it.username }
+                    }
+                    val playerResults = playerListFiltered.map { player ->
+                        BuddyNameResult(
+                            title = player.userFullName?.ifBlank { player.name } ?: player.name,
+                            subtitle = player.username,
+                            avatarUrl = player.userAvatarUrl,
+                            username = player.username,
+                            nickname = player.name,
+                        )
+                    }
+                    val userListFiltered = if (username.isEmpty()) users else {
+                        users.filter { it.username.startsWith(username, ignoreCase = true) }
+                    }
+                    val usernames = playerResults.map { it.username }.toSet()
+                    val userResults = userListFiltered
+                        .filterNot { usernames.contains(it.username) }
+                        .map { user ->
+                            BuddyNameResult(
+                                title = user.playNickname.ifBlank { user.fullName },
+                                subtitle = if (user.playNickname.isBlank()) user.username else "${user.fullName} (${user.username})",
+                                avatarUrl = user.avatarUrl,
+                                username = user.username,
+                                nickname = user.playNickname.ifBlank { user.fullName },
+                            )
+                        }
+                    playerResults + userResults
+                }
+
+                ExposedDropdownMenuBox(
+                    expanded = isUsernameExpanded,
+                    onExpandedChange = { isUsernameExpanded = it },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = {
+                            username = it
+                            isUsernameExpanded = true
+                        },
+                        label = { Text(stringResource(R.string.username)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_baseline_person_24),
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isUsernameExpanded)
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    )
+                    if (usernameResults.isNotEmpty()) {
+                        ExposedDropdownMenu(
+                            expanded = isUsernameExpanded,
+                            onDismissRequest = { isUsernameExpanded = false },
+                            modifier = Modifier
+                                .exposedDropdownSize()
+                                .requiredSizeIn(maxHeight = 240.dp)
+                        ) {
+                            usernameResults.forEach { result ->
+                                DropdownMenuItem(
+                                    text = {
+                                        PlayerDropdownRow(
+                                            title = result.title,
+                                            subtitle = result.subtitle,
+                                            avatarUrl = result.avatarUrl
+                                        )
+                                    },
+                                    onClick = {
+                                        username = result.username
+                                        if (result.nickname.isNotBlank()) {
+                                            name = result.nickname
+                                        }
+                                        isUsernameExpanded = false
+                                    },
+                                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Team/Color Field
+                if (showTeamColor) {
+                    var isColorExpanded by remember { mutableStateOf(false) }
+                    val colorFilteredList = remember(color, colors) {
+                        if (color.isEmpty()) colors else {
+                            colors.filter { it.contains(color, ignoreCase = true) }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ExposedDropdownMenuBox(
+                            expanded = isColorExpanded,
+                            onExpandedChange = { isColorExpanded = it },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            OutlinedTextField(
+                                value = color,
+                                onValueChange = {
+                                    color = it
+                                    isColorExpanded = true
+                                },
+                                label = { Text(stringResource(R.string.team_color)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_baseline_color_lens_24),
+                                        contentDescription = null
+                                    )
+                                },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = isColorExpanded)
+                                },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Sentences,
+                                    keyboardType = KeyboardType.Text
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(teamColorFocusRequester)
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                            )
+                            if (colorFilteredList.isNotEmpty()) {
+                                ExposedDropdownMenu(
+                                    expanded = isColorExpanded,
+                                    onDismissRequest = { isColorExpanded = false },
+                                    modifier = Modifier
+                                        .exposedDropdownSize()
+                                        .requiredSizeIn(maxHeight = 200.dp)
+                                ) {
+                                    colorFilteredList.forEach { colorName ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(text = colorName)
+                                                    ColorBox(colorName = colorName, size = ColorBoxDefaults.sizeSmall)
+                                                }
+                                            },
+                                            onClick = {
+                                                color = colorName
+                                                isColorExpanded = false
+                                            },
+                                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // TODO only show if color isn't transparent
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        ColorBox(
+                            colorName = color,
+                            size = ColorBoxDefaults.sizeMedium,
+                            modifier = Modifier.clickable { showColorPicker = true }
+                        )
+                    }
+                }
+
+                // Starting Position Field
+                if (showPosition) {
+                    OutlinedTextField(
+                        value = startingPosition,
+                        onValueChange = { startingPosition = it },
+                        label = { Text(stringResource(R.string.starting_position)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_baseline_sort_24),
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { isPositionNumeric = !isPositionNumeric }) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (isPositionNumeric) R.drawable.ic_baseline_dialpad_24
+                                        else R.drawable.ic_baseline_keyboard_24
+                                    ),
+                                    contentDescription = null
+                                )
+                            }
+                        },
+                        singleLine = true,
+                        keyboardOptions = if (isPositionNumeric) {
+                            KeyboardOptions(keyboardType = KeyboardType.Number)
+                        } else {
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                keyboardType = KeyboardType.Text
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(positionFocusRequester)
+                    )
+                }
+
+                // Score Field
+                if (showScore) {
+                    OutlinedTextField(
+                        value = score,
+                        onValueChange = { score = it },
+                        label = { Text(stringResource(R.string.score)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_baseline_emoji_events_24),
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = {
+                            // TODO update all ic_baseline_ drawables
+                            IconButton(onClick = { isScoreNumeric = !isScoreNumeric }) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (isScoreNumeric) R.drawable.ic_baseline_dialpad_24
+                                        else R.drawable.ic_baseline_keyboard_24
+                                    ),
+                                    contentDescription = null
+                                )
+                            }
+                        },
+                        singleLine = true,
+                        keyboardOptions = if (isScoreNumeric) {
+                            KeyboardOptions(keyboardType = KeyboardType.Number)
+                        } else {
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                keyboardType = KeyboardType.Text
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(scoreFocusRequester)
+                    )
+                }
+
+                // Rating Field
+                if (showRating) {
+                    // TODO use textFieldState everywhere
+                    OutlinedTextField(
+                        value = ratingText,
+                        onValueChange = { ratingText = it },
+                        label = { Text(stringResource(R.string.rating)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_baseline_star_rate_24),
+                                contentDescription = null
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(ratingFocusRequester)
+                        // TODO perform validation of 1 - 10?
+                    )
+                }
+
+                // New Switch
+                if (showNew) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.new_label),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Switch(
+                            checked = isNew,
+                            onCheckedChange = { isNew = it }
+                        )
+                    }
+                }
+
+                // Win Switch
+                if (showWin) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.win),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Switch(
+                            checked = isWin,
+                            onCheckedChange = { isWin = it }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(72.dp))
+            }
+        }
+    }
+
+    if (showDiscardDialog) {
+        val playerResString = stringResource(R.string.player)
+        val playerLowerName = remember(playerResString) { playerResString.lowercase(Locale.getDefault()) }
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            text = {
+                Text(
+                    stringResource(
+                        if (isNewPlayer) R.string.discard_new_message else R.string.discard_changes_message,
+                        playerLowerName
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.keep_editing))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardDialog = false
+                        onCancelResult()
+                    }
+                ) {
+                    Text(stringResource(R.string.discard))
+                }
+            }
+        )
+    }
+
+    if (showAddFieldDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddFieldDialog = false },
+            title = { Text(stringResource(R.string.add_field)) },
+            text = {
+                Column {
+                    addableFields.forEach { fieldName ->
+                        Text(
+                            text = fieldName,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showAddFieldDialog = false
+                                    when (fieldName) {
+                                        teamColorLabel -> {
+                                            userHasShownTeamColor = true
+                                            teamColorFocusRequester.requestFocus()
+                                        }
+                                        startingPositionLabel -> {
+                                            userHasShownPosition = true
+                                            positionFocusRequester.requestFocus()
+                                        }
+                                        scoreLabel -> {
+                                            userHasShownScore = true
+                                            scoreFocusRequester.requestFocus()
+                                        }
+                                        ratingLabel -> {
+                                            userHasShownRating = true
+                                            ratingFocusRequester.requestFocus()
+                                        }
+                                        newLabel -> {
+                                            userHasShownNew = true
+                                            isNew = true
+                                        }
+                                        winLabel -> {
+                                            userHasShownWin = true
+                                            isWin = true
+                                        }
+                                    }
+                                    FirebaseAnalytics.getInstance(context).logEvent("AddField") {
+                                        param(FirebaseAnalytics.Param.CONTENT_TYPE, "Player")
+                                        param(FirebaseAnalytics.Param.ITEM_NAME, fieldName)
+                                    }
+                                }
+                                .padding(vertical = 12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAddFieldDialog = false }) {
+                    Text(stringResource(R.string.close))
+                }
+            }
+        )
+    }
+
+    if (showColorPicker) {
+        LogPlayPlayerColorPickerDialog(
+            title = stringResource(R.string.team_color),
+            onDismissRequest = { showColorPicker = false },
+            featuredColors = colors,
+            selectedColor = color,
+            disabledColors = usedColors,
+            onColorSelected = { (colorName, _) ->
+                color = colorName
+                showColorPicker = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun HeaderView(
+    gameName: String,
+    heroImageUrl: String,
+    autoPosition: Int,
+    modifier: Modifier = Modifier,
+) {
+    val hasAutoPosition = autoPosition != PlayPlayer.SEAT_UNKNOWN
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(dimensionResource(R.dimen.image_header_height))
+            .background(colorResource(R.color.no_image))
+    ) {
+        if (heroImageUrl.isNotEmpty()) {
+            AsyncImage(
+                model = heroImageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0x60000000)) // TODO this is just alpha?
+                .padding(
+                    start = dimensionResource(R.dimen.material_indent_horizontal),
+                    end = dimensionResource(R.dimen.material_margin_horizontal)
+                ),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (hasAutoPosition) {
+                Column {
+                    Text(
+                        text = gameName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White, // TODO onSomething
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(R.string.generic_player, autoPosition),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.8f) // TODO onSomethingVariant
+                    )
+                }
+            } else {
+                Text(
+                    text = gameName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White, // TODO onSomething
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerDropdownRow(
+    title: String,
+    subtitle: String,
+    avatarUrl: String?,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(vertical = 4.dp)
+    ) {
+        AsyncImage(
+            model = avatarUrl,
+            contentDescription = null,
+            placeholder = painterResource(R.drawable.person_image_empty),
+            error = painterResource(R.drawable.person_image_empty),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            if (title.isNotEmpty()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+private data class PlayerNameResult(
+    val title: String,
+    val subtitle: String,
+    val avatarUrl: String?,
+    val username: String,
+    val nickname: String,
+)
+
+private data class BuddyNameResult(
+    val title: String,
+    val subtitle: String,
+    val avatarUrl: String?,
+    val username: String,
+    val nickname: String,
+)
+
+@PreviewLightDark
+@Preview(showBackground = true)
+@Composable
+private fun LogPlayerContentPreview() {
+    BggAppTheme {
+        LogPlayerContent(
+            gameName = "Puerto Rico",
+            heroImageUrl = "",
+            autoPosition = PlayPlayer.SEAT_UNKNOWN,
+            position = 0,
+            initialPlayer = PlayPlayer(
+                name = "John Doe",
+                username = "johndoe",
+                color = "Blue",
+                startingPosition = "1",
+                score = "100",
+                rating = 8.0,
+                isNew = false,
+                isWin = true,
+            ),
+            originalPlayer = PlayPlayer(),
+            usedColors = listOf("Red", "Green"),
+            isRequestingToEndPlay = false,
+            fabColorInt = 0,
+            isNewPlayer = false,
+            colors = listOf("Blue", "Red", "Green", "Yellow"),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun LogPlayerContentAutoPositionPreview() {
+    BggAppTheme {
+        LogPlayerContent(
+            gameName = "Puerto Rico",
+            heroImageUrl = "",
+            autoPosition = 1,
+            position = 0,
+            initialPlayer = PlayPlayer(
+                name = "Jane Smith",
+                username = "janesmith",
+                color = "Red",
+                startingPosition = "1",
+                score = "95",
+                rating = 9.0,
+                isNew = true,
+                isWin = false,
+            ),
+            originalPlayer = PlayPlayer(),
+            usedColors = listOf("Blue"),
+            isRequestingToEndPlay = false,
+            fabColorInt = 0,
+            isNewPlayer = true,
+            colors = listOf("Blue", "Red", "Green", "Yellow"),
+        )
     }
 }
