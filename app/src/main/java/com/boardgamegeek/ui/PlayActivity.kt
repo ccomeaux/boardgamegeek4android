@@ -173,6 +173,7 @@ class PlayActivity : BaseActivity() {
                                     TextButton(
                                         onClick = {
                                             viewModel.discard()
+                                            dialogType = null
                                         },
                                     ) {
                                         Text(stringResource(R.string.discard))
@@ -491,7 +492,7 @@ private fun PlayContent(
     ) {
         val horizontalPadding = Modifier.padding(horizontal = 16.dp)
         item {
-            // TODO the image should load with without showing, then show once loaded successfully; hiding it now will cause it to not load
+            // TODO the image should load without showing, then show once loaded successfully; hiding it now will cause it to not load
             var showImage by remember { mutableStateOf(true) }
             AnimatedVisibility(
                 showImage,

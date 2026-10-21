@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.boardgamegeek.ui
 
@@ -24,12 +24,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.Play
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.GamePlaysViewModel
 import com.boardgamegeek.util.XmlApiMarkupConverter
 import dagger.hilt.android.AndroidEntryPoint
@@ -78,44 +80,31 @@ class GamePlaysActivity : BaseActivity() {
                 }
             }
 
-            Scaffold(
-                topBar = {
-                    GamePlaysTopBar(
-                        gameName,
-                        playCount = plays?.values?.sumOf { list -> list.sumOf { play -> play.quantity } } ?: 0,
-                        refreshTimestamp = refreshTimestamp,
-                        onUpClick = {
-                            GameActivity.startUp(this, gameId, gameName, thumbnailUrl, heroImageUrl)
-                            finish()
-                        }
-                    )
-                },
-                snackbarHost = { SnackbarHost(snackbarHostState) },
-                floatingActionButton = {
-                    Fab(
-                        stringResource(R.string.menu_log_play),
-                        painterResource(R.drawable.log_play_24px),
-                        iconColor,
-                        onClick = {
-                            when (preferences().logPlayPreference()) {
-                                LOG_PLAY_TYPE_FORM -> LogPlayActivity.logPlay(
-                                    this,
-                                    gameId,
-                                    gameName,
-                                    heroImageUrl,
-                                    arePlayersCustomSorted
-                                )
-                                LOG_PLAY_TYPE_QUICK -> viewModel.logQuickPlay(gameId, gameName)
-                                LOG_PLAY_TYPE_WIZARD -> NewPlayActivity.start(this, gameId, gameName)
-                            }
-                        }
-                    )
-                }
-            ) { contentPadding ->
-                PlaysScreen(
-                    plays,
+            BggAppTheme {
+                GamePlaysContent(
+                    gameName = gameName,
+                    plays = plays,
                     isRefreshing = isRefreshing,
-                    contentPadding,
+                    refreshTimestamp = refreshTimestamp,
+                    iconColor = iconColor,
+                    snackbarHostState = snackbarHostState,
+                    onUpClick = {
+                        GameActivity.startUp(this, gameId, gameName, thumbnailUrl, heroImageUrl)
+                        finish()
+                    },
+                    onLogPlay = {
+                        when (preferences().logPlayPreference()) {
+                            LOG_PLAY_TYPE_FORM -> LogPlayActivity.logPlay(
+                                this,
+                                gameId,
+                                gameName,
+                                heroImageUrl,
+                                arePlayersCustomSorted
+                            )
+                            LOG_PLAY_TYPE_QUICK -> viewModel.logQuickPlay(gameId, gameName)
+                            LOG_PLAY_TYPE_WIZARD -> NewPlayActivity.start(this, gameId, gameName)
+                        }
+                    },
                     onRefresh = { viewModel.refresh() },
                 )
             }
@@ -160,6 +149,46 @@ class GamePlaysActivity : BaseActivity() {
                 KEY_ICON_COLOR to iconColor,
             )
         }
+    }
+}
+
+@Composable
+private fun GamePlaysContent(
+    gameName: String,
+    plays: Map<String, List<Play>>?,
+    isRefreshing: Boolean = false,
+    refreshTimestamp: Long = 0L,
+    iconColor: Int = Color.Transparent.toArgb(),
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onUpClick: () -> Unit = {},
+    onLogPlay: () -> Unit = {},
+    onRefresh: () -> Unit = {},
+) {
+    Scaffold(
+        topBar = {
+            GamePlaysTopBar(
+                gameName = gameName,
+                playCount = plays?.values?.sumOf { list -> list.sumOf { play -> play.quantity } } ?: 0,
+                refreshTimestamp = refreshTimestamp,
+                onUpClick = onUpClick,
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            Fab(
+                text = stringResource(R.string.menu_log_play),
+                iconPainter = painterResource(R.drawable.log_play_24px),
+                color = iconColor,
+                onClick = onLogPlay,
+            )
+        }
+    ) { contentPadding ->
+        PlaysScreen(
+            plays = plays,
+            isRefreshing = isRefreshing,
+            contentPadding = contentPadding,
+            onRefresh = onRefresh,
+        )
     }
 }
 
@@ -282,3 +311,53 @@ private fun PlaysScreen(
         }
     }
 }
+
+@PreviewLightDark
+@Composable
+private fun GamePlaysContentPreview() {
+    BggAppTheme {
+        GamePlaysContent(
+            gameName = "Catan",
+            plays = samplePlaysMap,
+            refreshTimestamp = System.currentTimeMillis(),
+        )
+    }
+}
+
+private val samplePlaysMap = mapOf(
+    "2024" to listOf(
+        Play(
+            internalId = 1L,
+            playId = 1001,
+            dateInMillis = 1718610000000L,
+            gameId = 13,
+            gameName = "Catan",
+            quantity = 1,
+            length = 60,
+            location = "Home",
+        ),
+        Play(
+            internalId = 2L,
+            playId = 1002,
+            dateInMillis = 1718523600000L,
+            gameId = 13,
+            gameName = "Catan",
+            quantity = 2,
+            length = 90,
+            location = "Game Club",
+        ),
+    ),
+    "2023" to listOf(
+        Play(
+            internalId = 3L,
+            playId = 1003,
+            dateInMillis = 1687000000000L,
+            gameId = 13,
+            gameName = "Catan",
+            quantity = 1,
+            length = 45,
+            location = "Friend's House",
+        ),
+    )
+)
+
