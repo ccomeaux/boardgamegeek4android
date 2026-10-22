@@ -7,12 +7,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -48,6 +53,7 @@ import com.boardgamegeek.ui.compose.ColorBox
 import com.boardgamegeek.ui.compose.ColorBoxDefaults
 import com.boardgamegeek.ui.dialog.LogPlayPlayerColorPickerDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
+import com.boardgamegeek.ui.theme.extendedColorScheme
 import com.boardgamegeek.ui.viewmodel.LogPlayerViewModel
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.logEvent
@@ -282,14 +288,20 @@ private fun LogPlayerContent(
     val context = LocalContext.current
     val hasAutoPosition = autoPosition != PlayPlayer.SEAT_UNKNOWN
 
-    var name by rememberSaveable { mutableStateOf(initialPlayer.name) }
-    var username by rememberSaveable { mutableStateOf(initialPlayer.username) }
-    var color by rememberSaveable { mutableStateOf(initialPlayer.color) }
-    var startingPosition by rememberSaveable { mutableStateOf(initialPlayer.startingPosition) }
-    var score by rememberSaveable { mutableStateOf(initialPlayer.score) }
-    var ratingText by rememberSaveable {
-        mutableStateOf(if (initialPlayer.rating == PlayPlayer.DEFAULT_RATING) "" else initialPlayer.rating.toString())
-    }
+    val nameState = rememberTextFieldState(initialPlayer.name)
+    val usernameState = rememberTextFieldState(initialPlayer.username)
+    val colorState = rememberTextFieldState(initialPlayer.color)
+    val startingPositionState = rememberTextFieldState(initialPlayer.startingPosition)
+    val scoreState = rememberTextFieldState(initialPlayer.score)
+    val ratingState = rememberTextFieldState(if (initialPlayer.rating == PlayPlayer.DEFAULT_RATING) "" else initialPlayer.rating.toString())
+
+    val name = nameState.text.toString()
+    val username = usernameState.text.toString()
+    val color = colorState.text.toString()
+    val startingPosition = startingPositionState.text.toString()
+    val score = scoreState.text.toString()
+    val ratingText = ratingState.text.toString()
+
     var isNew by rememberSaveable { mutableStateOf(initialPlayer.isNew) }
     var isWin by rememberSaveable { mutableStateOf(initialPlayer.isWin) }
 
@@ -320,7 +332,7 @@ private fun LogPlayerContent(
     var showColorPicker by remember { mutableStateOf(false) }
 
     val currentPlayer = remember(name, username, color, startingPosition, score, ratingText, isNew, isWin) {
-        PlayPlayer(
+        initialPlayer.copy(
             name = name.trim(),
             username = username.trim(),
             color = color.trim(),
@@ -333,7 +345,15 @@ private fun LogPlayerContent(
     }
 
     // TODO delete this section? I think it's duplicating logic
-    LaunchedEffect(currentPlayer, userHasShownTeamColor, userHasShownPosition, userHasShownScore, userHasShownRating, userHasShownNew, userHasShownWin) {
+    LaunchedEffect(
+        currentPlayer,
+        userHasShownTeamColor,
+        userHasShownPosition,
+        userHasShownScore,
+        userHasShownRating,
+        userHasShownNew,
+        userHasShownWin
+    ) {
         LogPlayerActivity.currentSavedPlayer = currentPlayer
         LogPlayerActivity.currentSavedUserHasShownTeamColor = userHasShownTeamColor
         LogPlayerActivity.currentSavedUserHasShownPosition = userHasShownPosition
@@ -348,7 +368,7 @@ private fun LogPlayerContent(
     }
 
     val onCancel = {
-        if (currentPlayer == originalPlayer) {
+        if (currentPlayer.copy(userId = null, uiId = 0, internalId = 0) == originalPlayer.copy(userId = null, uiId = 0, internalId = 0)) {
             onCancelResult()
         } else {
             showDiscardDialog = true
@@ -357,6 +377,7 @@ private fun LogPlayerContent(
 
     BackHandler { onCancel() }
 
+    // TODO we should show if the property starts out set; otherwise, deleting a color will make the field disappear
     val prefs = remember { context.preferences() }
     val showTeamColor = prefs.showLogPlayerTeamColor() || userHasShownTeamColor || color.isNotEmpty()
     val showPosition = !hasAutoPosition && (prefs.showLogPlayerPosition() || userHasShownPosition || startingPosition.isNotEmpty())
@@ -406,8 +427,8 @@ private fun LogPlayerContent(
                 navigationIcon = {
                     TextButton(onClick = onCancel) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_baseline_clear_24),
-                            contentDescription = stringResource(R.string.cancel)
+                            painter = painterResource(R.drawable.close_24px),
+                            contentDescription = stringResource(R.string.close)
                         )
                     }
                 },
@@ -415,11 +436,8 @@ private fun LogPlayerContent(
                     Button(onClick = onSave) {
                         Text(stringResource(R.string.save))
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                 },
-                // TODO we probably shouldn't color this...
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                )
             )
         },
         // TODO Look to replace this with a FAB Menu = https://m3.material.io/components/fab-menu/specs
@@ -430,7 +448,7 @@ private fun LogPlayerContent(
                     containerColor = fabColor,
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_baseline_add_24),
+                        painter = painterResource(R.drawable.add_24px),
                         contentDescription = stringResource(R.string.add_field)
                     )
                 }
@@ -473,10 +491,10 @@ private fun LogPlayerContent(
                     val userListFiltered = if (name.isEmpty()) users else {
                         users.filter {
                             it.username.contains(name, ignoreCase = true) ||
-                                it.firstName.contains(name, ignoreCase = true) ||
-                                it.lastName.contains(name, ignoreCase = true) ||
-                                it.fullName.contains(name, ignoreCase = true) ||
-                                it.playNickname.contains(name, ignoreCase = true)
+                                    it.firstName.contains(name, ignoreCase = true) ||
+                                    it.lastName.contains(name, ignoreCase = true) ||
+                                    it.fullName.contains(name, ignoreCase = true) ||
+                                    it.playNickname.contains(name, ignoreCase = true)
                         }
                     }
                     val usernames = playerResults.map { it.username }.toSet()
@@ -500,22 +518,18 @@ private fun LogPlayerContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     OutlinedTextField(
-                        value = name,
-                        onValueChange = {
-                            name = it
-                            isNameExpanded = true
-                        },
+                        state = nameState,
                         label = { Text(stringResource(R.string.player_name)) },
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_baseline_face_24),
+                                painter = painterResource(R.drawable.face_24px),
                                 contentDescription = null
                             )
                         },
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = isNameExpanded)
                         },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             keyboardType = KeyboardType.Text
@@ -542,9 +556,9 @@ private fun LogPlayerContent(
                                         )
                                     },
                                     onClick = {
-                                        name = result.nickname
+                                        nameState.setTextAndPlaceCursorAtEnd(result.nickname)
                                         if (result.username.isNotBlank()) {
-                                            username = result.username
+                                            usernameState.setTextAndPlaceCursorAtEnd(result.username)
                                         }
                                         isNameExpanded = false
                                     },
@@ -596,22 +610,18 @@ private fun LogPlayerContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     OutlinedTextField(
-                        value = username,
-                        onValueChange = {
-                            username = it
-                            isUsernameExpanded = true
-                        },
+                        state = usernameState,
                         label = { Text(stringResource(R.string.username)) },
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_baseline_person_24),
+                                painter = painterResource(R.drawable.person_24px),
                                 contentDescription = null
                             )
                         },
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = isUsernameExpanded)
                         },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -635,9 +645,9 @@ private fun LogPlayerContent(
                                         )
                                     },
                                     onClick = {
-                                        username = result.username
+                                        usernameState.setTextAndPlaceCursorAtEnd(result.username)
                                         if (result.nickname.isNotBlank()) {
-                                            name = result.nickname
+                                            nameState.setTextAndPlaceCursorAtEnd(result.nickname)
                                         }
                                         isUsernameExpanded = false
                                     },
@@ -667,22 +677,18 @@ private fun LogPlayerContent(
                             modifier = Modifier.weight(1f)
                         ) {
                             OutlinedTextField(
-                                value = color,
-                                onValueChange = {
-                                    color = it
-                                    isColorExpanded = true
-                                },
+                                state = colorState,
                                 label = { Text(stringResource(R.string.team_color)) },
                                 leadingIcon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_baseline_color_lens_24),
+                                        painter = painterResource(R.drawable.color_24px),
                                         contentDescription = null
                                     )
                                 },
                                 trailingIcon = {
                                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = isColorExpanded)
                                 },
-                                singleLine = true,
+                                lineLimits = TextFieldLineLimits.SingleLine,
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Sentences,
                                     keyboardType = KeyboardType.Text
@@ -713,7 +719,7 @@ private fun LogPlayerContent(
                                                 }
                                             },
                                             onClick = {
-                                                color = colorName
+                                                colorState.setTextAndPlaceCursorAtEnd(colorName)
                                                 isColorExpanded = false
                                             },
                                             contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
@@ -723,26 +729,25 @@ private fun LogPlayerContent(
                             }
                         }
 
-                        // TODO only show if color isn't transparent
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        ColorBox(
-                            colorName = color,
-                            size = ColorBoxDefaults.sizeMedium,
-                            modifier = Modifier.clickable { showColorPicker = true }
-                        )
+                        AnimatedVisibility(color.isKnownColor()) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            ColorBox(
+                                colorName = color,
+                                size = ColorBoxDefaults.sizeMedium,
+                                modifier = Modifier.clickable { showColorPicker = true }
+                            )
+                        }
                     }
                 }
 
                 // Starting Position Field
                 if (showPosition) {
                     OutlinedTextField(
-                        value = startingPosition,
-                        onValueChange = { startingPosition = it },
+                        state = startingPositionState,
                         label = { Text(stringResource(R.string.starting_position)) },
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_baseline_sort_24),
+                                painter = painterResource(R.drawable.sort_24px),
                                 contentDescription = null
                             )
                         },
@@ -750,14 +755,14 @@ private fun LogPlayerContent(
                             IconButton(onClick = { isPositionNumeric = !isPositionNumeric }) {
                                 Icon(
                                     painter = painterResource(
-                                        if (isPositionNumeric) R.drawable.ic_baseline_dialpad_24
-                                        else R.drawable.ic_baseline_keyboard_24
+                                        if (isScoreNumeric) R.drawable.dialpad_24px
+                                        else R.drawable.keyboard_keys_24px
                                     ),
                                     contentDescription = null
                                 )
                             }
                         },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = if (isPositionNumeric) {
                             KeyboardOptions(keyboardType = KeyboardType.Number)
                         } else {
@@ -775,28 +780,26 @@ private fun LogPlayerContent(
                 // Score Field
                 if (showScore) {
                     OutlinedTextField(
-                        value = score,
-                        onValueChange = { score = it },
+                        state = scoreState,
                         label = { Text(stringResource(R.string.score)) },
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_baseline_emoji_events_24),
+                                painter = painterResource(R.drawable.trophy_24px),
                                 contentDescription = null
                             )
                         },
                         trailingIcon = {
-                            // TODO update all ic_baseline_ drawables
                             IconButton(onClick = { isScoreNumeric = !isScoreNumeric }) {
                                 Icon(
                                     painter = painterResource(
-                                        if (isScoreNumeric) R.drawable.ic_baseline_dialpad_24
-                                        else R.drawable.ic_baseline_keyboard_24
+                                        if (isScoreNumeric) R.drawable.dialpad_24px
+                                        else R.drawable.keyboard_keys_24px
                                     ),
                                     contentDescription = null
                                 )
                             }
                         },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = if (isScoreNumeric) {
                             KeyboardOptions(keyboardType = KeyboardType.Number)
                         } else {
@@ -811,25 +814,33 @@ private fun LogPlayerContent(
                     )
                 }
 
+                // TODO move to common code
+                val ratingIsValid by remember {
+                    derivedStateOf {
+                        val text = ratingState.text.toString()
+                        if (text.isEmpty()) return@derivedStateOf true
+                        val ratingValue = text.toDoubleOrNull()
+                        ratingValue == null || ratingValue in 1.0..10.0
+                    }
+                }
+
                 // Rating Field
                 if (showRating) {
-                    // TODO use textFieldState everywhere
                     OutlinedTextField(
-                        value = ratingText,
-                        onValueChange = { ratingText = it },
+                        state = ratingState,
                         label = { Text(stringResource(R.string.rating)) },
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_baseline_star_rate_24),
+                                painter = painterResource(R.drawable.star_rate_24px),
                                 contentDescription = null
                             )
                         },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        isError = !ratingIsValid,
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(ratingFocusRequester)
-                        // TODO perform validation of 1 - 10?
                     )
                 }
 
@@ -975,7 +986,7 @@ private fun LogPlayerContent(
             selectedColor = color,
             disabledColors = usedColors,
             onColorSelected = { (colorName, _) ->
-                color = colorName
+                colorState.setTextAndPlaceCursorAtEnd(colorName)
                 showColorPicker = false
             }
         )
@@ -994,12 +1005,14 @@ private fun HeaderView(
         modifier = modifier
             .fillMaxWidth()
             .height(dimensionResource(R.dimen.image_header_height))
-            .background(colorResource(R.color.no_image))
+//            .background(colorResource(R.color.no_image))
     ) {
         if (heroImageUrl.isNotEmpty()) {
             AsyncImage(
                 model = heroImageUrl,
                 contentDescription = null,
+                error = ColorPainter(colorResource(R.color.no_image)),
+                placeholder = ColorPainter(colorResource(R.color.no_image)),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -1007,7 +1020,7 @@ private fun HeaderView(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0x60000000)) // TODO this is just alpha?
+                .background(Color.Black.copy(alpha = 0.4f))
                 .padding(
                     start = dimensionResource(R.dimen.material_indent_horizontal),
                     end = dimensionResource(R.dimen.material_margin_horizontal)
@@ -1019,21 +1032,21 @@ private fun HeaderView(
                     Text(
                         text = gameName,
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White, // TODO onSomething
+                        color = MaterialTheme.extendedColorScheme.current.onDarkSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = stringResource(R.string.generic_player, autoPosition),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.8f) // TODO onSomethingVariant
+                        color = MaterialTheme.extendedColorScheme.current.onDarkSurfaceVariant,
                     )
                 }
             } else {
                 Text(
                     text = gameName,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White, // TODO onSomething
+                    color = MaterialTheme.extendedColorScheme.current.onDarkSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
