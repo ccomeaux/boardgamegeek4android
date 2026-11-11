@@ -1,8 +1,10 @@
 package com.boardgamegeek.ui.compose
 
+import android.content.res.Configuration
 import androidx.annotation.ColorInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
@@ -82,14 +84,28 @@ fun ColorBox(
     content: @Composable BoxScope.(Color) -> Unit = {},
 ) {
     val extendedColorScheme = MaterialTheme.extendedColorScheme.current
-    val backgroundColor = remember(colorRgb) { Color(colorRgb) }
-    val borderColor = remember(backgroundColor) { backgroundColor.darkenColor() }
-    val onColor = remember(backgroundColor, extendedColorScheme, isDisabled) {
-        val color = backgroundColor.getTextColor(extendedColorScheme)
-        if (isDisabled) color.copy(alpha = 0.5f) else color
+    val darkTheme = isSystemInDarkTheme()
+    val backgroundColor = remember(colorRgb) {
+        if (colorRgb == 0) Color.Transparent else Color(colorRgb)
+    }
+    val borderColor = remember(backgroundColor, darkTheme) {
+        if (backgroundColor == Color.Transparent)
+            if (darkTheme) Color.White else Color.Black
+        else
+            backgroundColor.darkenColor()
+    }
+    val onColor = remember(backgroundColor, extendedColorScheme, isDisabled, darkTheme) {
+        if (backgroundColor == Color.Transparent)
+            if (darkTheme) Color.White else Color.Black
+        else {
+            val color = backgroundColor.getTextColor(extendedColorScheme)
+            if (isDisabled) color.copy(alpha = 0.5f) else color
+        }
     }
     val backgroundModifier = remember(backgroundColor, isDisabled) {
-        if (isDisabled) {
+        if (backgroundColor == Color.Transparent) {
+            Modifier
+        } else if (isDisabled) {
             val grayish = lerp(backgroundColor, Color.Gray, 0.5f)
             Modifier.background(grayish)
         } else {
@@ -111,6 +127,7 @@ fun ColorBox(
 }
 
 @Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun ColorBoxPreviewRgb(
     @PreviewParameter(ColorRgbProvider::class) color: Int
@@ -137,6 +154,7 @@ class ColorRgbProvider : PreviewParameterProvider<Int> {
 }
 
 @Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun ColorBoxPreviewName(
     @PreviewParameter(ColorNameProvider::class) color: String

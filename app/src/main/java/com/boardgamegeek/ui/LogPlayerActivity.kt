@@ -51,6 +51,7 @@ import com.boardgamegeek.model.User
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.ui.compose.ColorBox
 import com.boardgamegeek.ui.compose.ColorBoxDefaults
+import com.boardgamegeek.ui.compose.getTextColor
 import com.boardgamegeek.ui.dialog.LogPlayPlayerColorPickerDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
@@ -418,7 +419,16 @@ private fun LogPlayerContent(
         }
     }
 
-    val fabColor = if (fabColorInt != 0) Color(fabColorInt) else MaterialTheme.colorScheme.primary
+    val extendedColorScheme = MaterialTheme.extendedColorScheme.current
+    val fabContainerColor: Color? = remember(fabColorInt) {
+        if (fabColorInt != 0) {
+            Color(fabColorInt)
+        } else {
+            null
+        }
+    }
+    val containerColor = fabContainerColor ?: MaterialTheme.colorScheme.primaryContainer
+    val contentColor = fabContainerColor?.getTextColor(extendedColorScheme) ?: MaterialTheme.colorScheme.onPrimaryContainer
 
     Scaffold(
         topBar = {
@@ -445,7 +455,9 @@ private fun LogPlayerContent(
             if (addableFields.isNotEmpty()) {
                 FloatingActionButton(
                     onClick = { showAddFieldDialog = true },
-                    containerColor = fabColor,
+                    containerColor = containerColor,
+                    contentColor = contentColor,
+                    modifier = Modifier.imePadding(),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.add_24px),
@@ -1005,7 +1017,6 @@ private fun HeaderView(
         modifier = modifier
             .fillMaxWidth()
             .height(dimensionResource(R.dimen.image_header_height))
-//            .background(colorResource(R.color.no_image))
     ) {
         if (heroImageUrl.isNotEmpty()) {
             AsyncImage(

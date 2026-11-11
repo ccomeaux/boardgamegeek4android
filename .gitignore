@@ -86,3 +86,4 @@ deploymentTargetSelector.xml
 
 # AI Agent
 .artifacts/
+.idea/inspectionProfiles/profiles_settings.xml

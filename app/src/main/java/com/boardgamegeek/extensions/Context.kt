@@ -7,18 +7,16 @@ import android.content.*
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.PackageInfoFlags
-import android.graphics.Bitmap
 import android.os.Build
-import android.text.Html
 import android.text.SpannedString
 import android.widget.Toast
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.os.bundleOf
+import androidx.core.text.HtmlCompat
 import androidx.core.text.htmlEncode
+import androidx.core.text.parseAsHtml
+import androidx.core.text.toHtml
 import androidx.preference.PreferenceManager
 import androidx.work.Constraints
 import androidx.work.NetworkType
@@ -32,18 +30,17 @@ fun Context.preferences(name: String? = null): SharedPreferences = if (name.isNu
 else
     this.getSharedPreferences(name, Context.MODE_PRIVATE)
 
-@Suppress("DEPRECATION")
 fun Context.getText(@StringRes id: Int, vararg args: Any): CharSequence {
     val encodedArgs = encodeArgs(args)
-    val htmlString = String.format(Html.toHtml(SpannedString(getText(id))), *encodedArgs.toTypedArray())
-    return Html.fromHtml(htmlString).trimTrailingWhitespace()
+    val htmlString = String.format(SpannedString(getText(id)).toHtml(), *encodedArgs.toTypedArray())
+    return htmlString.parseAsHtml(HtmlCompat.FROM_HTML_MODE_LEGACY).trimTrailingWhitespace()
 }
 
 private fun encodeArgs(args: Array<out Any?>): List<Any?> {
     val encodedArgs = mutableListOf<Any?>()
     for (i in args.indices) {
         val arg = args[i]
-        encodedArgs.add(if (arg is String) arg.htmlEncode() else arg)
+        encodedArgs.add((arg as? String)?.htmlEncode() ?: arg)
     }
     return encodedArgs
 }
@@ -52,6 +49,7 @@ fun PackageManager.getPackageInfoCompat(packageName: String, flags: Int = 0): Pa
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         getPackageInfo(packageName, PackageInfoFlags.of(flags.toLong()))
     } else {
+        @Suppress("DEPRECATION")
         getPackageInfo(packageName, flags)
     }
 
@@ -93,7 +91,10 @@ inline fun <reified T : Any> Context.intentFor(vararg params: Pair<String, Any?>
 
 fun <T> Context.createIntent(clazz: Class<out T>, params: Array<out Pair<String, Any?>>): Intent {
     val intent = Intent(this, clazz)
-    if (params.isNotEmpty()) intent.putExtras(bundleOf(*params))
+    if (params.isNotEmpty()) {
+        @Suppress("DEPRECATION")
+        intent.putExtras(bundleOf(*params))
+    }
     return intent
 }
 
@@ -109,18 +110,6 @@ inline fun Context.toast(message: CharSequence): Toast = Toast
         show()
     }
 
-inline fun Context.longToast(message: Int): Toast = Toast
-    .makeText(this, message, Toast.LENGTH_LONG)
-    .apply {
-        show()
-    }
-
-fun Context.getBitmap(@DrawableRes resId: Int, tintColor: Int? = null): Bitmap {
-    return AppCompatResources.getDrawable(this, resId)!!.apply {
-        tintColor?.let { setTint(it) }
-    }.toBitmap()
-}
-
 fun Context.createStatusMap() = resources.getStringArray(R.array.pref_sync_status_values)
     .zip(resources.getStringArray(R.array.pref_sync_status_entries))
     .toMap()
@@ -128,9 +117,7 @@ fun Context.createStatusMap() = resources.getStringArray(R.array.pref_sync_statu
 fun Context.getActivity(): AppCompatActivity? {
     var currentContext = this
     while (currentContext is ContextWrapper) {
-        if (currentContext is AppCompatActivity) {
-            return currentContext
-        }
+        if (currentContext is AppCompatActivity) return currentContext
         currentContext = currentContext.baseContext
     }
     return null
