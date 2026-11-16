@@ -5,65 +5,64 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.widget.doAfterTextChanged
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.recyclerview.widget.RecyclerView
 import com.boardgamegeek.R
-import com.boardgamegeek.databinding.FragmentNewPlayLocationsBinding
-import com.boardgamegeek.databinding.RowNewPlayLocationBinding
-import com.boardgamegeek.extensions.clearText
-import com.boardgamegeek.extensions.fadeIn
-import com.boardgamegeek.extensions.fadeOut
-import com.boardgamegeek.extensions.inflate
 import com.boardgamegeek.model.Location
-import com.boardgamegeek.ui.adapter.AutoUpdatableAdapter
+import com.boardgamegeek.ui.compose.ListItemPrimaryText
+import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlin.properties.Delegates
 
 @AndroidEntryPoint
 class NewPlayLocationsFragment : Fragment() {
-    private var _binding: FragmentNewPlayLocationsBinding? = null
-    private val binding get() = _binding!!
     private val viewModel by activityViewModels<NewPlayViewModel>()
-    private val adapter: LocationsAdapter by lazy {
-        LocationsAdapter {
-            setLocation(it.name)
-        }
-    }
 
-    @Suppress("RedundantNullableReturnType")
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        _binding = FragmentNewPlayLocationsBinding.inflate(inflater, container, false)
-        return binding.root
-    }
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val locations by viewModel.locations.observeAsState(emptyList())
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        binding.recyclerView.setHasFixedSize(true)
-        binding.recyclerView.adapter = adapter
-
-        viewModel.locations.observe(viewLifecycleOwner) {
-            adapter.locations = it
-            binding.recyclerView.fadeIn()
-            if (it.isEmpty()) {
-                if (binding.filterEditText.text.isNullOrBlank()) {
-                    binding.emptyView.setText(R.string.empty_new_play_locations)
-                } else {
-                    binding.emptyView.setText(R.string.empty_new_play_locations_filter)
+                BggAppTheme {
+                    NewPlayLocationsScreen(
+                        locations = locations,
+                        onFilterChanged = { filter ->
+                            viewModel.filterLocations(filter)
+                        },
+                        onLocationSelected = { locationName ->
+                            viewModel.setLocation(locationName)
+                        },
+                    )
                 }
-                binding.emptyView.fadeIn()
-            } else {
-                binding.emptyView.fadeOut()
             }
-        }
-
-        binding.filterEditText.doAfterTextChanged { viewModel.filterLocations(it.toString()) }
-
-        binding.next.setOnClickListener {
-            setLocation(binding.filterEditText.text.toString())
         }
     }
 
@@ -71,45 +70,163 @@ class NewPlayLocationsFragment : Fragment() {
         super.onResume()
         (activity as? AppCompatActivity)?.supportActionBar?.setSubtitle(R.string.title_location)
     }
+}
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+@Composable
+fun NewPlayLocationsScreen(
+    locations: List<Location>,
+    onFilterChanged: (String) -> Unit,
+    onLocationSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val filterState = rememberTextFieldState()
+
+    LaunchedEffect(filterState.text) {
+        onFilterChanged(filterState.text.toString())
     }
 
-    private fun setLocation(locationName: String) {
-        viewModel.setLocation(locationName)
-        binding.filterEditText.clearText()
-        binding.recyclerView.scrollToPosition(0)
-    }
+    val filterText = filterState.text.toString()
 
-    private class LocationsAdapter(val onItemClick: ((Location) -> Unit)? = null) : RecyclerView.Adapter<LocationsAdapter.LocationsViewHolder>(),
-        AutoUpdatableAdapter {
-        var locations: List<Location> by Delegates.observable(emptyList()) { _, oldValue, newValue ->
-            autoNotify(oldValue, newValue) { old, new ->
-                old.name == new.name
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    state = filterState,
+                    label = { Text(stringResource(R.string.new_play_location_hint)) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.location_24px),
+                            contentDescription = null,
+                        )
+                    },
+                    trailingIcon = {
+                        if (filterState.text.isNotEmpty()) {
+                            IconButton(onClick = { filterState.clearText() }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.clear_24px),
+                                    contentDescription = stringResource(R.string.clear),
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Next,
+                    ),
+                    onKeyboardAction = {
+                        onLocationSelected(filterText)
+                        filterState.clearText()
+                    },
+                )
+
+                IconButton(
+                    onClick = {
+                        onLocationSelected(filterText)
+                        filterState.clearText()
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.check_circle),
+                        contentDescription = stringResource(R.string.next),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
-        }
 
-        override fun getItemCount() = locations.size
+            HorizontalDivider()
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LocationsViewHolder {
-            return LocationsViewHolder(parent.inflate(R.layout.row_new_play_location))
-        }
-
-        override fun onBindViewHolder(holder: LocationsViewHolder, position: Int) {
-            holder.bind(locations.getOrNull(position))
-        }
-
-        inner class LocationsViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-            val binding = RowNewPlayLocationBinding.bind(itemView)
-
-            fun bind(location: Location?) {
-                location?.let { l ->
-                    binding.nameView.text = l.name
-                    itemView.setOnClickListener { onItemClick?.invoke(l) }
+            if (locations.isEmpty()) {
+                val emptyMessageRes = if (filterText.isBlank()) {
+                    R.string.empty_new_play_locations
+                } else {
+                    R.string.empty_new_play_locations_filter
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(emptyMessageRes),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(
+                        items = locations,
+                        key = { it.name },
+                    ) { location ->
+                        LocationListItem(
+                            location = location,
+                            onClick = {
+                                onLocationSelected(location.name)
+                                filterState.clearText()
+                            },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LocationListItem(
+    location: Location,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        ListItemPrimaryText(text = location.name)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun NewPlayLocationsScreenPreview() {
+    BggAppTheme {
+        NewPlayLocationsScreen(
+            locations = listOf(
+                Location("Home", 10),
+                Location("Board Game Cafe", 5),
+                Location("Friend's House", 2),
+            ),
+            onFilterChanged = {},
+            onLocationSelected = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun NewPlayLocationsScreenEmptyPreview() {
+    BggAppTheme {
+        NewPlayLocationsScreen(
+            locations = emptyList(),
+            onFilterChanged = {},
+            onLocationSelected = {},
+        )
     }
 }
