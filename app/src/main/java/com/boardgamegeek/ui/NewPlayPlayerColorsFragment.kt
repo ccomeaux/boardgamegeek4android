@@ -206,7 +206,7 @@ private fun PlayerColorRow(
                 Icon(
                     painter = painterResource(R.drawable.remove_circle_24px),
                     contentDescription = stringResource(R.string.remove),
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = it,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
