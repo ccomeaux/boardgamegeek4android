@@ -363,7 +363,7 @@ fun LogPlayPlayerColorPickerDialogContent(
                         .padding(top = 16.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_baseline_add_24),
+                        painter = painterResource(R.drawable.add_24px),
                         contentDescription = null,
                         modifier = Modifier.padding(end = 8.dp)
                     )

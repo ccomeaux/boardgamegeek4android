@@ -29,7 +29,7 @@ fun Context.createForegroundInfo(titleResId: Int, notificationId: Int, id: UUID,
         .setOngoing(true)
         .setProgress(1, 0, true)
         .addAction(
-            R.drawable.ic_baseline_clear_24,
+            R.drawable.clear_24px,
             applicationContext.getString(R.string.cancel),
             WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)
         )

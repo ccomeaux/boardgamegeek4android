@@ -109,7 +109,7 @@ private fun GameLinkedItemsPreview() {
                 GameDetail(999, "You won't see this one")
             ),
             "Expansions",
-            moreButtonIconId = R.drawable.ic_baseline_face_24,
+            moreButtonIconId = R.drawable.expansion_24px,
             Modifier.fillMaxWidth(),
         )
     }

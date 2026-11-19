@@ -347,7 +347,7 @@ private fun GameColorsTopBar(
                 actions = {
                     IconButton(onClick = onComputeColors) {
                         Icon(
-                            painterResource(R.drawable.ic_baseline_color_lens_24),
+                            painterResource(R.drawable.color_24px),
                             contentDescription = stringResource(R.string.menu_colors_generate)
                         )
                     }

@@ -116,7 +116,7 @@ internal fun MainSettingsScreen(
         }
         item {
             PreferenceHeaderItem(
-                icon = painterResource(R.drawable.ic_baseline_warning_24),
+                icon = painterResource(R.drawable.warning),
                 title = stringResource(R.string.pref_advanced),
                 summary = stringResource(R.string.pref_advanced_summary),
                 onClick = { onNavigate("com.boardgamegeek.prefs.ADVANCED") }

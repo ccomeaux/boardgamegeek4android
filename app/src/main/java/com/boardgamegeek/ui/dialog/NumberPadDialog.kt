@@ -194,7 +194,7 @@ fun NumberPadDialogContent(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_baseline_backspace_18),
+                            painter = painterResource(R.drawable.backspace),
                             contentDescription = stringResource(R.string.delete),
                             tint = if (isDeleteEnabled) {
                                 MaterialTheme.colorScheme.onSurface
@@ -250,7 +250,7 @@ fun NumberPadDialogContent(
                                 ) {
                                     if (key == "done") {
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_baseline_check_24),
+                                            painter = painterResource(R.drawable.check_24px),
                                             contentDescription = stringResource(R.string.done),
                                             tint = MaterialTheme.colorScheme.primary,
                                         )
@@ -278,7 +278,8 @@ private fun getMantissaLength(text: String, decimalSeparator: String): Int {
 }
 
 private fun isWithinLength(text: String, maxMantissa: Int, decimalSeparator: String): Boolean {
-    return text.isEmpty() || (((text.length <= NumberPadDialogFragment.DEFAULT_MAX_MANTISSA)) &&
+    val defaultMaxMantissa = 10
+    return text.isEmpty() || (((text.length <= defaultMaxMantissa)) &&
             (getMantissaLength(text, decimalSeparator) <= maxMantissa))
 }
 

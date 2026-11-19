@@ -225,7 +225,7 @@ private fun createRematchAction(context: Context, play: Play): NotificationCompa
             context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        NotificationCompat.Action.Builder(R.drawable.ic_baseline_replay_24, context.getString(R.string.rematch), pendingIntent).build()
+        NotificationCompat.Action.Builder(R.drawable.replay, context.getString(R.string.rematch), pendingIntent).build()
     } else null
 }
 

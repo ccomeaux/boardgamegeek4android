@@ -231,7 +231,7 @@ private fun EditPrivateInfoForm(
                     color = if (acquisitionDate == 0L) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
                 Icon(
-                    painter = painterResource(R.drawable.ic_baseline_calendar_today_24),
+                    painter = painterResource(R.drawable.acquisition_date),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )

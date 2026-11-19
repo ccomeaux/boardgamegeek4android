@@ -155,7 +155,7 @@ private fun BuddyCollectionTopBar(
         actions = {
             var expandedMenu by remember { mutableStateOf(false) }
             IconButton(onClick = { expandedMenu = true }) {
-                Icon(painterResource(R.drawable.ic_baseline_library_books_24), contentDescription = stringResource(R.string.menu_collection_status_))
+                Icon(painterResource(R.drawable.collection_24px), contentDescription = stringResource(R.string.menu_collection_status_))
             }
             IconButton(
                 onClick = { onRandomClick() },

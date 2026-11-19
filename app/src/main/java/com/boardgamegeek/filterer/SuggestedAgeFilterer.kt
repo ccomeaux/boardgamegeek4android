@@ -28,7 +28,7 @@ class SuggestedAgeFilterer : CollectionFilterer() {
     override fun deflate() = "$min$DELIMITER$max$DELIMITER${if (includeUndefined) "1" else "0"}$DELIMITER${if (ignoreRange) "1" else "0"}"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_supervisor_account_24
+        get() = R.drawable.player_age_24px
 
     override val isValid: Boolean
         get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
