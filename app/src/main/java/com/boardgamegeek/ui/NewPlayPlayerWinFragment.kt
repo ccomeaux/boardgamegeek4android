@@ -1,91 +1,27 @@
 package com.boardgamegeek.ui
 
 import android.graphics.Color
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.asColorRgb
 import com.boardgamegeek.model.NewPlayPlayer
 import com.boardgamegeek.ui.compose.ColorBox
 import com.boardgamegeek.ui.compose.ColorBoxDefaults
-import com.boardgamegeek.ui.dialog.NewPlayerScoreNumberPadDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
-import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
-import dagger.hilt.android.AndroidEntryPoint
-
-@AndroidEntryPoint
-class NewPlayPlayerWinFragment : Fragment() {
-    private val viewModel by activityViewModels<NewPlayViewModel>()
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View {
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val addedPlayers by viewModel.addedPlayers.observeAsState(emptyList())
-                val sortedPlayers = remember(addedPlayers) {
-                    addedPlayers.orEmpty().sortedBy { it.seat }
-                }
-
-                BggAppTheme {
-                    NewPlayPlayerWinScreen(
-                        players = sortedPlayers,
-                        onWinChanged = { playerId, isWin ->
-                            viewModel.addWinToPlayer(playerId, isWin)
-                        },
-                        onScoreClick = { player ->
-                            showScoreDialog(player)
-                        },
-                        onNextClicked = {
-                            viewModel.finishPlayerWin()
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        (activity as? AppCompatActivity)?.supportActionBar?.setSubtitle(R.string.title_winners)
-    }
-
-    private fun showScoreDialog(player: NewPlayPlayer) {
-        NewPlayerScoreNumberPadDialogFragment.newInstance(
-            player.id,
-            player.score,
-            player.color,
-            player.description,
-        ).show(parentFragmentManager, "score_dialog")
-    }
-}
 
 @Composable
 fun NewPlayPlayerWinScreen(

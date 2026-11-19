@@ -1,118 +1,26 @@
 package com.boardgamegeek.ui
 
 import android.graphics.Color
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.asColorRgb
-import com.boardgamegeek.extensions.isKnownColor
 import com.boardgamegeek.model.NewPlayPlayer
 import com.boardgamegeek.ui.compose.ColorBox
 import com.boardgamegeek.ui.compose.ColorBoxDefaults
-import com.boardgamegeek.ui.dialog.NewPlayPlayerColorPickerDialogFragment
-import com.boardgamegeek.ui.dialog.TeamPickerDialogFragment
 import com.boardgamegeek.ui.theme.BggAppTheme
-import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
-import dagger.hilt.android.AndroidEntryPoint
-
-@AndroidEntryPoint
-class NewPlayPlayerColorsFragment : Fragment() {
-    private val viewModel by activityViewModels<NewPlayViewModel>()
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View {
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val addedPlayers by viewModel.addedPlayers.observeAsState(emptyList())
-                val gameColors by viewModel.gameColors.observeAsState(emptyList())
-                val selectedColors by viewModel.selectedColors.observeAsState(emptyList())
-
-                val useColorPicker = remember(gameColors) {
-                    gameColors.all { it.isKnownColor() }
-                }
-
-                BggAppTheme {
-                    NewPlayPlayerColorsScreen(
-                        players = addedPlayers.orEmpty(),
-                        useColorPicker = useColorPicker,
-                        onClearColor = { playerIndex ->
-                            viewModel.addColorToPlayer(playerIndex, "")
-                        },
-                        onSelectFavoriteColor = { playerIndex, color ->
-                            viewModel.addColorToPlayer(playerIndex, color)
-                        },
-                        onPickColorOrTeam = { playerIndex, player ->
-                            pickTeamOrColor(
-                                player = player,
-                                playerIndex = playerIndex,
-                                useColorPicker = useColorPicker,
-                                featuredColors = gameColors,
-                                selectedColors = selectedColors.orEmpty(),
-                            )
-                        },
-                        onNextClicked = {
-                            viewModel.finishPlayerColors()
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        (activity as? AppCompatActivity)?.supportActionBar?.setSubtitle(R.string.title_team_colors)
-    }
-
-    private fun pickTeamOrColor(
-        player: NewPlayPlayer,
-        playerIndex: Int,
-        useColorPicker: Boolean,
-        featuredColors: List<String>,
-        selectedColors: List<String>,
-    ) {
-        val act = requireActivity()
-        if (useColorPicker) {
-            NewPlayPlayerColorPickerDialogFragment.launch(
-                act,
-                player.description,
-                featuredColors,
-                player.color,
-                selectedColors,
-                playerIndex,
-            )
-        } else {
-            TeamPickerDialogFragment.launch(act, playerIndex, player.description, player.color)
-        }
-    }
-}
 
 @Composable
 fun NewPlayPlayerColorsScreen(
