@@ -37,6 +37,7 @@ import com.boardgamegeek.model.Play
 import com.boardgamegeek.model.PlayPlayer
 import com.boardgamegeek.ui.compose.BggLoadingIndicatorBox
 import com.boardgamegeek.ui.compose.EmptyContent
+import com.boardgamegeek.ui.compose.ScoreHelpDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.GamePlayStats
 import com.boardgamegeek.ui.viewmodel.GamePlayStatsUiState
@@ -224,10 +225,12 @@ private fun PlayCountChart(stats: GamePlayStats, playCountColors: List<Color>, u
 private fun ScoresSection(stats: GamePlayStats, headerColor: Color) {
     if (!stats.hasScores()) return
 
+    var showHelpDialog by remember { mutableStateOf(false) }
+
     StatsCard(
         title = stringResource(R.string.title_scores),
         titleColor = headerColor,
-        infoText = "Score help content goes here (matches dialog_help_score.xml)",
+        onInfoClick = { showHelpDialog = true },
     ) {
         ScoreRow(stats.lowScore, stats.averageScore, stats.averageWinningScore, stats.highScore, stats.lowScorers, stats.highScorers)
         if ((stats.highScore != GamePlayStats.INVALID_SCORE) &&
@@ -244,6 +247,10 @@ private fun ScoresSection(stats: GamePlayStats, headerColor: Color) {
                     .padding(top = 8.dp)
             )
         }
+    }
+
+    if (showHelpDialog) {
+        ScoreHelpDialog(onDismissRequest = { showHelpDialog = false })
     }
 }
 
@@ -265,7 +272,7 @@ private fun ScoreRow(
             var showLowScorers by remember { mutableStateOf(false) }
             ScoreItem(
                 value = SCORE_FORMAT.format(lowScore),
-                icon = R.drawable.ic_baseline_thumb_down_18,
+                icon = R.drawable.thumb_down,
                 contentDescription = stringResource(R.string.low_score),
                 color = colorResource(R.color.score_low),
                 onClick = { if (!lowScorers.isNullOrBlank()) showLowScorers = true }
@@ -285,13 +292,13 @@ private fun ScoreRow(
 
             ScoreItem(
                 value = SCORE_FORMAT.format(averageScore),
-                icon = R.drawable.ic_baseline_thumbs_up_down_18,
+                icon = R.drawable.thumbs_up_down,
                 contentDescription = stringResource(R.string.average_score),
                 color = colorResource(R.color.score_average)
             )
             ScoreItem(
                 value = SCORE_FORMAT.format(averageWinningScore),
-                icon = R.drawable.ic_baseline_star_18,
+                icon = R.drawable.trophy_24px,
                 contentDescription = stringResource(R.string.average_winning_score),
                 color = colorResource(R.color.score_average_win)
             )
@@ -299,7 +306,7 @@ private fun ScoreRow(
             var showHighScorers by remember { mutableStateOf(false) }
             ScoreItem(
                 value = SCORE_FORMAT.format(highScore),
-                icon = R.drawable.ic_baseline_thumb_up_18,
+                icon = R.drawable.thumb_up,
                 contentDescription = stringResource(R.string.high_score),
                 color = colorResource(R.color.score_high),
                 onClick = { if (!highScorers.isNullOrBlank()) showHighScorers = true },
@@ -572,6 +579,7 @@ private fun StatsCard(
     titleColor: Color,
     infoText: String? = null,
     infoTitle: String? = null,
+    onInfoClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     ElevatedCard(
@@ -589,7 +597,15 @@ private fun StatsCard(
                     color = titleColor,
                     fontWeight = FontWeight.Bold
                 )
-                infoText?.let {
+                if (onInfoClick != null) {
+                    IconButton(onClick = onInfoClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.help_24px),
+                            contentDescription = stringResource(R.string.help_title),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                } else infoText?.let {
                     TooltipBox(
                         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.End),
                         tooltip = {
