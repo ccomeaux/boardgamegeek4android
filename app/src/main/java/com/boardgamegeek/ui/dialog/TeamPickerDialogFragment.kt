@@ -1,10 +1,6 @@
 package com.boardgamegeek.ui.dialog
 
 import android.content.res.Configuration
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,15 +12,12 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -33,81 +26,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.FragmentActivity
-import androidx.fragment.app.activityViewModels
 import com.boardgamegeek.R
-import com.boardgamegeek.extensions.showAndSurvive
 import com.boardgamegeek.ui.theme.BggAppTheme
-import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
-import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.android.awaitFrame
-
-@AndroidEntryPoint
-class TeamPickerDialogFragment : DialogFragment() {
-    private val viewModel by activityViewModels<NewPlayViewModel>()
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View {
-        dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        val requestCode = arguments?.getInt(KEY_REQUEST_CODE) ?: 0
-        val playerName = arguments?.getString(KEY_PLAYER_NAME).orEmpty()
-        val playerTeam = arguments?.getString(KEY_PLAYER_TEAM).orEmpty()
-
-        val title = if (playerName.isBlank()) {
-            getString(R.string.team_color)
-        } else {
-            getString(R.string.team_color_prefix, playerName)
-        }
-
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val gameColors by viewModel.gameColors.observeAsState(emptyList())
-                val selectedColors by viewModel.selectedColors.observeAsState(emptyList())
-
-                BggAppTheme {
-                    TeamPickerDialog(
-                        title = title,
-                        teams = gameColors,
-                        playerTeam = playerTeam,
-                        selectedColors = selectedColors,
-                        onDismissRequest = { dismiss() },
-                        onTeamSelected = { team ->
-                            viewModel.addColorToPlayer(requestCode, team)
-                            dismiss()
-                        },
-                        onAddTeamColor = { newTeamColor ->
-                            viewModel.addColorToPlayer(requestCode, newTeamColor)
-                            dismiss()
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    companion object {
-        private const val KEY_REQUEST_CODE = "request_code"
-        private const val KEY_PLAYER_NAME = "player_name"
-        private const val KEY_PLAYER_TEAM = "player_team"
-
-        fun launch(activity: FragmentActivity, playerIndex: Int, playerName: String, playerTeam: String) {
-            val df = TeamPickerDialogFragment().apply {
-                arguments = Bundle().apply {
-                    putInt(KEY_REQUEST_CODE, playerIndex)
-                    putString(KEY_PLAYER_NAME, playerName)
-                    putString(KEY_PLAYER_TEAM, playerTeam)
-                }
-            }
-            activity.showAndSurvive(df)
-        }
-    }
-}
 
 @Composable
 fun TeamPickerDialog(

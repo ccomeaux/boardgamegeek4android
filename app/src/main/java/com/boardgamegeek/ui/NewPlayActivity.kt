@@ -21,21 +21,28 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.fragment.app.FragmentActivity
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.Location
+import com.boardgamegeek.model.NewPlayPlayer
 import com.boardgamegeek.provider.BggContract.Companion.INVALID_ID
 import com.boardgamegeek.ui.compose.CloseAppBarAction
-import com.boardgamegeek.ui.dialog.NewPlayPlayerColorPickerDialogFragment
-import com.boardgamegeek.ui.dialog.NewPlayerScoreNumberPadDialogFragment
-import com.boardgamegeek.ui.dialog.TeamPickerDialogFragment
+import com.boardgamegeek.ui.dialog.NewPlayPlayerColorPickerDialog
+import com.boardgamegeek.ui.dialog.NewPlayerScoreNumberPadDialog
+import com.boardgamegeek.ui.dialog.TeamPickerDialog
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
 import dagger.hilt.android.AndroidEntryPoint
+
+enum class NewPlayDialog {
+    DISCARD,
+    PLAYER_COLOR,
+    TEAM,
+    PLAYER_SCORE,
+}
 
 @AndroidEntryPoint
 class NewPlayActivity : BaseActivity() {
@@ -117,6 +124,8 @@ fun NewPlayScreen(
     val location by viewModel.location.observeAsState("")
     val addedPlayers by viewModel.addedPlayers.observeAsState(emptyList())
     val insertedId by viewModel.insertedId.observeAsState()
+    val gameColors by viewModel.gameColors.observeAsState(emptyList())
+    val selectedColors by viewModel.selectedColors.observeAsState(emptyList())
 
     val gameName = game?.name.orEmpty()
     val thumbnailUrl = game?.thumbnailUrl.orEmpty()
@@ -138,7 +147,9 @@ fun NewPlayScreen(
         }
     }
 
-    var showDiscardDialog by remember { mutableStateOf(value = false) }
+    var activeDialog by remember { mutableStateOf<NewPlayDialog?>(null) }
+    var selectedPlayerIndex by remember { mutableIntStateOf(0) }
+    var selectedPlayer by remember { mutableStateOf<NewPlayPlayer?>(null) }
 
     val hasUnsavedData = remember(startTime, location, addedPlayers, viewModel.comments) {
         startTime > 0L || location.isNotBlank() || addedPlayers.isNotEmpty() || viewModel.comments.isNotBlank()
@@ -149,7 +160,7 @@ fun NewPlayScreen(
             viewModel.previousPage()
         } else {
             if (hasUnsavedData) {
-                showDiscardDialog = true
+                activeDialog = NewPlayDialog.DISCARD
             } else {
                 onCancel()
             }
@@ -173,38 +184,112 @@ fun NewPlayScreen(
             NewPlayStepHost(
                 step = step,
                 viewModel = viewModel,
+                onPickColorOrTeam = { playerIndex, player ->
+                    selectedPlayerIndex = playerIndex
+                    selectedPlayer = player
+                    val useColorPicker = gameColors.all { it.isKnownColor() }
+                    activeDialog = if (useColorPicker) NewPlayDialog.PLAYER_COLOR else NewPlayDialog.TEAM
+                },
+                onScoreClick = { player ->
+                    selectedPlayer = player
+                    activeDialog = NewPlayDialog.PLAYER_SCORE
+                },
             )
         },
         modifier = modifier,
     )
 
-    if (showDiscardDialog) {
-        AlertDialog(
-            onDismissRequest = { showDiscardDialog = false },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.discard_changes_message,
-                        stringResource(R.string.play).lowercase(),
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showDiscardDialog = false }) {
-                    Text(stringResource(R.string.keep_editing))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showDiscardDialog = false
-                        onCancel()
+    when (activeDialog) {
+        NewPlayDialog.DISCARD -> {
+            AlertDialog(
+                onDismissRequest = { activeDialog = null },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.discard_changes_message,
+                            stringResource(R.string.play).lowercase(),
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { activeDialog = null }) {
+                        Text(stringResource(R.string.keep_editing))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            activeDialog = null
+                            onCancel()
+                        },
+                    ) {
+                        Text(stringResource(R.string.discard))
+                    }
+                },
+            )
+        }
+        NewPlayDialog.PLAYER_COLOR -> {
+            selectedPlayer?.let { player ->
+                NewPlayPlayerColorPickerDialog(
+                    title = player.description,
+                    colors = BggColors.colorList,
+                    featuredColors = gameColors,
+                    selectedColor = player.color,
+                    disabledColors = selectedColors,
+                    columns = 4,
+                    showAddButton = true,
+                    onDismissRequest = { activeDialog = null },
+                    onColorSelected = { (colorName) ->
+                        viewModel.addColorToPlayer(selectedPlayerIndex, colorName)
+                        activeDialog = null
                     },
-                ) {
-                    Text(stringResource(R.string.discard))
+                    onAddTeamColor = { color ->
+                        viewModel.addColorToPlayer(selectedPlayerIndex, color)
+                        activeDialog = null
+                    },
+                )
+            }
+        }
+        NewPlayDialog.TEAM -> {
+            selectedPlayer?.let { player ->
+                val title = if (player.description.isBlank()) {
+                    stringResource(R.string.team_color)
+                } else {
+                    stringResource(R.string.team_color_prefix, player.description)
                 }
-            },
-        )
+                TeamPickerDialog(
+                    title = title,
+                    teams = gameColors,
+                    playerTeam = player.color,
+                    selectedColors = selectedColors,
+                    onDismissRequest = { activeDialog = null },
+                    onTeamSelected = { team ->
+                        viewModel.addColorToPlayer(selectedPlayerIndex, team)
+                        activeDialog = null
+                    },
+                    onAddTeamColor = { newTeamColor ->
+                        viewModel.addColorToPlayer(selectedPlayerIndex, newTeamColor)
+                        activeDialog = null
+                    },
+                )
+            }
+        }
+        NewPlayDialog.PLAYER_SCORE -> {
+            selectedPlayer?.let { player ->
+                NewPlayerScoreNumberPadDialog(
+                    playerId = player.id,
+                    initialValue = player.score,
+                    colorDescription = player.color,
+                    subtitle = player.description,
+                    onDismissRequest = { activeDialog = null },
+                    onScoreEntered = { id, score ->
+                        viewModel.addScoreToPlayer(id, score)
+                        activeDialog = null
+                    },
+                )
+            }
+        }
+        null -> {}
     }
 }
 
@@ -340,10 +425,10 @@ private fun NewPlayHeader(
 private fun NewPlayStepHost(
     step: NewPlayViewModel.Step,
     viewModel: NewPlayViewModel,
+    onPickColorOrTeam: (playerIndex: Int, player: NewPlayPlayer) -> Unit,
+    onScoreClick: (player: NewPlayPlayer) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-
     when (step) {
         NewPlayViewModel.Step.DATE -> {
             val playDate by viewModel.playDate.observeAsState()
@@ -380,29 +465,13 @@ private fun NewPlayStepHost(
         NewPlayViewModel.Step.PLAYERS_COLOR -> {
             val addedPlayers by viewModel.addedPlayers.observeAsState(emptyList())
             val gameColors by viewModel.gameColors.observeAsState(emptyList())
-            val selectedColors by viewModel.selectedColors.observeAsState(emptyList())
             val useColorPicker = remember(gameColors) { gameColors.all { it.isKnownColor() } }
             NewPlayPlayerColorsScreen(
                 players = addedPlayers,
                 useColorPicker = useColorPicker,
                 onClearColor = { playerIndex -> viewModel.addColorToPlayer(playerIndex, "") },
                 onSelectFavoriteColor = { playerIndex, color -> viewModel.addColorToPlayer(playerIndex, color) },
-                onPickColorOrTeam = { playerIndex, player ->
-                    (context as? FragmentActivity)?.let { activity ->
-                        if (useColorPicker) {
-                            NewPlayPlayerColorPickerDialogFragment.launch(
-                                activity,
-                                player.description,
-                                gameColors,
-                                player.color,
-                                selectedColors,
-                                playerIndex,
-                            )
-                        } else {
-                            TeamPickerDialogFragment.launch(activity, playerIndex, player.description, player.color)
-                        }
-                    }
-                },
+                onPickColorOrTeam = onPickColorOrTeam,
                 onNextClicked = { viewModel.finishPlayerColors() },
                 modifier = modifier,
             )
@@ -447,16 +516,7 @@ private fun NewPlayStepHost(
             NewPlayPlayerWinScreen(
                 players = sortedPlayers,
                 onWinChanged = { playerId, isWin -> viewModel.addWinToPlayer(playerId, isWin) },
-                onScoreClick = { player ->
-                    (context as? FragmentActivity)?.let { activity ->
-                        NewPlayerScoreNumberPadDialogFragment.newInstance(
-                            player.id,
-                            player.score,
-                            player.color,
-                            player.description,
-                        ).show(activity.supportFragmentManager, "score_dialog")
-                    }
-                },
+                onScoreClick = onScoreClick,
                 onNextClicked = { viewModel.finishPlayerWin() },
                 modifier = modifier,
             )
