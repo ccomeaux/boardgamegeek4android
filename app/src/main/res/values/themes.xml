@@ -13,7 +13,6 @@
 		<item name="actionModeBackground">@color/primary</item>
 		<item name="actionBarTheme">@style/ThemeOverlay.MaterialComponents.Dark.ActionBar</item>
 		<item name="actionBarPopupTheme">@style/ThemeOverlay.MaterialComponents.Light</item>
-		<item name="bottomSheetDialogTheme">@style/ModalBottomSheetDialog</item>
  		<item name="android:windowFullscreen">false</item>
 
 		<!-- Explicitly disable edge-to-edge -->

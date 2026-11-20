@@ -5,27 +5,14 @@ package com.boardgamegeek.ui.game
 import android.annotation.SuppressLint
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,20 +26,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
-import com.boardgamegeek.extensions.addAlphaToColor
-import com.boardgamegeek.extensions.asPlayCount
-import com.boardgamegeek.extensions.isKnownColor
-import com.boardgamegeek.extensions.isToday
-import com.boardgamegeek.extensions.toFormattedString
+import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.Game
 import com.boardgamegeek.model.Play
 import com.boardgamegeek.provider.BggContract
-import com.boardgamegeek.ui.compose.ColorBox
-import com.boardgamegeek.ui.compose.ColorBoxDefaults
-import com.boardgamegeek.ui.compose.ListItemDefaults
-import com.boardgamegeek.ui.compose.ListItemPrimaryText
-import com.boardgamegeek.ui.compose.ListItemSecondaryText
-import com.boardgamegeek.ui.compose.PlayListItem
+import com.boardgamegeek.ui.compose.*
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
@@ -157,7 +135,7 @@ private fun InProgressPlaysRow(
     onClick: (Play) -> Unit = { },
 ) {
     GameRow(
-        R.drawable.ic_outline_timer_24,
+        R.drawable.timer_24px,
         R.string.title_in_progress,
         iconColor = iconColor,
     ) {

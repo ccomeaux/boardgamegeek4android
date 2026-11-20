@@ -390,7 +390,6 @@
 			android:configChanges="orientation|screenSize"
 			android:excludeFromRecents="true"
 			android:label="@string/title_login"
-			android:theme="@style/Theme.App.DialogActivity"
 			android:windowSoftInputMode="adjustResize|stateVisible" />
 
 		<service
