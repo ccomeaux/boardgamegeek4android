@@ -1,14 +1,7 @@
 package com.boardgamegeek.extensions
 
 import android.app.Activity
-import android.graphics.Insets
-import android.os.Build
-import android.util.DisplayMetrics
-import android.view.View
-import android.view.WindowInsets
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
 import androidx.core.app.ShareCompat
 import com.boardgamegeek.R
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -38,10 +31,10 @@ fun Activity.shareGames(games: List<Pair<Int, String>>, method: String, firebase
         text.append("\n\n")
         val gameNames = arrayListOf<String>()
         val gameIds = arrayListOf<Int>()
-        for (game in games) {
-            text.append(formatGameLink(game.first, game.second))
-            gameNames.add(game.second)
-            gameIds.add(game.first)
+        for ((id, name) in games) {
+            text.append(formatGameLink(id, name))
+            gameNames.add(name)
+            gameIds.add(id)
         }
         share(resources.getString(R.string.share_games_subject), text.toString(), R.string.title_share_games)
         firebaseAnalytics?.logEvent(FirebaseAnalytics.Event.SHARE) {
@@ -65,24 +58,3 @@ fun Activity.share(subject: String, text: CharSequence, @StringRes titleResId: I
 }
 
 fun formatGameLink(id: Int, name: String) = "$name (${createBggUri(BOARDGAME_PATH, id)})\n"
-
-fun AppCompatActivity.setDoneCancelActionBarView(listener: View.OnClickListener?) {
-    val toolbar = findViewById<Toolbar>(R.id.toolbar_done_cancel) ?: return
-    toolbar.setContentInsetsAbsolute(0, 0)
-    toolbar.findViewById<View>(R.id.menu_cancel).setOnClickListener(listener)
-    toolbar.findViewById<View>(R.id.menu_done).setOnClickListener(listener)
-    setSupportActionBar(toolbar)
-}
-
-@Suppress("DEPRECATION")
-fun Activity.calculateScreenWidth(): Int {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        val windowMetrics = windowManager.currentWindowMetrics
-        val insets: Insets = windowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
-        windowMetrics.bounds.width() - insets.left - insets.right
-    } else {
-        val displayMetrics = DisplayMetrics()
-        windowManager.defaultDisplay.getMetrics(displayMetrics)
-        displayMetrics.widthPixels
-    }
-}
