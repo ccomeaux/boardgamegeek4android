@@ -29,9 +29,6 @@ mpAndroidChart = "3.1.0"
 okhttp = "5.4.0"
 pagingKtx = "3.5.0"
 paletteKtx = "1.0.0"
-#noinspection NewerVersionAvailable
-picasso = "2.5.2"
-picasso2Okhttp3Downloader = "1.1.0"
 preferenceKtx = "1.2.1"
 recyclerview = "1.4.0"
 reorderable = "3.1.0"
@@ -98,8 +95,6 @@ material = { group = "com.google.android.material", name = "material", version.r
 mp-android-chart = { group = "com.github.PhilJay", name = "MPAndroidChart", version.ref = "mpAndroidChart" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
-picasso = { group = "com.squareup.picasso", name = "picasso", version.ref = "picasso" }
-picasso2-okhttp3-downloader = { group = "com.jakewharton.picasso", name = "picasso2-okhttp3-downloader", version.ref = "picasso2Okhttp3Downloader" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }

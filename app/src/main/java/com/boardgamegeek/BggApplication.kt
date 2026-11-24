@@ -27,8 +27,6 @@ import com.facebook.stetho.Stetho
 import com.google.android.gms.tasks.Task
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.messaging.FirebaseMessaging
-import com.jakewharton.picasso.OkHttp3Downloader
-import com.squareup.picasso.Picasso
 import dagger.hilt.android.HiltAndroidApp
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -61,7 +59,6 @@ class BggApplication : Application(), Configuration.Provider, SingletonImageLoad
         initializeStetho()
         initializeFirebase()
         initializeTimber()
-        initializePicasso()
         migrateData()
         initializePeriodicWorkRequests()
     }
@@ -75,7 +72,7 @@ class BggApplication : Application(), Configuration.Provider, SingletonImageLoad
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(context.cacheDir.resolve("image_cache").toOkioPath())
+                    .directory(cacheDir.resolve("image_cache").toOkioPath())
                     .maxSizePercent(0.02)
                     .build()
             }
@@ -149,14 +146,6 @@ class BggApplication : Application(), Configuration.Provider, SingletonImageLoad
                     .build()
             )
         }
-    }
-
-    private fun initializePicasso() {
-        Picasso.setSingletonInstance(
-            Picasso.Builder(this)
-                .downloader(OkHttp3Downloader(httpClient))
-                .build()
-        )
     }
 
     private fun enableStrictMode() {

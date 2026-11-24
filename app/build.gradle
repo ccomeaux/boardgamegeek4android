@@ -125,8 +125,6 @@ dependencies {
     implementation libs.mp.android.chart
     implementation libs.okhttp
     implementation libs.okhttp.logging.interceptor
-    implementation libs.picasso
-    implementation libs.picasso2.okhttp3.downloader
     implementation libs.reorderable
     implementation libs.retrofit
     implementation libs.retrofit.converter.gson

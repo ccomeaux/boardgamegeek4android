@@ -13,9 +13,9 @@ BGG4A is an unofficial Android client for BoardGameGeek.com. It allows users to 
 - **Networking**: Retrofit 2 + OkHttp 5
 - **Parsing**: GSON (JSON) and SimpleXML (BGG XML API)
 - **Background Work**: WorkManager
-- **UI**: Compose, Material 3 (replacing View Binding, Fragments)
+- **UI**: Compose, Material 3
 - **Logging**: Timber
-- **Image Loading**: Coil (replacing Picasso)
+- **Image Loading**: Coil
 
 ## 🏗 Project Structure
 - `com.boardgamegeek.db`: Room database, Entities, and DAOs.
