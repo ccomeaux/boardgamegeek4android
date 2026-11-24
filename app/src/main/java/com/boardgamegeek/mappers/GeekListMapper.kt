@@ -1,13 +1,16 @@
 package com.boardgamegeek.mappers
 
-import com.boardgamegeek.model.GeekListComment
-import com.boardgamegeek.model.GeekList
-import com.boardgamegeek.model.GeekListItem
 import com.boardgamegeek.extensions.toMillis
-import com.boardgamegeek.io.model.*
+import com.boardgamegeek.io.model.GeekListCommentRemote
+import com.boardgamegeek.io.model.GeekListEntry
+import com.boardgamegeek.io.model.GeekListItemRemote
+import com.boardgamegeek.io.model.GeekListResponse
+import com.boardgamegeek.model.GeekList
+import com.boardgamegeek.model.GeekListComment
+import com.boardgamegeek.model.GeekListItem
 import com.boardgamegeek.provider.BggContract
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Locale
 
 fun GeekListResponse.mapToModel(): GeekList {
     val dateFormat = SimpleDateFormat(DATE_PATTERN, Locale.US)
@@ -29,7 +32,6 @@ fun GeekListEntry.mapToModel(): GeekList {
     val id = if (this.href.isEmpty()) {
         BggContract.INVALID_ID
     } else {
-        @Suppress("SpellCheckingInspection")
         this.href.substring(
             this.href.indexOf("/geeklist/") + 10,
             this.href.lastIndexOf("/"),

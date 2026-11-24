@@ -14,7 +14,6 @@ import com.boardgamegeek.model.CollectionStatus
 import com.boardgamegeek.model.HIndex
 import com.boardgamegeek.model.PlayPlayer
 import com.boardgamegeek.model.Player
-import java.util.*
 
 /**
  * Puts a key/value pair in shared preferences if [key] doesn't exist, otherwise updates value on given [key]
@@ -133,7 +132,6 @@ const val KEY_SYNC_ONLY_CHARGING = "sync_only_charging"
 
 private const val KEY_SYNC_STATUSES_OLD = "syncStatuses"
 
-@Suppress("SpellCheckingInspection")
 private const val SEPARATOR = "OV=I=XseparatorX=I=VO"
 
 fun SharedPreferences.getOldSyncStatuses(context: Context): Array<String> {
@@ -261,10 +259,8 @@ const val KEY_LAST_PLAY_DATE = "last_play_date"
 const val KEY_LAST_PLAY_LOCATION = "last_play_location"
 const val KEY_LAST_PLAY_PLAYERS = "last_play_players"
 
-@Suppress("SpellCheckingInspection")
 private const val SEPARATOR_RECORD = "OV=I=XrecordX=I=VO"
 
-@Suppress("SpellCheckingInspection")
 private const val SEPARATOR_FIELD = "OV=I=XfieldX=I=VO"
 
 fun SharedPreferences.getLastPlayPlayers(): List<Player> {

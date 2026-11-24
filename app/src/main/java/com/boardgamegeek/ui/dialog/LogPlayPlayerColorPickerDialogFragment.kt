@@ -27,7 +27,6 @@ import com.boardgamegeek.ui.compose.getTextColor
 import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.theme.extendedColorScheme
 
-@Suppress("unused")
 @Composable
 fun LogPlayPlayerColorPickerDialog(
     title: String,

@@ -1,11 +1,11 @@
 package com.boardgamegeek.mappers
 
-import com.boardgamegeek.model.*
 import com.boardgamegeek.extensions.toMillis
 import com.boardgamegeek.io.model.*
+import com.boardgamegeek.model.*
 import com.boardgamegeek.util.ForumXmlApiMarkupConverter
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Locale
 
 fun ForumRemote.mapToModel() = Forum(
     id = this.id,
@@ -49,5 +49,4 @@ fun ThreadResponse.mapToModel(converter: ForumXmlApiMarkupConverter) = ThreadArt
 
 private const val LONG_DATE_PATTERN = "EEE, dd MMM yyyy HH:mm:ss Z"
 
-@Suppress("SpellCheckingInspection")
 private const val DATE_PATTERN = "yyyy-MM-dd'T'HH:mm:ssz"
