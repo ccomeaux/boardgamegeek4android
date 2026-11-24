@@ -50,7 +50,7 @@ fun AcquireDialog(
     val pricePaidCurrency = remember { mutableStateOf(item.pricePaidCurrency) }
     val pricePaid = remember { mutableStateOf(item.pricePaid) }
     val quantity = remember { mutableStateOf<Int?>(item.quantity) }
-    val acquisitionDate = remember { mutableStateOf(item.acquisitionDate) }
+    val acquisitionDate = remember { mutableLongStateOf(item.acquisitionDate) }
     val acquiredFrom = remember { mutableStateOf(item.acquiredFrom) }
 
     val focusRequester = remember { FocusRequester() }
