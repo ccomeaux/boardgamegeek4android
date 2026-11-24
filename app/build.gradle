@@ -82,18 +82,13 @@ dependencies {
     implementation libs.androidx.activity.compose
     implementation libs.androidx.activity.ktx
     implementation libs.androidx.appcompat
-    implementation libs.androidx.cardview
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.compose.adaptive
     implementation libs.androidx.compose.material3
-    implementation libs.androidx.compose.material3.windowsize
     implementation libs.androidx.compose.runtime
     implementation libs.androidx.compose.runtime.livedata
     implementation libs.androidx.compose.ui
-    implementation libs.androidx.compose.ui.util
     implementation libs.androidx.compose.ui.tooling.preview
-    implementation libs.androidx.constraintlayout
-    implementation libs.androidx.fragment.comopse
     implementation libs.androidx.fragment.ktx
     implementation libs.androidx.hilt.work
     implementation libs.androidx.lifecycle.livedata.ktx
@@ -103,10 +98,8 @@ dependencies {
     implementation libs.androidx.paging.runtime.ktx
     implementation libs.androidx.palette.ktx
     implementation libs.androidx.preference.ktx
-    implementation libs.androidx.recyclerview
     implementation libs.androidx.room.ktx
     implementation libs.androidx.room.runtime
-    implementation libs.androidx.swiperefreshlayout
     implementation libs.androidx.work.runtime
     implementation libs.coil.compose
     implementation libs.coil.gif
@@ -119,7 +112,6 @@ dependencies {
     implementation libs.firebase.analytics
     implementation libs.gson
     implementation libs.jsoup
-    implementation libs.kotlin.reflect
     implementation libs.kotlinx.coroutines.android
     implementation libs.material
     implementation libs.mp.android.chart

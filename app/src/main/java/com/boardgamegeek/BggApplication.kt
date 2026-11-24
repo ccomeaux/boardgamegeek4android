@@ -14,6 +14,8 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
+import coil3.gif.AnimatedImageDecoder
+import coil3.gif.GifDecoder
 import coil3.memory.MemoryCache
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.pref.SyncPrefs
@@ -28,19 +30,13 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.HiltAndroidApp
-import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-import javax.inject.Named
 
 @HiltAndroidApp
 class BggApplication : Application(), Configuration.Provider, SingletonImageLoader.Factory {
-    @Inject
-    @Named("withCache")
-    lateinit var httpClient: OkHttpClient
-
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
@@ -65,6 +61,13 @@ class BggApplication : Application(), Configuration.Provider, SingletonImageLoad
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         return ImageLoader.Builder(context)
+            .components {
+                if (VERSION.SDK_INT >= VERSION_CODES.P) {
+                    add(AnimatedImageDecoder.Factory())
+                } else {
+                    add(GifDecoder.Factory())
+                }
+            }
             .memoryCache {
                 MemoryCache.Builder()
                     .maxSizePercent(context, 0.25)
