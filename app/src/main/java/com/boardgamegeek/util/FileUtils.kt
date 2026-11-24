@@ -12,7 +12,14 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 object FileUtils {
-    fun getFile(context: Context, type: String?, url: String?): File? {
+    enum class Type(val description: String) {
+        THUMBNAILS("thumbnails"),
+        AVATARS("avatars");
+
+        override fun toString(): String = description
+    }
+
+    fun getFile(context: Context, type: Type?, url: String?): File? {
         if (url.isNullOrBlank()) return null
         val filename = getFileNameFromUrl(url)
         return if (filename.isNotBlank())
@@ -21,7 +28,7 @@ object FileUtils {
     }
 
     /**
-     * Returns a usable filename from the specified URL.
+     * Returns a usable filename from the specified URL, or blank if URL can't be processed.
      */
     fun getFileNameFromUrl(url: String?): String {
         return if (!url.isNullOrBlank() && BggContract.INVALID_URL != url) {
@@ -33,8 +40,8 @@ object FileUtils {
      * Find a path to store the specific type of content, ensuring that it exists. Returns null if none can be found or
      * created.
      */
-    fun generateContentPath(context: Context, type: String?): File? {
-        val base = context.getExternalFilesDir(type) ?: return null
+    fun generateContentPath(context: Context, type: Type?): File? {
+        val base = context.getExternalFilesDir(type?.description) ?: return null
         if (!base.exists()) {
             if (!base.mkdirs()) {
                 return null
