@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,7 +33,6 @@ import com.boardgamegeek.util.XmlApiMarkupConverter
 import kotlinx.coroutines.delay
 import timber.log.Timber
 import java.text.NumberFormat
-import java.util.Locale
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
@@ -41,7 +41,7 @@ import kotlin.time.toDuration
 @Composable
 fun GeekListCommentListItem(comment: GeekListComment, markupConverter: XmlApiMarkupConverter, modifier: Modifier = Modifier) {
     val openAlertDialog = remember { mutableStateOf(false) }
-    val numberFormat = NumberFormat.getInstance(Locale.getDefault())
+    val numberFormat = NumberFormat.getInstance(LocalLocale.current.platformLocale)
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = modifier
@@ -151,7 +151,7 @@ class GeekListCommentPreviewParameterProvider : PreviewParameterProvider<GeekLis
 
 @Composable
 private fun CommentDialog(comment: GeekListComment, markupConverter: XmlApiMarkupConverter, onDismissRequest: () -> Unit) {
-    val numberFormat = NumberFormat.getInstance(Locale.getDefault())
+    val numberFormat = NumberFormat.getInstance(LocalLocale.current.platformLocale)
     Dialog(onDismissRequest = { onDismissRequest() }) {
         Card(modifier = Modifier.padding(vertical = 24.dp)) {
             val iconModifier = Modifier
