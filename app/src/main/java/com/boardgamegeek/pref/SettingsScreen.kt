@@ -487,13 +487,12 @@ private fun PreferenceHeaderItem(
     onClick: () -> Unit
 ) {
     ListItem(
-        headlineContent = { Text(text = title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = { Text(text = summary, style = MaterialTheme.typography.bodyMedium) },
         leadingContent = {
             Icon(painter = icon, contentDescription = null, modifier = Modifier.size(24.dp))
         },
         modifier = Modifier.clickable(onClick = onClick)
-    )
+    ) { Text(text = title, style = MaterialTheme.typography.titleMedium) }
 }
 
 @Composable
@@ -503,10 +502,9 @@ private fun PreferenceClickableItem(
     onClick: () -> Unit
 ) {
     ListItem(
-        headlineContent = { Text(text = title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = { Text(text = summary, style = MaterialTheme.typography.bodyMedium) },
         modifier = Modifier.clickable(onClick = onClick)
-    )
+    ) { Text(text = title, style = MaterialTheme.typography.titleMedium) }
 }
 
 @Composable
@@ -517,7 +515,6 @@ private fun PreferenceSwitchItem(
     onCheckedChange: (Boolean) -> Unit
 ) {
     ListItem(
-        headlineContent = { Text(text = title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = summary?.let { { Text(text = it, style = MaterialTheme.typography.bodyMedium) } },
         trailingContent = {
             Switch(
@@ -530,7 +527,7 @@ private fun PreferenceSwitchItem(
             role = Role.Switch,
             onValueChange = onCheckedChange
         )
-    )
+    ) { Text(text = title, style = MaterialTheme.typography.titleMedium) }
 }
 
 @Composable

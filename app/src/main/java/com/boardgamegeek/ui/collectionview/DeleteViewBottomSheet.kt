@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.material3.SheetValue.Hidden
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
@@ -28,7 +29,7 @@ fun DeleteViewBottomSheet(
     onDismissRequest: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(initialValue = Hidden)
     var viewToDelete by remember { mutableStateOf<CollectionView?>(null) }
     
     ModalBottomSheet(
@@ -87,10 +88,9 @@ private fun DeleteViewContent(
         items(items = views, key = { it.id }) { view ->
             if (view.id != CollectionViewPrefs.DEFAULT_DEFAULT_ID) {
                 ListItem(
-                    headlineContent = { Text(view.name) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     modifier = Modifier.clickable { onDeleteClick(view) },
-                )
+                ) { Text(view.name) }
             }
         }
     }
