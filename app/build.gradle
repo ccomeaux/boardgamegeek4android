@@ -6,7 +6,6 @@ plugins {
     alias libs.plugins.firebase.crashlytics
     alias libs.plugins.google.services
     alias libs.plugins.hilt
-    alias libs.plugins.kotlin.android
     alias libs.plugins.kotlin.parcelize
     alias libs.plugins.ksp
     alias libs.plugins.room
@@ -32,7 +31,7 @@ android {
     defaultConfig {
         applicationId "com.boardgamegeek"
 
-        minSdkVersion 23
+        minSdkVersion 24
         targetSdk 37
         multiDexEnabled = true
 
@@ -69,7 +68,9 @@ kotlin {
         jvmTarget = JvmTarget.JVM_17
         freeCompilerArgs.addAll(
                 '-Xjspecify-annotations=strict',
-                '-Xtype-enhancement-improvements-strict-mode'
+                '-Xtype-enhancement-improvements-strict-mode',
+                '-opt-in=androidx.compose.material3.ExperimentalMaterial3Api',
+                '-opt-in=kotlin.RequiresOptIn'
         )
     }
 }
