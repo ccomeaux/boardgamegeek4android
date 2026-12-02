@@ -41,11 +41,7 @@ enum class DrawerItem(
     val startOfGroup: Boolean = false,
     val onClick: (Context) -> Unit = {}
 ) {
-    CollectionShelves(
-        R.string.title_collection_shelves,
-        R.drawable.shelves_24px,
-        true,
-        onClick = { context -> context.startActivity<CollectionDetailsActivity>() }),
+    CollectionShelves(R.string.title_collection_shelves,R.drawable.shelves_24px,true,onClick = { context -> context.startActivity<CollectionDetailsActivity>() }),
     Collection(R.string.title_collection_legacy, R.drawable.collection_24px, onClick = { context -> context.startActivity<CollectionActivity>() }),
     Plays(R.string.title_plays, R.drawable.plays_24px, onClick = { context -> context.startActivity<PlaysSummaryActivity>() }),
     Buddies(R.string.title_buddies, R.drawable.geekbuddy_24px, onClick = { context -> context.startActivity<BuddiesActivity>() }),
@@ -181,7 +177,7 @@ private fun DrawerHeader(user: User?, modifier: Modifier = Modifier) {
 @Composable
 private fun DrawerContentPreview(
 ) {
-    val user = User("ccomeaux", "Chris", lastName = "Comeaux", avatarUrl = "x")
+    val user = User("ccomeaux", "Chris", lastName = "Smith", avatarUrl = "x")
     BggAppTheme {
         DrawerContent(
             user = user,
@@ -205,12 +201,12 @@ private fun DrawerHeaderPreview(
 
 class UserPreviewParameterProvider : PreviewParameterProvider<User?> {
     override val values = sequenceOf(
-        User("ccomeaux", "Chris", lastName = "Comeaux", avatarUrl = "x"),
-        User("ccomeaux", "Chris", lastName = "Comeaux", avatarUrl = ""),
+        User("ccomeaux", "Chris", lastName = "Smith", avatarUrl = "x"),
+        User("ccomeaux", "Chris", lastName = "Smith", avatarUrl = ""),
         User("ccomeaux", "", lastName = "", avatarUrl = "x"),
         User("ccomeaux", "", lastName = "", avatarUrl = ""),
         User("ccomeaux", "Chris", lastName = "", avatarUrl = "x"),
-        User("ccomeaux", "", lastName = "Comeaux", avatarUrl = "x"),
+        User("ccomeaux", "", lastName = "Smith", avatarUrl = "x"),
         null,
     )
 }

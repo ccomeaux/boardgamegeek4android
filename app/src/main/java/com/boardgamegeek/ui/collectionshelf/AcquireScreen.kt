@@ -1,8 +1,9 @@
 package com.boardgamegeek.ui.collectionshelf
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -39,145 +40,175 @@ fun AcquireScreen(
     val dateFormat = DateFormat.getDateFormat(LocalContext.current)
     val headerModifier = Modifier.padding(horizontal = 16.dp)
 
-    Column(
+    LazyColumn(
         modifier = modifier,
+        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
     ) {
         collectionAcquireStats?.let {
             if (it.incomingCount > 0) {
-                InformationText(stringResource(R.string.msg_collection_details_acquire, it.incomingCount, it.futureGrowthRate.asPercentage()))
+                item {
+                    InformationText(stringResource(R.string.msg_collection_details_acquire, it.incomingCount, it.futureGrowthRate.asPercentage()))
+                }
             }
         }
 
         if (syncStatuses?.contains(CollectionStatus.Preordered) == true) {
             preordered?.let {
-                SectionHeader(
-                    stringResource(R.string.collection_status_preordered),
-                    count = it.second,
-                    modifier = headerModifier,
-                )
-                Shelf(
-                    it.first,
-                    acquiredFromList = acquiredFromList,
-                    onAcquireClick = { internalId, info ->
-                        onAcquire(internalId, info)
-                    },
-                    onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
-                    statusToRemove = CollectionStatus.Preordered,
-                ) { item -> SmallBadge(dateFormat.format(item.acquisitionDate)) }
-
+                item {
+                    SectionHeader(
+                        stringResource(R.string.collection_status_preordered),
+                        count = it.second,
+                        modifier = headerModifier,
+                    )
+                }
+                item {
+                    Shelf(
+                        it.first,
+                        acquiredFromList = acquiredFromList,
+                        onAcquireClick = { internalId, info ->
+                            onAcquire(internalId, info)
+                        },
+                        onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
+                        statusToRemove = CollectionStatus.Preordered,
+                    ) { item -> SmallBadge(dateFormat.format(item.acquisitionDate)) }
+                }
             }
         }
 
         if (syncStatuses?.contains(CollectionStatus.Wishlist) == true) {
             wishlist?.let {
-                SectionHeader(
-                    stringResource(R.string.collection_status_wishlist),
-                    count = it.second,
-                    modifier = headerModifier,
-                )
-                Shelf(
-                    it.first,
-                    badgeContent = { item ->
-                        SmallBadge(
-                            item.wishListPriority.asWishListPriority(LocalContext.current),
-                            backgroundColor = item.wishListPriority.toDouble().toComposeColor(BggColors.fiveStageColors2, MaterialTheme.colorScheme.surface)
-                        )
-                    },
-                    acquiredFromList = acquiredFromList,
-                    onAcquireClick = { internalId, info ->
-                        onAcquire(internalId, info)
-                    },
-                    onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
-                    statusToRemove = CollectionStatus.Wishlist,
-                )
+                item {
+                    SectionHeader(
+                        stringResource(R.string.collection_status_wishlist),
+                        count = it.second,
+                        modifier = headerModifier,
+                    )
+                }
+                item {
+                    Shelf(
+                        it.first,
+                        badgeContent = { item ->
+                            SmallBadge(
+                                item.wishListPriority.asWishListPriority(LocalContext.current),
+                                backgroundColor = item.wishListPriority.toDouble().toComposeColor(BggColors.fiveStageColors2, MaterialTheme.colorScheme.surface)
+                            )
+                        },
+                        acquiredFromList = acquiredFromList,
+                        onAcquireClick = { internalId, info ->
+                            onAcquire(internalId, info)
+                        },
+                        onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
+                        statusToRemove = CollectionStatus.Wishlist,
+                    )
+                }
             }
         }
 
         if (syncStatuses?.contains(CollectionStatus.WantToBuy) == true) {
             wantToBuy?.let {
-                SectionHeader(
-                    stringResource(R.string.collection_status_want_to_buy),
-                    count = it.second,
-                    modifier = headerModifier,
-                )
-                Shelf(
-                    it.first,
-                    acquiredFromList = acquiredFromList,
-                    onAcquireClick = { internalId, info ->
-                        onAcquire(internalId, info)
-                    },
-                    onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
-                    statusToRemove = CollectionStatus.WantToBuy,
-                )
+                item {
+                    SectionHeader(
+                        stringResource(R.string.collection_status_want_to_buy),
+                        count = it.second,
+                        modifier = headerModifier,
+                    )
+                }
+                item {
+                    Shelf(
+                        it.first,
+                        acquiredFromList = acquiredFromList,
+                        onAcquireClick = { internalId, info ->
+                            onAcquire(internalId, info)
+                        },
+                        onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
+                        statusToRemove = CollectionStatus.WantToBuy,
+                    )
+                }
             }
         }
 
         if (syncStatuses?.contains(CollectionStatus.WantInTrade) == true) {
             wantInTrade?.let {
-                SectionHeader(
-                    stringResource(R.string.collection_status_want_in_trade),
-                    count = it.second,
-                    modifier = headerModifier,
-                )
-                Shelf(
-                    it.first,
-                    acquiredFromList = acquiredFromList,
-                    onAcquireClick = { internalId, info ->
-                        onAcquire(internalId, info)
-                    },
-                    onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
-                    statusToRemove = CollectionStatus.WantInTrade,
-                )
+                item {
+                    SectionHeader(
+                        stringResource(R.string.collection_status_want_in_trade),
+                        count = it.second,
+                        modifier = headerModifier,
+                    )
+                }
+                item {
+                    Shelf(
+                        it.first,
+                        acquiredFromList = acquiredFromList,
+                        onAcquireClick = { internalId, info ->
+                            onAcquire(internalId, info)
+                        },
+                        onRemoveStatusClick = { internalId, status -> onRemoveStatus(internalId, status) },
+                        statusToRemove = CollectionStatus.WantInTrade,
+                    )
+                }
             }
         }
 
         favoriteUnownedItems?.let {
             if (it.isNotEmpty()) {
-                SectionHeader(
-                    stringResource(R.string.title_favorite_unowned),
-                    modifier = headerModifier,
-                )
-                Shelf(
-                    it,
-                    acquiredFromList = acquiredFromList,
-                    onAcquireClick = { internalId, info ->
-                        onAcquire(internalId, info)
-                    },
-                ) { item -> SmallRating(item.rating) }
+                item {
+                    SectionHeader(
+                        stringResource(R.string.title_favorite_unowned),
+                        modifier = headerModifier,
+                    )
+                }
+                item {
+                    Shelf(
+                        it,
+                        acquiredFromList = acquiredFromList,
+                        onAcquireClick = { internalId, info ->
+                            onAcquire(internalId, info)
+                        },
+                    ) { item -> SmallRating(item.rating) }
+                }
             }
         }
 
         playedButUnownedItems?.let {
             if (it.isNotEmpty()) {
-                SectionHeader(
-                    stringResource(R.string.title_played_unowned),
-                    modifier = headerModifier,
-                )
-                Shelf(
-                    it,
-                    acquiredFromList = acquiredFromList,
-                    onAcquireClick = { internalId, info ->
-                        onAcquire(internalId, info)
-                    },
-                ) { item ->
-                    SmallBadge(pluralStringResource(R.plurals.plays_suffix, item.numberOfPlays, item.numberOfPlays))
+                item {
+                    SectionHeader(
+                        stringResource(R.string.title_played_unowned),
+                        modifier = headerModifier,
+                    )
+                }
+                item {
+                    Shelf(
+                        it,
+                        acquiredFromList = acquiredFromList,
+                        onAcquireClick = { internalId, info ->
+                            onAcquire(internalId, info)
+                        },
+                    ) { item ->
+                        SmallBadge(pluralStringResource(R.plurals.plays_suffix, item.numberOfPlays, item.numberOfPlays))
+                    }
                 }
             }
         }
 
         hawtUnownedItems?.let {
             if (it.isNotEmpty()) {
-                SectionHeader(
-                    stringResource(R.string.title_hawt_unowned),
-                    modifier = headerModifier,
-                )
-                Shelf(
-                    it,
-                    acquiredFromList = acquiredFromList,
-                    onAcquireClick = { internalId, info ->
-                        onAcquire(internalId, info)
-                    },
-                )
+                item {
+                    SectionHeader(
+                        stringResource(R.string.title_hawt_unowned),
+                        modifier = headerModifier,
+                    )
+                }
+                item {
+                    Shelf(
+                        it,
+                        acquiredFromList = acquiredFromList,
+                        onAcquireClick = { internalId, info ->
+                            onAcquire(internalId, info)
+                        },
+                    )
+                }
             }
         }
     }

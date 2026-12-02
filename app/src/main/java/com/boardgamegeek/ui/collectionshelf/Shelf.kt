@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.boardgamegeek.model.CollectionItem
@@ -33,9 +38,22 @@ fun Shelf(
     },
 ) {
     val context = LocalContext.current
+    val preventPagerSwipeOnShelf = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                // Consume horizontal overscroll so it does not propagate to parent HorizontalPager
+                return Offset(x = available.x, y = 0f)
+            }
+        }
+    }
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         modifier = Modifier
+            .nestedScroll(preventPagerSwipeOnShelf)
             .fillMaxWidth()
             .padding(vertical = 4.dp),
     ) {

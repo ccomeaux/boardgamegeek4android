@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
@@ -21,7 +19,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.LOG_PLAY_TYPE_FORM
 import com.boardgamegeek.extensions.LOG_PLAY_TYPE_QUICK
@@ -112,13 +109,10 @@ class CollectionDetailsActivity : BaseActivity() {
                                     pagerState.animateScrollToPage(newDestination)
                                 }
                             }
-                            val screenModifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(top = 8.dp, bottom = 24.dp)
                             HorizontalPager(
                                 state = pagerState,
                             ) { page ->
+                                val screenModifier = Modifier.fillMaxSize()
                                 when (page) {
                                     ShelfTab.Browse.ordinal -> {
                                         val recentlyViewedItems by viewModel.recentlyViewedItems.observeAsState()

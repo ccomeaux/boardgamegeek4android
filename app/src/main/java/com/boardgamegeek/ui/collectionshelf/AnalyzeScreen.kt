@@ -1,7 +1,8 @@
 package com.boardgamegeek.ui.collectionshelf
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,48 +33,59 @@ fun AnalyzeScreen(
     val headerModifier = Modifier
         .padding(horizontal = 16.dp)
         .padding(top = 16.dp)
-    Column(
+    LazyColumn(
         modifier = modifier,
+        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
     ) {
         stats?.let {
-            val displayFormat = DecimalFormat("0.00")
-            Text(
-                stringResource(
-                    R.string.collection_analyze_summary,
-                    it.averagePersonalRating.asPersonalRating(context),
-                    it.averageAverageRating.asBoundedRating(context, displayFormat),
-                    it.correlationCoefficient.asScore(context, format = displayFormat)
-                ),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        ratableItems?.let {
-            SectionHeader(
-                stringResource(R.string.title_games_to_rate),
-                count = it.second,
-                modifier = headerModifier,
-            )
-            Shelf(
-                it.first,
-                onRateClick = { internalId, rating -> onUpdateRating(internalId, rating) }
-            ) { item ->
-                SmallBadge(
-                    pluralStringResource(R.plurals.plays_suffix, item.numberOfPlays, item.numberOfPlays)
+            item {
+                val displayFormat = DecimalFormat("0.00")
+                Text(
+                    stringResource(
+                        R.string.collection_analyze_summary,
+                        it.averagePersonalRating.asPersonalRating(context),
+                        it.averageAverageRating.asBoundedRating(context, displayFormat),
+                        it.correlationCoefficient.asScore(context, format = displayFormat)
+                    ),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.bodyLarge,
                 )
             }
         }
+        ratableItems?.let {
+            item {
+                SectionHeader(
+                    stringResource(R.string.title_games_to_rate),
+                    count = it.second,
+                    modifier = headerModifier,
+                )
+            }
+            item {
+                Shelf(
+                    it.first,
+                    onRateClick = { internalId, rating -> onUpdateRating(internalId, rating) }
+                ) { item ->
+                    SmallBadge(
+                        pluralStringResource(R.plurals.plays_suffix, item.numberOfPlays, item.numberOfPlays)
+                    )
+                }
+            }
+        }
         commentableItems?.let {
-            SectionHeader(
-                stringResource(R.string.title_games_to_comment),
-                count = it.second,
-                modifier = headerModifier,
-            )
-            Shelf(
-                it.first,
-                onCommentClick = { internalId, comment -> onUpdateComment(internalId, comment) }
-            ) { item ->
-                SmallRating(item.rating)
+            item {
+                SectionHeader(
+                    stringResource(R.string.title_games_to_comment),
+                    count = it.second,
+                    modifier = headerModifier,
+                )
+            }
+            item {
+                Shelf(
+                    it.first,
+                    onCommentClick = { internalId, comment -> onUpdateComment(internalId, comment) }
+                ) { item ->
+                    SmallRating(item.rating)
+                }
             }
         }
     }
