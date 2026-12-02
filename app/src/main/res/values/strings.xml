@@ -477,6 +477,7 @@
 	<string name="title_sorted_by">%1$s sorted by %2$s</string>
 	<string name="filtered_by">Filtered by</string>
 	<string name="msg_player_deleted">%s deleted.</string>
+	<string name="msg_log_play_no_game_id">Can’t log a play without a game ID.</string>
 	<string name="msg_logging_play">Logging play…</string>
 	<string name="msg_saving_draft">Saving draft</string>
 	<string name="msg_refresh_success">Successful refresh</string>

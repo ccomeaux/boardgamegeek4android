@@ -384,6 +384,7 @@
 	<string name="sort_description">Posortowane wg %s</string>
 	<string name="filtered_by">Filtrowanie wg</string>
 	<string name="msg_player_deleted">Usunięto: %s.</string>
+	<string name="msg_log_play_no_game_id">Nie można zapisać rozgrywki bez ID gry.</string>
 	<string name="msg_logging_play">Zapisuję rozgrywkę…</string>
 	<string name="msg_saving_draft">Zapisuję wersję roboczą</string>
 	<string name="msg_play_added">Zapisano rozgrywkę</string>

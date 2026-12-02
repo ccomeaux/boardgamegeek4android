@@ -72,8 +72,10 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import timber.log.Timber
@@ -103,7 +105,7 @@ class LogPlayActivity : BaseActivity() {
         }
 
         if (gameId <= 0) {
-            val message = "Can't log a play without a game ID."
+            val message = getString(R.string.msg_log_play_no_game_id)
             Timber.w(message)
             Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             finish()
@@ -1118,7 +1120,6 @@ enum class SortType {
     RandomAll,
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogPlayContent(
     gameName: String,
@@ -1225,12 +1226,15 @@ fun LogPlayContent(
                 .padding(paddingValues)
         ) {
             val lazyListState = rememberLazyListState()
-            val reorderOffset by remember {
+            val reorderOffset by remember(
+                showLocation, showLength, showQuantity,
+                showIncomplete, showNoWinStats, showComments
+            ) {
                 derivedStateOf {
-                    3 + if (showLocation) 1 else 0 + if (showLength) 1 else 0 +
-                            if (showQuantity) 1 else 0 + if (showIncomplete) 1 else 0 +
-                                    if (showNoWinStats) 1 else 0 + if (showComments) 1 else 0
-
+                    3 + listOf(
+                        showLocation, showLength, showQuantity,
+                        showIncomplete, showNoWinStats, showComments
+                    ).count { it }
                 }
             }
             val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -1259,7 +1263,10 @@ fun LogPlayContent(
                                 contentDescription = gameName,
                                 contentScale = ContentScale.Crop,
                                 onSuccess = { state ->
-                                    Palette.from(state.result.image.toBitmap()).generate { palette ->
+                                    coroutineScope.launch {
+                                        val palette = withContext(Dispatchers.Default) {
+                                            Palette.from(state.result.image.toBitmap()).generate()
+                                        }
                                         val iconColor = palette.getIconColor()
                                         if (iconColor != 0) {
                                             onPaletteExtracted(iconColor)
@@ -1347,7 +1354,10 @@ fun LogPlayContent(
                                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
                             )
                             val filteredLocations = remember(locationList, locationState.text) {
-                                locationList.filter { loc -> loc.name.isNotBlank() && loc.name.contains(locationState.text, ignoreCase = true) }
+                                val filterText = locationState.text.toString()
+                                locationList
+                                    .filter { loc -> loc.name.isNotBlank() && loc.name.contains(filterText, ignoreCase = true) }
+                                    .sortedByDescending { loc -> loc.name.startsWith(filterText, ignoreCase = true) }
                             }
                             if (filteredLocations.isNotEmpty()) {
                                 ExposedDropdownMenu(
