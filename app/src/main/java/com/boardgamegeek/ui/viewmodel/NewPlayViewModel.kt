@@ -28,9 +28,8 @@ class NewPlayViewModel @Inject constructor(
 
     private val steps = ArrayDeque<Step>()
 
-    private val _currentStep = MutableLiveData<Step>()
     val currentStep: LiveData<Step>
-        get() = _currentStep
+        field = MutableLiveData<Step>()
 
     private var _playDate = MutableLiveData<Long>()
     val playDate: LiveData<Long>
@@ -38,9 +37,8 @@ class NewPlayViewModel @Inject constructor(
 
     val lastPlayDate: LiveData<Long?> = LiveSharedPreference(application, KEY_LAST_PLAY_DATE, defaultValue = null)
 
-    private val _startTime = MutableLiveData<Long>()
     val startTime: LiveData<Long>
-        get() = _startTime
+        field = MutableLiveData<Long>()
 
     private val _lengthInMillis = MutableLiveData<Long>()
     val length: LiveData<Int> = _lengthInMillis.map {
@@ -51,9 +49,8 @@ class NewPlayViewModel @Inject constructor(
     val comments: String
         get() = _comments
 
-    private val _location = MutableLiveData<String>()
     val location: LiveData<String>
-        get() = _location
+        field = MutableLiveData<String>()
 
     // Locations
     val locations = MediatorLiveData<List<Location>>()
@@ -177,9 +174,8 @@ class NewPlayViewModel @Inject constructor(
         }
     }
 
-    private val _insertedId = MutableLiveData<Long>()
     val insertedId: LiveData<Long>
-        get() = _insertedId
+        field = MutableLiveData<Long>()
 
     fun setGame(id: Int, name: String) {
         gameId.value = id
@@ -216,11 +212,13 @@ class NewPlayViewModel @Inject constructor(
                 newList.add(0, it)
             }
         }
-        return newList.filter { it.name.startsWith(filter, true) }
+        return newList
+            .filter { it.name.isNotBlank() && it.name.contains(filter, ignoreCase = true) }
+            .sortedByDescending { loc -> loc.name.startsWith(filter, ignoreCase = true) }
     }
 
     fun setLocation(name: String) {
-        if (_location.value != name) _location.value = name
+        if (location.value != name) location.value = name
         addStep(Step.ADD_PLAYERS)
     }
 
@@ -333,12 +331,12 @@ class NewPlayViewModel @Inject constructor(
         if (oldMap.isNotEmpty()) {
             val newMap = mutableMapOf<String, Int>()
             if (fromPosition < toPosition) { // dragging down
-                for (seat in oldMap) {
-                    newMap[seat.key] = seat.value - if (seat.value in (fromPosition + 2)..(toPosition + 1)) 1 else 0
+                for ((key, value) in oldMap) {
+                    newMap[key] = value - if (value in (fromPosition + 2)..(toPosition + 1)) 1 else 0
                 }
             } else { // dragging up
-                for (seat in oldMap) {
-                    newMap[seat.key] = seat.value + if (seat.value in (toPosition + 1)..fromPosition) 1 else 0
+                for ((key, value) in oldMap) {
+                    newMap[key] = value + if (value in (toPosition + 1)..fromPosition) 1 else 0
                 }
             }
             oldMap.filter { it.value == fromPosition + 1 }.keys.firstOrNull()?.let {
@@ -512,12 +510,12 @@ class NewPlayViewModel @Inject constructor(
     fun toggleTimer() {
         val lengthInMillis = _lengthInMillis.value ?: 0L
         if ((startTime.value ?: 0L) == 0L) {
-            _startTime.value = System.currentTimeMillis() - lengthInMillis
+            startTime.value = System.currentTimeMillis() - lengthInMillis
             _lengthInMillis.value = 0
         } else {
             _lengthInMillis.value =
                 System.currentTimeMillis() - (startTime.value ?: 0L) + lengthInMillis
-            _startTime.value = 0L
+            startTime.value = 0L
         }
     }
 
@@ -557,18 +555,18 @@ class NewPlayViewModel @Inject constructor(
 
             val id = playRepository.upsert(play)
             playRepository.logPlay(play.copy(internalId = id))
-            _insertedId.value = id
+            insertedId.value = id
         }
     }
 
     private fun addStep(step: Step) {
         steps += step
-        _currentStep.value = step
+        currentStep.value = step
     }
 
     fun previousPage() {
         steps.removeLastOrNull()
-        _currentStep.value = steps.lastOrNull()
+        currentStep.value = steps.lastOrNull()
     }
 
     enum class Step {
