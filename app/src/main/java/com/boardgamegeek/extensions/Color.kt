@@ -1,42 +1,10 @@
 package com.boardgamegeek.extensions
 
 import android.graphics.Color
-import androidx.annotation.ColorInt
 import java.util.Locale
 
-@ColorInt
-fun @receiver:ColorInt Int.getTextColor(transparentColor: Int = Color.BLACK): Int {
-    return if (this == Color.TRANSPARENT)
-        transparentColor
-    else if (this.isColorDark())
-        // TODO use Material colors instead. See: https://m3.material.io/styles/color/advanced/define-new-colorsz
-        Color.WHITE
-    else
-        Color.BLACK
-}
-
-/**
- * Calculate whether a color is light or dark, based on a commonly known brightness formula.
- *
- * http://en.wikipedia.org/wiki/HSV_color_space%23Lightness
- */
-fun @receiver:ColorInt Int.isColorDark(): Boolean {
-    return (299 * Color.red(this) + 587 * Color.green(this) + 114 * Color.blue(this)) / 1000f < 128
-}
-
-fun Int.blendWith(color: Int, ratio: Double): Int {
-    val ir = 1.0 - ratio
-
-    val a = (Color.alpha(this) * ratio + Color.alpha(color) * ir).toInt()
-    val r = (Color.red(this) * ratio + Color.red(color) * ir).toInt()
-    val g = (Color.green(this) * ratio + Color.green(color) * ir).toInt()
-    val b = (Color.blue(this) * ratio + Color.blue(color) * ir).toInt()
-
-    return Color.argb(a, r, g, b)
-}
-
 fun String?.isKnownColor(): Boolean {
-    return if (this == null) false else BggColors.colorNameMap.containsKey(this.formatColorKey())
+    return this != null && BggColors.colorNameMap.containsKey(this.formatColorKey())
 }
 
 fun String?.asColorRgb(): Int {
@@ -92,19 +60,6 @@ object BggColors {
         // "Cyan" = 0xFF_00_FF_FF,
         // "Magenta"" = 0xFF_FF_00_FF,
         // "Aqua" to 0xFF_66_CC_CC,
-    )
-
-    val ratingColors = listOf(
-        0xFFFF0000.toInt(), // 1
-        0xFFFF3366.toInt(), // 2
-        0xFFFF6699.toInt(), // 3
-        0xFFFF66CC.toInt(), // 4
-        0xFFCC99FF.toInt(), // 5
-        0xFF9999FF.toInt(), // 6
-        0xFF99FFFF.toInt(), // 7
-        0xFF66FF99.toInt(), // 8
-        0xFF33CC99.toInt(), // 9
-        0xFF00CBFF.toInt(), // 10
     )
 
     // TODO remove this and rename fiveStageColors2

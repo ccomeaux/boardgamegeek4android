@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.boardgamegeek.ui
 
 import android.content.Context
@@ -32,6 +30,7 @@ import com.boardgamegeek.model.Play
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.ui.compose.*
 import com.boardgamegeek.ui.theme.BggAppTheme
+import com.boardgamegeek.ui.theme.extendedColorScheme
 import com.boardgamegeek.ui.viewmodel.GamePlaysViewModel
 import com.boardgamegeek.util.XmlApiMarkupConverter
 import dagger.hilt.android.AndroidEntryPoint
@@ -232,8 +231,16 @@ private fun Fab(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
-    val containerColor = remember(color) { Color(color.addAlphaToColor()) }
-    val contentColor = remember(color) { Color(color.getTextColor().addAlphaToColor()) }
+    val extendedColorScheme = MaterialTheme.extendedColorScheme.current
+    val fabContainerColor: Color? = remember(color) {
+        if (color != 0) {
+            Color(color)
+        } else {
+            null
+        }
+    }
+    val containerColor = fabContainerColor ?: MaterialTheme.colorScheme.primaryContainer
+    val contentColor = fabContainerColor?.getTextColor(extendedColorScheme) ?: MaterialTheme.colorScheme.onPrimaryContainer
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(text) } },
@@ -320,6 +327,7 @@ private fun GamePlaysContentPreview() {
             gameName = "Catan",
             plays = samplePlaysMap,
             refreshTimestamp = System.currentTimeMillis(),
+            iconColor = Color.Yellow.toArgb(),
         )
     }
 }
