@@ -28,63 +28,80 @@ import com.boardgamegeek.ui.viewmodel.ArtistsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @AndroidEntryPoint
 class ArtistsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
-            val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
-            val viewModel: ArtistsViewModel = viewModel()
-            val artists = viewModel.artistsByHeader.observeAsState()
-            val sortBy = viewModel.sort.observeAsState(Person.SortType.Name)
-
-            val calculationProgressState = viewModel.statsCalculationProgress.observeAsState(0.0f)
-            val animatedProgress by animateFloatAsState(
-                targetValue = calculationProgressState.value,
-                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
-            )
-
+            val context = LocalContext.current
             BggAppTheme {
                 Drawer {
-                    Scaffold(
-                        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-                        topBar = {
-                            val showProgress by remember { derivedStateOf { animatedProgress > 0.0f && animatedProgress < 1.0f } }
-                            Column {
-                                ArtistsTopBar(
-                                    artists.value?.values?.sumOf { it.size } ?: 0,
-                                    onUpClick = {
-                                        onBackPressedDispatcher.onBackPressed()
-                                    },
-                                    onRefreshClick = { viewModel.calculateStats() },
-                                    onSortClick = { sortType ->
-                                        viewModel.sort(sortType)
-                                    },
-                                    sortBy = sortBy.value,
-                                    scrollBehavior = scrollBehavior,
-                                )
-                                if (showProgress) {
-                                    LinearProgressIndicator(
-                                        progress = { animatedProgress },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(8.dp),
-                                        strokeCap = StrokeCap.Butt,
-                                    )
-                                }
-                            }
-                        },
-                    ) { contentPadding ->
-                        ArtistsContent(
-                            artists = artists.value,
-                            contentPadding = contentPadding,
-                        )
-                    }
+                    ArtistsScreen(
+                        onUpClick = { onBackPressedDispatcher.onBackPressed() },
+                        onArtistClick = { id, name -> PersonActivity.startForArtist(context, id, name) }
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ArtistsScreen(
+    onUpClick: () -> Unit,
+    onArtistClick: (id: Int, name: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ArtistsViewModel = viewModel(),
+) {
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+    val artistsState by viewModel.artistsByHeader.observeAsState()
+    val sortByState by viewModel.sort.observeAsState(Person.SortType.Name)
+    val calculationProgressState by viewModel.statsCalculationProgress.observeAsState(0.0f)
+
+    val animatedProgress by animateFloatAsState(
+        targetValue = calculationProgressState,
+        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+        label = "StatsCalculationProgress",
+    )
+
+    val artistsCount by remember {
+        derivedStateOf { artistsState?.values?.sumOf { it.size } ?: 0 }
+    }
+
+    val showProgress by remember {
+        derivedStateOf { animatedProgress > 0.0f && animatedProgress < 1.0f }
+    }
+
+    Scaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            Column {
+                ArtistsTopBar(
+                    artistsCount = artistsCount,
+                    onUpClick = onUpClick,
+                    onRefreshClick = { viewModel.calculateStats() },
+                    onSortClick = { sortType -> viewModel.sort(sortType) },
+                    sortBy = sortByState,
+                    scrollBehavior = scrollBehavior,
+                )
+                if (showProgress) {
+                    LinearProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp),
+                        strokeCap = StrokeCap.Butt,
+                    )
+                }
+            }
+        },
+    ) { contentPadding ->
+        ArtistsContent(
+            artists = artistsState,
+            onArtistClick = onArtistClick,
+            contentPadding = contentPadding,
+        )
     }
 }
 
@@ -97,7 +114,6 @@ private enum class ArtistsSort(
     Whitmore(Person.SortType.WhitmoreScore, R.string.menu_sort_whitmore_score)
 }
 
-@ExperimentalMaterial3ExpressiveApi
 @Composable
 private fun ArtistsTopBar(
     artistsCount: Int,
@@ -110,9 +126,7 @@ private fun ArtistsTopBar(
 ) {
     var expandedMenu by remember { mutableStateOf(false) }
     MediumFlexibleTopAppBar(
-        title = {
-            Text(stringResource(id = R.string.title_artists))
-        },
+        title = { Text(stringResource(id = R.string.title_artists)) },
         subtitle = {
             if (artistsCount > 0) {
                 ArtistsSort.entries.find { it.type == sortBy }?.let {
@@ -129,18 +143,18 @@ private fun ArtistsTopBar(
                 expanded = expandedMenu,
                 onDismissRequest = { expandedMenu = false }
             ) {
-                ArtistsSort.entries.forEach {
+                ArtistsSort.entries.forEach { sortItem ->
                     DropdownMenuItem(
-                        text = { Text(stringResource(it.labelResId)) },
+                        text = { Text(stringResource(sortItem.labelResId)) },
                         leadingIcon = {
                             RadioButton(
-                                selected = (it.type == sortBy),
+                                selected = (sortItem.type == sortBy),
                                 onClick = null
                             )
                         },
                         onClick = {
                             expandedMenu = false
-                            onSortClick(it.type)
+                            onSortClick(sortItem.type)
                         }
                     )
                 }
@@ -150,24 +164,10 @@ private fun ArtistsTopBar(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@PreviewLightDark
-@Composable
-private fun ArtistsHeaderPreview() {
-    BggAppTheme {
-        ArtistsTopBar(
-            1234,
-            onUpClick = {},
-            onRefreshClick = {},
-            onSortClick = {},
-            sortBy = Person.SortType.Name,
-        )
-    }
-}
-
 @Composable
 private fun ArtistsContent(
     artists: Map<String, List<Person>>?,
+    onArtistClick: (id: Int, name: String) -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     when {
@@ -187,22 +187,23 @@ private fun ArtistsContent(
         }
         else -> {
             LazyColumn(contentPadding = contentPadding) {
-                artists.forEach { (headerText, artists) ->
-                    stickyHeader {
+                artists.forEach { (headerText, artistList) ->
+                    stickyHeader(key = "header_$headerText") {
                         ListHeader(headerText)
                     }
                     itemsIndexed(
-                        items = artists,
+                        items = artistList,
                         key = { _, artist -> artist.id }
                     ) { index, artist ->
-                        val context = LocalContext.current
-                        PersonListItem(
-                            person = artist,
-                            modifier = Modifier.animateItem(),
-                            onClick = { PersonActivity.startForArtist(context, artist.id, artist.name) },
-                        )
-                        if (index < artists.lastIndex)
-                            HorizontalDivider()
+                        Column(modifier = Modifier.animateItem()) {
+                            PersonListItem(
+                                person = artist,
+                                onClick = { onArtistClick(artist.id, artist.name) },
+                            )
+                            if (index < artistList.lastIndex) {
+                                HorizontalDivider()
+                            }
+                        }
                     }
                 }
             }
@@ -210,12 +211,26 @@ private fun ArtistsContent(
     }
 }
 
-@Preview(heightDp = 256, backgroundColor = 0xFF00FFFF, showBackground = true)
+@PreviewLightDark
 @Composable
-private fun TotalPreview() {
+private fun ArtistsHeaderPreview() {
+    BggAppTheme {
+        ArtistsTopBar(
+            artistsCount = 1234,
+            onUpClick = {},
+            onRefreshClick = {},
+            onSortClick = {},
+            sortBy = Person.SortType.Name,
+        )
+    }
+}
+
+@Preview(heightDp = 256, showBackground = true)
+@Composable
+private fun ArtistsContentPreview() {
     BggAppTheme {
         ArtistsContent(
-            mapOf(
+            artists = mapOf(
                 "A" to listOf(
                     Person(
                         internalId = 42L,
@@ -232,13 +247,14 @@ private fun TotalPreview() {
                         id = 2,
                         name = "Stefan Feld",
                         description = "A dude!",
-                        updatedTimestamp = Date(12345678901L),
-                        thumbnailUrl = "https://cf.geekdo-images.com/yaDyQ_rrLU7P4HUm1ebX5Q__imagepagezoom/img/ryZWb1v-qW3gMLnXE1J6uxOc3LM=/fit-in/1200x900/filters:no_upscale():strip_icc()/pic1452960.jpg",
+                        updatedTimestamp = Date(),
+                        thumbnailUrl = "",
                         itemCount = 1,
                         whitmoreScore = 0,
                     ),
                 )
-            )
+            ),
+            onArtistClick = { _, _ -> },
         )
     }
 }

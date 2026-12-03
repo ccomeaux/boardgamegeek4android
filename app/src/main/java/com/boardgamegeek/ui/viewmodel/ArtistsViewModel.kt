@@ -19,17 +19,14 @@ class ArtistsViewModel @Inject constructor(
     application: Application,
     private val artistRepository: ArtistRepository,
 ) : AndroidViewModel(application) {
-    private val _sort = MutableLiveData<Person.SortType>()
     val sort: LiveData<Person.SortType>
-        get() = _sort
+        field = MutableLiveData<Person.SortType>()
 
-    private val _imageProgress = MutableLiveData<Float>()
     val imageProgress: LiveData<Float>
-        get() = _imageProgress
+        field = MutableLiveData<Float>()
 
-    private val _statsCalculationProgress = MutableLiveData<Float>()
     val statsCalculationProgress: LiveData<Float>
-        get() = _statsCalculationProgress
+        field = MutableLiveData<Float>()
 
     private var isCalculatingStats = AtomicBoolean()
 
@@ -47,7 +44,7 @@ class ArtistsViewModel @Inject constructor(
         }
     }
 
-    val artistsByHeader = _sort.switchMap {
+    val artistsByHeader = sort.switchMap {
         artistRepository.loadArtistsFlow(it).distinctUntilChanged().asLiveData().map { list ->
             list.groupBy { person -> getSectionHeader(person) }
         }
@@ -55,21 +52,21 @@ class ArtistsViewModel @Inject constructor(
 
     private fun refreshMissingImages() {
         viewModelScope.launch {
-            artistRepository.refreshMissingImages(progress = _imageProgress)
+            artistRepository.refreshMissingImages(progress = imageProgress)
         }
     }
 
     fun calculateStats() {
         viewModelScope.launch {
             if (isCalculatingStats.compareAndSet(false, true)) {
-                artistRepository.calculateStats(_statsCalculationProgress)
+                artistRepository.calculateStats(statsCalculationProgress)
                 isCalculatingStats.set(false)
             }
         }
     }
 
     fun sort(sortType: Person.SortType) {
-        if (_sort.value != sortType) _sort.value = sortType
+        if (sort.value != sortType) sort.value = sortType
     }
 
     private fun getSectionHeader(artist: Person?): String {
