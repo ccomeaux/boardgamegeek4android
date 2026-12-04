@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.core.util.size
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -13,21 +14,19 @@ class RankSorter(context: Context) : CollectionSorter(context) {
     private val defaultHeaderText = context.resources.getString(R.string.unranked)
     private val defaultText = context.resources.getString(R.string.text_not_available)
 
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_rank
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.RankAscending
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_rank_desc
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.RankDescending
 
     override val descriptionResId: Int
         @StringRes
         get() = R.string.collection_sort_rank
 
-    override fun sortAscending(items: Iterable<CollectionItem>) = items.sortedBy { it.rank }
+    override fun sortAscending(items: Iterable<CollectionItem>) = items.sortedByDescending { it.rank }
 
-    override fun sortDescending(items: Iterable<CollectionItem>) = items.sortedByDescending { it.rank }
+    override fun sortDescending(items: Iterable<CollectionItem>) = items.sortedBy { it.rank }
 
     override fun getHeaderText(item: CollectionItem): String {
         return (0 until ranks.size)

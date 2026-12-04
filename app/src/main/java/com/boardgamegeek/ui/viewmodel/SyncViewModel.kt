@@ -1,24 +1,26 @@
 package com.boardgamegeek.ui.viewmodel
 
 import android.app.Application
-import android.content.SharedPreferences
 import androidx.lifecycle.*
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.livedata.LiveSharedPreference
+import com.boardgamegeek.livedata.LiveSharedPreferencePrefix
 import com.boardgamegeek.mappers.mapToEnum
 import com.boardgamegeek.model.CollectionStatus
-import com.boardgamegeek.model.Game
 import com.boardgamegeek.model.Play
 import com.boardgamegeek.model.User
 import com.boardgamegeek.pref.SyncPrefs
-import com.boardgamegeek.pref.getCompleteCollectionTimestampKey
+import com.boardgamegeek.pref.mapSubtypeToEnum
 import com.boardgamegeek.repository.GameCollectionRepository
 import com.boardgamegeek.repository.GameRepository
 import com.boardgamegeek.repository.PlayRepository
 import com.boardgamegeek.repository.UserRepository
-import com.boardgamegeek.work.*
+import com.boardgamegeek.work.PlayUploadWorker
+import com.boardgamegeek.work.SyncCollectionWorker
+import com.boardgamegeek.work.SyncPlaysWorker
+import com.boardgamegeek.work.SyncUsersWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import javax.inject.Inject
@@ -26,36 +28,36 @@ import javax.inject.Inject
 @HiltViewModel
 class SyncViewModel @Inject constructor(
     application: Application,
-    private val collectionRepository: GameCollectionRepository,
+    private val gameCollectionRepository: GameCollectionRepository,
     private val gameRepository: GameRepository,
     private val playRepository: PlayRepository,
     private val userRepository: UserRepository,
 ) : AndroidViewModel(application) {
-    private val prefs: SharedPreferences by lazy { application.preferences() }
+    val username: LiveData<String?> = LiveSharedPreference<String?>(getApplication(), AccountPreferences.KEY_USERNAME, defaultValue = null).distinctUntilChanged()
 
     val syncCollectionStatuses: LiveData<Set<CollectionStatus>?> = collectionStatusLiveData(getApplication())
 
-    val collectionCompleteTimestamp: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_COLLECTION_COMPLETE, SyncPrefs.NAME)
-    val collectionPartialTimestamp: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_COLLECTION_PARTIAL, SyncPrefs.NAME)
-    val collectionCompleteCurrentTimestamp: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_COLLECTION_COMPLETE_CURRENT, SyncPrefs.NAME)
+    val collectionCompleteTimestamp: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_COLLECTION_COMPLETE, SyncPrefs.NAME, defaultValue = null)
+    val collectionPartialTimestamp: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_COLLECTION_PARTIAL, SyncPrefs.NAME, defaultValue = null)
+    val collectionCompleteCurrentTimestamp: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_COLLECTION_COMPLETE_CURRENT, SyncPrefs.NAME, defaultValue = null)
 
-    val syncPlays: LiveData<Boolean?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_PLAYS)
-    private val oldestSyncDate: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_PLAYS_OLDEST_DATE, SyncPrefs.NAME)
-    private val newestSyncDate: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_PLAYS_NEWEST_DATE, SyncPrefs.NAME)
+    val syncPlays: LiveData<Boolean?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_PLAYS, defaultValue = null)
+    private val oldestSyncDate: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_PLAYS_OLDEST_DATE, SyncPrefs.NAME, defaultValue = null)
+    private val newestSyncDate: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_PLAYS_NEWEST_DATE, SyncPrefs.NAME, defaultValue = null)
 
-    private val _playSyncState = MediatorLiveData<Triple<Long, Long, Int>>()
-    val playSyncState: LiveData<Triple<Long, Long, Int>>
+    private val _playSyncState = MediatorLiveData<PlaySyncState>()
+    val playSyncState: LiveData<PlaySyncState>
         get() = _playSyncState
 
-    val syncBuddies: LiveData<Boolean?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_BUDDIES)
-    val buddySyncDate: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_BUDDIES, SyncPrefs.NAME)
+    val syncBuddies: LiveData<Boolean?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_BUDDIES, defaultValue = null)
+    val buddySyncDate: LiveData<Long?> = LiveSharedPreference(getApplication(), SyncPrefs.TIMESTAMP_BUDDIES, SyncPrefs.NAME, defaultValue = null)
 
     private val collectionWorkInfos = WorkManager.getInstance(getApplication()).getWorkInfosForUniqueWorkLiveData(SyncCollectionWorker.UNIQUE_WORK_NAME_AD_HOC)
     private val playWorkInfos = WorkManager.getInstance(getApplication()).getWorkInfosForUniqueWorkLiveData(SyncPlaysWorker.UNIQUE_WORK_NAME_AD_HOC)
     private val userWorkInfos = WorkManager.getInstance(getApplication()).getWorkInfosForUniqueWorkLiveData(SyncUsersWorker.UNIQUE_WORK_NAME_AD_HOC)
 
     private val collectionItemsToUpload = liveData {
-        emitSource(collectionRepository.loadItemsPendingUploadAsFlow().distinctUntilChanged().asLiveData())
+        emitSource(gameCollectionRepository.loadItemsPendingUploadAsFlow().distinctUntilChanged().asLiveData())
     }
     val numberOfCollectionItemsToUpload = collectionItemsToUpload.map { it.size }
 
@@ -81,7 +83,7 @@ class SyncViewModel @Inject constructor(
                 newestSyncDate.value?.let { new ->
                     oldestSyncDate.value?.let { old ->
                         numberOfSyncPlays.value?.let {
-                            _playSyncState.postValue(Triple(old, new, size))
+                            _playSyncState.postValue(PlaySyncState(old, new, size))
                         }
                     }
                 }
@@ -91,7 +93,7 @@ class SyncViewModel @Inject constructor(
             it?.let { old ->
                 newestSyncDate.value?.let { new ->
                     numberOfSyncPlays.value?.let { size ->
-                        _playSyncState.postValue(Triple(old, new, size))
+                        _playSyncState.postValue(PlaySyncState(old, new, size))
                     }
                 }
             }
@@ -100,37 +102,46 @@ class SyncViewModel @Inject constructor(
             it?.let { new ->
                 oldestSyncDate.value?.let { old ->
                     numberOfSyncPlays.value?.let { size ->
-                        _playSyncState.postValue(Triple(old, new, size))
+                        _playSyncState.postValue(PlaySyncState(old, new, size))
                     }
                 }
             }
         }
     }
 
-    fun collectionStatusCompleteTimestamp(status: CollectionStatus): LiveData<Long?> {
-        return if (status == CollectionStatus.Unknown) MutableLiveData(null)
-        else LiveSharedPreference(getApplication(), getCompleteCollectionTimestampKey(null, status), SyncPrefs.NAME)
-    }
-
-    fun collectionStatusAccessoryCompleteTimestamp(status: CollectionStatus): LiveData<Long?> {
-        return LiveSharedPreference(getApplication(), getCompleteCollectionTimestampKey(Game.Subtype.BoardGameAccessory, status), SyncPrefs.NAME)
-    }
+    val collectionStatusCompleteTimestamps =
+        LiveSharedPreferencePrefix<Long>(getApplication(), SyncPrefs.TIMESTAMP_COLLECTION_COMPLETE, SyncPrefs.NAME).map { map ->
+            CollectionStatus.Own
+            map.filter { entry ->
+                entry.key.count { it == '.' } == 2
+            }.mapKeys {
+                it.key.split('.').run {
+                    last().mapToEnum() to this[lastIndex - 1].mapSubtypeToEnum()
+                }
+            }
+        }
 
     fun syncCollection(status: CollectionStatus = CollectionStatus.Unknown) {
         SyncCollectionWorker.requestSync(getApplication(), status)
     }
 
-    fun cancelCollection() {
+    fun requestFullCollectionSync() {
+        gameCollectionRepository.requestFullSync()
+    }
+
+    fun cancelCollectionSync() {
         WorkManager.getInstance(getApplication()).cancelUniqueWork(SyncCollectionWorker.UNIQUE_WORK_NAME_AD_HOC)
     }
 
     fun uploadCollection() {
-        CollectionUploadWorker.buildRequest(getApplication())
+        gameCollectionRepository.enqueueUploadRequest()
     }
 
     fun modifyCollectionStatus(status: CollectionStatus, add: Boolean) {
-        if (add) prefs.addSyncStatus(status)
-        else prefs.removeSyncStatus(status)
+        application.preferences().run {
+            if (add) addSyncStatus(status)
+            else removeSyncStatus(status)
+        }
     }
 
     val collectionSyncProgress: LiveData<CollectionSyncProgress> = collectionWorkInfos.map {
@@ -157,6 +168,10 @@ class SyncViewModel @Inject constructor(
             CollectionSyncProgress()
         }
     }.distinctUntilChanged()
+
+    fun enablePlaysSync(enable: Boolean) {
+        application.preferences()[PREFERENCES_KEY_SYNC_PLAYS] = enable
+    }
 
     val playSyncProgress: LiveData<PlaySyncProgress> = playWorkInfos.map {
         val workInfo = it.firstOrNull()
@@ -195,6 +210,10 @@ class SyncViewModel @Inject constructor(
         SyncPlaysWorker.requestSync(getApplication())
     }
 
+    fun syncPlaysFull() {
+        userRepository.requestFullSync()
+    }
+
     fun cancelPlays() {
         WorkManager.getInstance(getApplication()).cancelUniqueWork(SyncPlaysWorker.UNIQUE_WORK_NAME_AD_HOC)
     }
@@ -207,8 +226,16 @@ class SyncViewModel @Inject constructor(
         emitSource(userRepository.loadUsersFlow().distinctUntilChanged().asLiveData())
     }
 
+    fun enableUserSync(enable: Boolean) {
+        application.preferences()[PREFERENCES_KEY_SYNC_BUDDIES] = enable
+    }
+
     fun syncBuddies() {
         SyncUsersWorker.requestSync(getApplication())
+    }
+
+    fun syncBuddiesFull() {
+        userRepository.requestFullSync()
     }
 
     fun cancelBuddies() {
@@ -241,8 +268,7 @@ class SyncViewModel @Inject constructor(
             UserSyncProgress(
                 stepEnum,
                 progress.getString(SyncUsersWorker.PROGRESS_USERNAME),
-                progress.getInt(SyncUsersWorker.PROGRESS_INDEX, 0),
-                progress.getInt(SyncUsersWorker.PROGRESS_TOTAL, 0),
+                progress.getInt(SyncUsersWorker.PROGRESS_INDEX, 0).toFloat() / progress.getInt(SyncUsersWorker.PROGRESS_TOTAL, 0),
             )
         } else {
             UserSyncProgress(UserSyncProgressStep.NotSyncing)
@@ -272,6 +298,8 @@ class SyncViewModel @Inject constructor(
         Accessory,
     }
 
+    data class PlaySyncState(val oldestSyncDate: Long, val newestSyncDate: Long, val size: Int)
+
     data class PlaySyncProgress(
         val step: PlaySyncProgressStep,
         val minDate: Long = 0L,
@@ -297,7 +325,7 @@ class SyncViewModel @Inject constructor(
 
     data class UserSyncState(val count: Int, val numberOfUnupdatedUsers: Int, val oldestUpdatedUserTimestamp: Long?)
 
-    data class UserSyncProgress(val step: UserSyncProgressStep, val username: String? = null, val progress: Int = 0, val max: Int = 0)
+    data class UserSyncProgress(val step: UserSyncProgressStep, val username: String? = null, val progress: Float = 0.0f)
 
     enum class UserSyncProgressStep {
         NotSyncing,

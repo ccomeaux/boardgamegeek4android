@@ -58,6 +58,9 @@
 	<string name="today">Today</string>
 	<string name="yesterday">Yesterday</string>
 	<string name="other_date">Select Date</string>
+	<string name="delete_all_data">Delete all data</string>
+	<string name="delete_all_data_title">Delete all data?</string>
+	<string name="delete_all_data_message">Are you sure you want to clear all synchronized information? NOTE: This operation can\'t be reversed, but you can always re-sync.</string>
 	<string name="include_missing_values">Include games with missing values</string>
 	<string name="filter_description_player_number">Only games that support this <b>entire range</b> of players will be shown. <i>Exact</i> means that only games that support that many players exactly will be shown (e.g. 2 player only games).</string>
 	<string name="filter_description_include_missing_play_time">If you <b>include games with missing values</b>, the filter will show games with an unknown play time.</string>
@@ -118,28 +121,39 @@
 	<string name="spoiler">Spoiler</string>
 	<string name="title_clear_colors">Clear Colors?</string>
 	<string name="msg_clear_colors">Do you want to clear the existing colors before assigning new ones?</string>
-	<string name="msg_fragment_error">You shouldn\'t be seeing this message. But if you are, please send a screenshot of this to bgg4android@gmail.com. Thanks!</string>
+	<string name="msg_fragment_error">You shouldn’t be seeing this message. But if you are, please send a screenshot of this to bgg4android@gmail.com. Thanks!</string>
 	<string name="are_you_sure_title">Are You Sure?</string>
 	<string name="discard_new_message">"Are you sure you want to discard this %s?"</string>
 	<string name="discard_changes_message">"Are you sure you want to discard changes to this %s?"</string>
-	<string name="are_you_sure_delete_play">Are you sure you want to delete this play?</string>
+	<string name="are_you_sure_delete_play">Delete this play?</string>
+	<string name="confirm_delete_play_title">Delete this play?</string>
+	<string name="confirm_delete_play_text">Permanently delete this play from your logged play list?</string>
+	<string name="confirm_discard_title">Discard changes?</string>
+	<string name="confirm_discard_play_text">Discard unsynced changes and reload data from BGG?</string>
 	<string name="are_you_sure_player_sort_custom_off">Do you want to enable automatic player sorting? The existing starting positions will be replaced.</string>
 	<string name="are_you_sure_delete_collection_view">Are you sure you want to delete the \"%s\" collection view?</string>
 	<string name="are_you_sure_timer_reset">Do you want to continue the timer where you left off or reset it and lose the current play length?</string>
 	<string name="are_you_sure_clear_colors">Are you sure you want to clear the list of colors?</string>
 	<string name="are_you_sure_delete_collection_item">Are you sure you want to remove this item from your collection?</string>
+	<string name="are_you_sure_discard_collection_item">Discard unsynced changes and reload collection data from BGG?</string>
+	<string name="confirm_delete_item_title">Delete this item?</string>
+	<string name="confirm_delete_item_text">Permanently delete this item from your collection?</string>
 	<string name="are_you_sure_log_quick_play">Are you sure you want to log a play of %s?</string>
+	<string name="are_you_sure_log_quick_plays">Are you sure you want to log a play of the selected games?</string>
 	<string name="app_name" translatable="false">BGG4A</string>
+	<string name="app_description">An unofficial Android application for BoardGameGeek.</string>
 	<string name="provider_label">Collection, Plays, and GeekBuddies</string>
 	<string name="title_search">Search</string>
 	<string name="title_collection">Collection</string>
 	<string name="title_my_games">My Games</string>
-	<string name="title_collection_legacy">Collection (Legacy)</string>
+	<string name="title_collection_shelves">Shelves</string>
+	<string name="title_collection_legacy">Collection</string>
 	<string name="title_filtered_collection">Filtered Collection</string>
 	<string name="title_hotness">The Hotness</string>
 	<string name="title_settings">Settings</string>
 	<string name="title_geeklists">GeekLists</string>
 	<string name="title_geeklist">GeekList</string>
+	<string name="title_geeklist_item">GeekList Item</string>
 	<string name="title_items">Items</string>
 	<string name="title_game">Game</string>
 	<string name="title_board_game">Board Game</string>
@@ -165,6 +179,7 @@
 	<string name="title_image">Image</string>
 	<string name="title_buddies">GeekBuddies</string>
 	<string name="title_buddy">User</string>
+	<string name="title_account">Account</string>
 	<string name="title_log_play">Log Play</string>
 	<string name="title_log_player">Log Player</string>
 	<string name="title_new_play">New Play</string>
@@ -208,18 +223,26 @@
 	<string name="title_error">Error!</string>
 	<string name="title_save_view">Save View</string>
 	<string name="title_delete_view">Delete View</string>
+	<string name="confirm_delete_view_title">Delete View?</string>
+	<string name="confirm_delete_view_text">Are you sure you want to delete the \"%s\" view from your device?</string>
 	<string name="title_add_color">Add Color</string>
 	<string name="title_add_team_color">Add Team/Color</string>
 	<string name="title_sync">Sync</string>
-	<string name="title_backup">Backup</string>
+	<string name="confirm_full_sync_title">Full Sync?</string>
+	<string name="confirm_full_sync_message">Are you sure you want to perform a full sync? This may take some time and consume more data.</string>
+	<string name="title_data">Data</string>
 	<string name="title_export">Export</string>
 	<string name="title_import">Import</string>
 	<string name="title_buy">Acquiring</string>
+	<string name="games_pending_download_zero">All games have been synced</string>
+	<string name="collection_unsynced">Your collection hasn’t been synced.</string>
 	<string name="currently_syncing">Currently syncing</string>
 	<string name="title_statuses">Statuses</string>
 	<string name="complete">Complete</string>
 	<string name="partial">Partial</string>
 	<string name="comment">Comment</string>
+	<string name="add_comment">Add comment</string>
+	<string name="rate_game">Rate game</string>
 	<string name="title_sort">Sort</string>
 	<string name="title_sort_by">Sort by</string>
 	<string name="title_filter">Filter by</string>
@@ -227,13 +250,13 @@
 	<string name="description_backup">Export will save data from the app to the selected file locations, overwriting the existing file if necessary. Import will restore data from these same files, potentially overwriting existing data.</string>
 	<string name="msg_export_success">Export successful.</string>
 	<string name="msg_export_failed_file_not_found">File \'%s\' not found.</string>
-	<string name="msg_export_failed_write_json">Couldn\'t write JSON.</string>
+	<string name="msg_export_failed_write_json">Couldn’t write JSON.</string>
 	<string name="msg_export_failed_null_pfd">ParcelFileDescriptor for \'%s\' is null.</string>
 	<string name="msg_export_failed_permissions">No permissions to write to \'%s\'.</string>
 	<string name="msg_import_success">Import successful.</string>
-	<string name="msg_import_failed_file_not_exist">File \'%s\' doesn\'t exist.</string>
-	<string name="msg_import_failed_file_not_read">File \'%s\' can\'t be read.</string>
-	<string name="msg_import_failed_parse_json">Couldn\'t parse JSON.</string>
+	<string name="msg_import_failed_file_not_exist">File \'%s\' doesn’t exist.</string>
+	<string name="msg_import_failed_file_not_read">File \'%s\' can’t be read.</string>
+	<string name="msg_import_failed_parse_json">Couldn’t parse JSON.</string>
 	<string name="msg_import_failed_wrong_type">The imported file is the wrong type. Expected \'%1$s\', but got \'%2$s\'.</string>
 	<string name="backup_type_collection_view">Collection view</string>
 	<string name="backup_type_game">Game</string>
@@ -242,13 +265,15 @@
 	<string name="backup_description_game">The list of colors associated with each game.</string>
 	<string name="backup_description_user">Users\' favorite colors, which includes both GeekBuddies and players you\'ve played against.</string>
 	<string name="msg_shortcut_create">Select a game to place it on the home screen.</string>
-	<string name="msg_change_play_game">Select a new game for this play</string>
 	<string name="msg_missing_nickname">Must supply a name to update plays</string>
 	<string name="msg_updated_nickname">Your GeekBuddy\'s nickname has been updated to \"%s\".</string>
 	<string name="msg_collection_view_name_in_use">There\'s already a collection view with this name. Do you want to update the existing view, or create a new one?</string>
 	<string name="msg_confirm_trade">Are you sure you want to trade this item?</string>
+	<string name="menu_remove_status">Remove status</string>
 	<string name="msg_remove_status">Do you want to remove %s status?</string>
+	<string name="no_information">No information</string>
 	<string name="empty_game">No information</string>
+	<string name="empty_games">No games</string>
 	<string name="empty_buddies">It appears as if you have no GeekBuddies.</string>
 	<string name="empty_players">It appears as if you have played against no one.</string>
 	<string name="empty_locations">It appears as if you have played nowhere.</string>
@@ -257,6 +282,7 @@
 	<string name="empty_publishers">No publishers.</string>
 	<string name="empty_mechanics">No mechanics.</string>
 	<string name="empty_categories">No categories.</string>
+	<string name="msg_error">Something went wrong.</string>
 	<string name="msg_error_buddies">Unknown error trying to load your Geek Buddies.</string>
 	<string name="empty_buddies_sync_off">You are not currently syncing your GeekBuddies. Would you like to enable that feature now?</string>
 	<string name="empty_collection">No synced games in your collection. Maybe you should go to Settings > Sync and select some different statuses under Collection.</string>
@@ -270,34 +296,39 @@
 	<string name="empty_new_play_players_filter">No players matching the filter.</string>
 	<string name="new_play_location_hint">Filter or add new</string>
 	<string name="sync">Sync</string>
-	<string name="empty_game_collection">This game isn\'t in your collection.</string>
+	<string name="full_sync">Full Sync</string>
+	<string name="synced">Synced</string>
+	<string name="empty_game_collection">This game isn’t in your collection.</string>
 	<string name="re_sync">Re-sync</string>
-	<string name="empty_buddy_collection">No games in this GeekBuddy\'s collection.</string>
-	<string name="empty_colors">No teams/colors set for this game.</string>
-	<string name="empty_plays">You haven\'t logged any plays.</string>
+	<string name="empty_buddy_collection">No games in this GeekBuddy\'s %s collection.</string>
+	<string name="empty_colors">No teams/colors set for this game. Generate a list of colors based on your previous plays.</string>
+	<string name="empty_plays">You haven’t logged any plays.</string>
 	<string name="empty_plays_sync_off">If you want to see your Plays, go to Settings > Sync and check the box next to Plays.</string>
-	<string name="empty_plays_buddy">You haven\'t logged any plays with this GeekBuddy.</string>
-	<string name="empty_plays_player">You haven\'t logged any plays with this player.</string>
-	<string name="empty_plays_location">You haven\'t logged any plays at this location.</string>
-	<string name="empty_plays_game">You haven\'t logged any plays of this game.</string>
-	<string name="empty_plays_draft">You have no plays you\'re working on.</string>
-	<string name="empty_plays_pending">No plays are waiting to be sent to the \'Geek.</string>
+	<string name="empty_plays_buddy">You haven’t logged any plays with this GeekBuddy.</string>
+	<string name="empty_plays_player">You haven’t logged any plays with this player.</string>
+	<string name="empty_plays_location">You haven’t logged any plays at this location.</string>
+	<string name="empty_plays_game">You haven’t logged any plays of this game.</string>
+	<string name="empty_plays_draft">You have no plays you’re working on.</string>
+	<string name="empty_plays_pending">No plays are waiting to be sent to BoardGameGeek.</string>
 	<string name="empty_play_stats">You have no plays that can be analyzed.</string>
-	<string name="empty_play">No play found."</string>
+	<string name="empty_play">No play for internal ID %s."</string>
 	<string name="empty_geeklists">Error loading GeekLists.</string>
 	<string name="empty_forums">No forums.</string>
 	<string name="empty_forum">No threads in this forum.</string>
 	<string name="empty_thread">No posts in this thread.</string>
 	<string name="empty_comments">No one has anything to say.</string>
 	<string name="empty_geeklist">No list here.</string>
+	<string name="empty_geeklist_description">No description.</string>
+	<string name="error_loading_geeklist">Error loading GeekList.</string>
+	<string name="error_loading_forums">Error loading forums.</string>
 	<string name="empty_hotness">The hotness has gone cold.</string>
 	<string name="empty_generic">Nothing to see here. Move along.</string>
-	<string name="empty_player_colors">This GeekBuddy hasn\'t set their list of favorites colors. Get started by generating a list of colors in random order.</string>
+	<string name="empty_player_colors">This player hasn’t set their list of favorites colors. Get started by generating a list of colors.</string>
 	<string name="empty_player_colors_button">Generate</string>
 	<string name="empty_http_error">Whoa! It looks like BoardGameGeek.com is having some issues. If the website is up and you still see this message, please let us know about the error below. Otherwise, please check back later.\n\n%s</string>
 	<string name="empty_person">No %s by that ID.</string>
 	<string name="empty_person_description">This %s is indescribable.</string>
-	<string name="empty_person_stats">No stats have been calculated yet.</string>
+	<string name="empty_person_stats">No stats have been calculated yet for this %s.</string>
 	<string name="empty_linked_collection">No games for this %s.</string>
 	<string name="title_play_count">Play Count</string>
 	<string name="title_date">Date</string>
@@ -310,16 +341,17 @@
 	<string name="title_high_scorers">High Scorers</string>
 	<string name="search_hint">Search games</string>
 	<string name="search_voice_prompt">Name a game…</string>
-	<string name="empty_search">No results.\n\nThe search function doesn\'t like some common words. Try again, dropping \"the\", \"a\", and \"of\", etc.</string>
+	<string name="empty_search">No results.\n\nThe search function doesn’t like some common words. Try again, dropping \"the\", \"a\", and \"of\", etc.</string>
 	<string name="search_error">Had a problem searching for \"%1$s\".\n\n%2$s</string>
 	<string name="search_error_no_data">Trying to view an unspecified game.</string>
-	<string name="search_initial_help">Use the search field above to search against BoardGameGeek\'s entire database. Autocomplete will show only games in your collection.</string>
+	<string name="search_initial_help">Use the search field above to search against BoardGameGeek\'s entire games database.</string>
 	<string name="menu_search">Search</string>
 	<string name="menu_view">View</string>
 	<string name="menu_view_game">View game</string>
 	<string name="menu_view_item">View item</string>
 	<string name="menu_rate_item">Rate item</string>
 	<string name="menu_comment_item">Add comment</string>
+	<string name="rate_item_suggestion">Rate this game between 1 and 10</string>
 	<string name="menu_view_in_browser">View in browser</string>
 	<string name="menu_remove_for_trade">Remove For Trade status</string>
 	<string name="menu_remove_preordered">Remove Preordered status</string>
@@ -339,11 +371,10 @@
 	<string name="menu_refresh_on">Refresh on…</string>
 	<string name="menu_discard_changes">Discard changes</string>
 	<string name="menu_view_image">View image</string>
-	<string name="links">Links</string>
+	<string name="title_links">Links</string>
 	<string name="link_geekbuddy_analysis">GeekBuddy Analysis</string>
 	<string name="link_bgg">BoardGameGeek</string>
 	<string name="link_bg_prices">BoardGamePrices.com</string>
-	<string name="link_bg_prices_uk">BoardGamePrices.co.uk</string>
 	<string name="link_amazon">Amazon.com</string>
 	<string name="link_amazon_uk">Amazon.co.uk</string>
 	<string name="link_amazon_de">Amazon.de</string>
@@ -362,6 +393,8 @@
 	<string name="favorites">Favorites</string>
 	<string name="not_favorites">Not favorites</string>
 	<string name="title_add_a_copy">Add a Copy</string>
+	<string name="title_shortcut_selection">Choose game</string>
+	<string name="title_play_game_change">Select a new game for this play</string>
 	<string name="collection_sort_acquisition_date">Acquisition Date</string>
 	<string name="collection_sort_average_rating">Average Rating</string>
 	<string name="collection_sort_average_weight">Average Weight</string>
@@ -381,6 +414,7 @@
 	<string name="collection_filter_community">Community</string>
 	<string name="collection_filter_personal">Collection</string>
 	<string name="collection_filter_private_info">Private Info</string>
+	<string name="collection_filter_local">Local</string>
 	<string name="collection_sort_stats">Info</string>
 	<string name="collection_sort_community">Community</string>
 	<string name="collection_sort_personal">Collection</string>
@@ -404,7 +438,7 @@
 	<string name="menu_sort_quantity">Play count</string>
 	<string name="menu_sort_wins">Wins</string>
 	<string name="menu_sort_comments">Comments</string>
-	<string name="menu_sort_rating">Rating</string>
+	<string name="menu_sort_rating">Ratings</string>
 	<string name="menu_sort_my_rating">My rating</string>
 	<string name="menu_sort_username">Username</string>
 	<string name="menu_sort_first_name">First name</string>
@@ -440,8 +474,10 @@
 	<string name="menu_scroll_to_last_read">Scroll to last read</string>
 	<string name="menu_scroll_to_bottom">Scroll to bottom</string>
 	<string name="sort_description">Sorted by %s</string>
+	<string name="title_sorted_by">%1$s sorted by %2$s</string>
 	<string name="filtered_by">Filtered by</string>
 	<string name="msg_player_deleted">%s deleted.</string>
+	<string name="msg_log_play_no_game_id">Can’t log a play without a game ID.</string>
 	<string name="msg_logging_play">Logging play…</string>
 	<string name="msg_saving_draft">Saving draft</string>
 	<string name="msg_refresh_success">Successful refresh</string>
@@ -460,7 +496,7 @@
 	<string name="msg_play_queued_for_upload">Queued for upload</string>
 	<string name="msg_play_update_null_response">Trouble communicating with the \'Geek.</string>
 	<string name="msg_play_player_change">Changed player name from \"%1$s\" to \"%2$s\"</string>
-	<string name="msg_player_add_username">Added user name \"%1$s\" to player name \"%2$s\"</string>
+	<string name="msg_player_add_username">Added username \"%1$s\" to player name \"%2$s\"</string>
 	<string name="msg_play_sync">You are not currently syncing your plays. Would you like to enable that feature now?</string>
 	<string name="msg_collection_view_updated">Updated collection view \"%s\".</string>
 	<string name="msg_collection_view_deleted">Collection view \"%1$s\" deleted successfully.</string>
@@ -548,6 +584,7 @@
 	<string name="standard_deviation_prefix">Std Dev: <b>%.3f</b></string>
 	<string name="by_prefix">by %s</string>
 	<string name="add_field">Add field…</string>
+	<string name="add_to_collection">Add to collection</string>
 	<string name="menu_custom_player_order">Custom</string>
 	<string name="menu_pick_start_player">Pick start player&#8230;</string>
 	<string name="menu_random_start_player">Random start player</string>
@@ -566,8 +603,10 @@
 	<string name="nickname_update_plays">Change existing plays to the new name.</string>
 	<string name="help_title">Help</string>
 	<string name="last_modified_prefix">Last modified %s</string>
-	<string name="invalid_collection_status">This game isn\'t in your collection.</string>
+	<string name="invalid_id">Invalid ID</string>
+	<string name="invalid_collection_status">This game isn’t in your collection.</string>
 	<string name="private_info">Private Info</string>
+	<string name="currency">Currency</string>
 	<string name="price">Price Paid</string>
 	<string name="current_value">Current Price</string>
 	<string name="acquisition_date">Acquisition Date</string>
@@ -584,9 +623,7 @@
 	<string name="want_parts_list">Want Parts List</string>
 	<string name="has_parts_list">Has Parts List</string>
 	<string name="msg_colors_generated">Colors generated!</string>
-	<string name="drawer_open">Open navigation drawer</string>
-	<string name="drawer_close">Close navigation drawer</string>
-	<string name="message_custom_player_order">Do you want keep the current starting positions or clear them?</string>
+	<string name="message_custom_player_order">Do you want to keep the current starting positions or clear them?</string>
 	<string name="play_stat_distinct_games">Distinct games</string>
 	<string name="play_stat_quarters">Quarters</string>
 	<string name="play_stat_quarter">Quarter</string>
@@ -599,6 +636,7 @@
 	<string name="play_stat_penny">Penny</string>
 	<string name="play_stat_win_percentage">%1$,d/%2$,d (%3$,d%%)</string>
 	<string name="percentage">%,d%%</string>
+	<string name="winning_percentage">Winning percentage of %,d%%</string>
 	<string name="title_win_skill">Skill</string>
 	<string name="winnable">Winnable</string>
 	<string name="all">All</string>
@@ -612,17 +650,16 @@
 	<string name="play_stat_last_play">Last play</string>
 	<string name="play_stat_top_100">Top 100 games played</string>
 	<string name="play_stat_game_h_index">Game H-index</string>
-	<string name="play_stat_game_h_index_info" tools:ignore="PluralsCandidate">You\'ve played at least %1$,d games %1$,d times or more. You need at least %2$,d more play(s) to increase this number.\n\nhttps://boardgamegeek.com/thread/953084</string>
+	<string name="play_stat_game_h_index_info" tools:ignore="PluralsCandidate">You\'ve played at least %1$,d games %1$,d times or more. You need at least %2$,d more play(s) to increase this number.</string>
 	<string name="play_stat_game_h_index_offset_in">This game contributes to your H-index.</string>
 	<string name="play_stat_game_h_index_offset_out">plays outside of your H-index.</string>
 	<string name="play_stat_player_h_index">Player H-index</string>
 	<string name="play_stat_player_h_index_info" tools:ignore="PluralsCandidate">You\'ve played against at least %1$,d players %1$,d times or more. You need at least %2$,d more play(s) to increase this number.\n\nhttps://boardgamegeek.com/thread/1448479</string>
 	<string name="play_stat_game_g_index_info" tools:ignore="PluralsCandidate">You\'ve played at least this many games an average of this many times or more.</string>
 	<string name="play_stat_friendless">Friendless metric</string>
-	<string name="play_stat_friendless_info">A measure of how well played your owned collection is. A negative number indicates the difference of unplayed games vs. dimes you own.\n\nhttps://extstats.drfriendless.com/</string>
+	<string name="play_stat_friendless_info">A measure of how well played your owned collection is. A negative number indicates the difference of unplayed games vs. dimes you own.</string>
 	<string name="play_stat_cfm">Continuous Friendless Metric (CFM)</string>
-	<string name="play_stat_cfm_info">Similar to the friendless metric, it is an average number of plays with no cheating.\n\nhttps://extstats.drfriendless.com/</string>
-	<string name="game_h_index_prefix">Game H-Index <b>%s</b></string>
+	<string name="play_stat_cfm_info">Similar to the friendless metric, it is an average number of plays with no cheating.</string>
 	<string name="title_players_skill">Skill Formula</string>
 	<string name="player_skill_info">Measures the success ratio using:\n\n 100 * PlayTimesPlayer / winnable games\n\nPlayTimesPlayer = \u2211 (# plays * # players)</string>
 	<string name="play_stat_fhm">Friendless Happiness</string>
@@ -646,6 +683,7 @@
 	<string name="play_stat_collection_status">These stats work much better if you sync both your owned and played games.</string>
 	<string name="title_modify_collection_status">Modify sync statuses?</string>
 	<string name="msg_modify_collection_status">You can undo this action by navigating to the app\'s Sync Settings and modifying the collection statuses.</string>
+	<string name="last_played">Last played</string>
 	<string name="last_played_prefix">Last played <b>%s</b></string>
 	<string name="playing">Playing</string>
 	<string name="playing_prefix">Playing <b>%s</b></string>
@@ -710,11 +748,11 @@
 	<string name="title_shelf_of_new_opportunity">Shelf of New Opportunity</string>
 	<string name="title_games_to_rate">Games to Rate</string>
 	<string name="title_games_to_comment">Games to Comment</string>
-	<string name="info_friendless_play">Games you own and like, but haven\'t played in a while.</string>
+	<string name="info_friendless_play">Games you own and like, but haven’t played in a while.</string>
 	<string name="info_hidden_gems">Games you rate higher than the average.</string>
 	<string name="info_recently_acquired">Number acquired in the last year.</string>
 	<string name="info_hawt">I got a copy of this - jealous much?!</string>
-	<string name="info_why_own">You haven\'t played this in a long time and you don\'t rate it highly.</string>
+	<string name="info_why_own">You haven’t played this in a long time and you don’t rate it highly.</string>
 	<string name="info_shelf_of_opportunity">Games you own but haven\'t played yet</string>
 	<string name="info_shelf_of_new_opportunity">Games you\'ve just acquired but haven\'t played yet</string>
 	<string name="msg_collection_details_acquire">You want to add %1$,d games to your collection, a future growth rate of %2$s.</string>
@@ -744,6 +782,7 @@
 	<string name="msg_sync_error_http_code">Problem communicating with BoardGameGeek (HTTP code: %s)</string>
 	<string name="msg_sync_error_timeout">Timed out trying to communicate with BoardGameGeek</string>
 	<string name="msg_sync_error">Problem communicating with BoardGameGeek</string>
+	<string name="error_shortcut_create">Problem creating shortcut</string>
 	<string name="msg_sync_unauthed">Not logged in</string>
 	<string name="game">game</string>
 	<string name="play">play</string>
@@ -754,16 +793,17 @@
 	<string name="good">Good</string>
 	<string name="supports">Supports</string>
 	<string name="title_login">Sign in to BoardGameGeek</string>
+	<string name="sign_out">Sign out</string>
 	<string name="prompt_username">Username</string>
 	<string name="prompt_password">Password</string>
 	<string name="action_sign_in">Sign in</string>
 	<string name="login_progress_signing_in">Signing in&#8230;</string>
 	<string name="error_null_username">Missing username</string>
 	<string name="error_incorrect_password">This password is incorrect</string>
-	<string name="error_account_list_zero">Account couldn\'t be added. Please check the Accounts section of your device\'s settings to ensure there is no BoardGameGeek account listed already.</string>
+	<string name="error_account_list_zero">Account couldn’t be added. Please check the Accounts section of your device\'s settings to ensure there is no BoardGameGeek account listed already.</string>
 	<string name="error_account_list_multiple">Multiple accounts of type %s are not allowed.</string>
-	<string name="error_account_name_mismatch">The existing account for %1$s doesn\'t match the one requested for %2$s.</string>
-	<string name="error_account_set_auth_token_security_exception">Uh-oh! This isn\'t an error we expect to see. If you have ScorePal installed, there\'s a known problem that one prevents the other from signing in. We\'re working to resolve the issue.</string>
+	<string name="error_account_name_mismatch">The existing account for %1$s doesn’t match the one requested for %2$s.</string>
+	<string name="error_account_set_auth_token_security_exception">Uh-oh! This isn’t an error we expect to see. If you have ScorePal installed, there\'s a known problem that one prevents the other from signing in. We\'re working to resolve the issue.</string>
 	<string name="error_field_required">This field is required</string>
 	<string name="information">Information</string>
 	<string name="whitmore_score">Whitmore Score</string>
@@ -777,6 +817,7 @@
 	<string name="whitmore_score_info">A calculation designed to determine your favorite %s.\n\nhttps://boardgamegeek.com/wiki/page/BGG_for_Android_Users_Manual#toc23</string>
 	<string name="ampersand">%1$s &amp; %2$s</string>
 	<string name="validate">Validate</string>
+	<string name="validating">Validating</string>
 	<string name="not_found">Not Found</string>
 	<string name="valid">Valid</string>
 	<string name="sync_plays">Sync Plays</string>
@@ -790,15 +831,16 @@
 	<string name="sync_plays_action_saving">Saving</string>
 	<string name="sync_plays_action_deleting">Deleting</string>
 	<string name="sync_users">Sync Users</string>
-	<string name="sync_buddies_date_zero">List of GeekBuddies hasn\'t been synced</string>
-	<string name="sync_buddies_date">List of GeekBuddies synced as of %s</string>
+	<string name="sync_buddies_date_zero">GeekBuddy list is not synced</string>
+	<string name="sync_buddies_date">GeekBuddy list synced as of %s</string>
+	<string name="users_synced_none">No users synced</string>
 	<string name="sync_user_step_list">Syncing GeekBuddy list</string>
 	<string name="sync_user_step_stale_buddies">Syncing stale buddies</string>
 	<string name="sync_user_step_unupdated_buddies">Syncing unupdated buddies</string>
 	<string name="sync_user_step_stale_players">Syncing stale players</string>
 	<string name="sync_user_step_unupdated_players">Syncing unupdated players</string>
 	<string name="favorite_color">Favorite Color</string>
-	<string name="message_acquiring">Own, <strike>Preordered</strike>, <strike>Wishlist</strike>, <strike>Want to Buy</strike>, <strike>Want in Trade</strike></string>
+	<string name="message_acquiring">Own, &lt;strike&gt;Preordered&lt;/strike&gt;, &lt;strike&gt;Wishlist&lt;/strike&gt;, &lt;strike&gt;Want to Buy&lt;/strike&gt;, &lt;strike&gt;Want in Trade&lt;/strike&gt;</string>
 	<string name="one_player">1P</string>
 	<string name="two_players">2P</string>
 	<string name="three_players">3P</string>
@@ -807,6 +849,22 @@
 	<string name="six_players">6P</string>
 	<string name="collection_analyze_summary">Your average rating is %1$s, which correlates with the average rating of %2$s by %3$s</string>
 	<string name="offer_for_trade">Offer for trade</string>
+	<string name="navigation_drawer">Navigation drawer</string>
+	<string name="up">Up</string>
+	<string name="close">Close</string>
+	<string name="author">Author</string>
+	<string name="replies">Replies</string>
+	<string name="type">Type</string>
+	<string name="number_of_items">Number of items</string>
+	<string name="number_of_thumbs">Number of thumbs</string>
+	<string name="posted">Posted</string>
+	<string name="edited">Edited</string>
+	<string name="count_by_sort"><b>%,d</b> sorted by %s</string>
+	<string name="play_count_by_sort">%1$,d %3$s sorted by %2$s</string>
+	<string name="whitmore_score_prefix">Whitmore score of %s</string>
+	<string name="selected_suffix">%,d selected</string>
+	<string name="ascending">Ascending</string>
+	<string name="descending">Descending</string>
 
 	<plurals name="msg_colors_selected">
 		<item quantity="one">%s color</item>
@@ -817,10 +875,6 @@
 		<item quantity="other">Deleted %s colors</item>
 	</plurals>
 	<plurals name="plays">
-		<item quantity="one">%s play</item>
-		<item quantity="other">%s plays</item>
-	</plurals>
-	<plurals name="msg_plays_selected">
 		<item quantity="one">%s play</item>
 		<item quantity="other">%s plays</item>
 	</plurals>
@@ -880,6 +934,10 @@
 		<item quantity="one"><b>%,d</b> play</item>
 		<item quantity="other"><b>%,d</b> plays</item>
 	</plurals>
+	<plurals name="plays_updated_suffix">
+		<item quantity="one"><b>%,d</b> play updated %s</item>
+		<item quantity="other"><b>%,d</b> plays updated %s</item>
+	</plurals>
 	<plurals name="games_suffix">
 		<item quantity="one"><b>%,d</b> game</item>
 		<item quantity="other"><b>%,d</b> games</item>
@@ -903,6 +961,18 @@
 	<plurals name="player_range_suffix">
 		<item quantity="one"><b>%s</b> player</item>
 		<item quantity="other"><b>%s</b> players</item>
+	</plurals>
+	<plurals name="comments">
+		<item quantity="one">comment</item>
+		<item quantity="other">comments</item>
+	</plurals>
+	<plurals name="ratings">
+		<item quantity="one">rating</item>
+		<item quantity="other">ratings</item>
+	</plurals>
+	<plurals name="votes">
+		<item quantity="one">vote</item>
+		<item quantity="other">votes</item>
 	</plurals>
 	<plurals name="votes_suffix">
 		<item quantity="one"><b>%,d</b> vote</item>

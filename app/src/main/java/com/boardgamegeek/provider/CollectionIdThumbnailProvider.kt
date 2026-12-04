@@ -5,10 +5,10 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteQueryBuilder
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import com.boardgamegeek.provider.BggContract.Games
 import com.boardgamegeek.provider.BggContract.Collection
 import com.boardgamegeek.provider.BggContract.Companion.PATH_COLLECTION
 import com.boardgamegeek.provider.BggContract.Companion.PATH_THUMBNAILS
+import com.boardgamegeek.provider.BggContract.Games
 import com.boardgamegeek.util.FileUtils
 import java.io.File
 import java.io.FileNotFoundException
@@ -35,7 +35,7 @@ class CollectionIdThumbnailProvider : BaseProvider() {
      */
     private fun getFile(context: Context, db: SQLiteDatabase, uri: Uri): File? {
         val fileName = generateFileName(db, uri)
-        return FileUtils.getFile(context, PATH_THUMBNAILS, fileName)
+        return FileUtils.getFile(context, FileUtils.Type.THUMBNAILS, fileName)
     }
 
     /**

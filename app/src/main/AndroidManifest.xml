@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest
-	package="com.boardgamegeek"
-	xmlns:android="http://schemas.android.com/apk/res/android"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:tools="http://schemas.android.com/tools"
+	package="com.boardgamegeek"
 	android:installLocation="auto">
 
 	<uses-permission android:name="android.permission.GET_ACCOUNTS" />
 	<uses-permission android:name="android.permission.MANAGE_ACCOUNTS" />
-	<uses-permission android:name="android.permission.AUTHENTICATE_ACCOUNTS" />
 	<uses-permission android:name="android.permission.USE_CREDENTIALS" />
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.READ_SYNC_STATS" />
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
 	<uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
-	<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+	<uses-permission
+		android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+		android:maxSdkVersion="28" />
 	<uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
-	<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
 
 	<!-- Declare intent filters to query for browser apps (required for Android 11+) -->
 	<queries>
@@ -40,8 +40,8 @@
 
 	<application
 		android:name=".BggApplication"
-		android:enableOnBackInvokedCallback="true"
 		android:allowBackup="true"
+		android:enableOnBackInvokedCallback="true"
 		android:icon="@mipmap/ic_launcher"
 		android:label="@string/app_name"
 		android:logo="@drawable/title_logo"
@@ -67,6 +67,14 @@
 			<meta-data
 				android:name="android.app.shortcuts"
 				android:resource="@xml/shortcuts" />
+		</activity>
+		<activity
+			android:name=".ui.AccountActivity"
+			android:exported="false"
+			android:label="@string/title_account">
+			<meta-data
+				android:name="android.support.PARENT_ACTIVITY"
+				android:value=".ui.HomeActivity" />
 		</activity>
 		<activity
 			android:name=".ui.CollectionActivity"
@@ -135,21 +143,19 @@
 				android:value=".ui.HomeActivity" />
 		</activity>
 
-		<activity-alias
-			android:name=".CreateShortcutActivity"
+		<activity
+			android:name=".ui.ShortcutSelectionActivity"
 			android:exported="true"
-			android:label="@string/title_game"
-			android:targetActivity=".ui.CollectionActivity">
+			android:label="@string/title_game">
 			<intent-filter>
 				<action android:name="android.intent.action.CREATE_SHORTCUT" />
-
 				<category android:name="android.intent.category.DEFAULT" />
 			</intent-filter>
-
-			<meta-data
-				android:name="android.support.PARENT_ACTIVITY"
-				android:value=".ui.HomeActivity" />
-		</activity-alias>
+		</activity>
+		<activity
+			android:name=".ui.PlayGameChangeActivity"
+			android:exported="true"
+			android:label="@string/title_game" />
 
 		<activity
 			android:name=".ui.HotnessActivity"
@@ -175,9 +181,6 @@
 			android:name=".ui.ImageActivity"
 			android:label="@string/title_image"
 			android:theme="@style/Theme.MaterialComponents.NoActionBar" />
-		<activity
-			android:name=".ui.GameDetailActivity"
-			android:label="@string/title_game_detail" />
 		<activity
 			android:name=".ui.PersonActivity"
 			android:exported="false"
@@ -315,7 +318,7 @@
 			android:name=".ui.GameColorsActivity"
 			android:label="@string/title_colors" />
 		<activity
-			android:name=".ui.CommentsActivity"
+			android:name=".ui.GameCommentsActivity"
 			android:label="@string/title_comments" />
 		<activity
 			android:name=".ui.ForumsActivity"
@@ -348,10 +351,8 @@
 			android:name=".ui.ThreadActivity"
 			android:label="@string/title_thread" />
 		<activity
-			android:name=".ui.ArticleActivity"
-			android:label="Article" />
-		<activity
 			android:name=".ui.SyncActivity"
+			android:exported="true"
 			android:label="@string/title_sync">
 			<meta-data
 				android:name="android.support.PARENT_ACTIVITY"
@@ -359,7 +360,14 @@
 		</activity>
 		<activity
 			android:name=".ui.DataActivity"
-			android:label="@string/title_backup">
+			android:label="@string/title_data">
+			<meta-data
+				android:name="android.support.PARENT_ACTIVITY"
+				android:value=".ui.HomeActivity" />
+		</activity>
+		<activity
+			android:name=".ui.AboutActivity"
+			android:label="@string/pref_about">
 			<meta-data
 				android:name="android.support.PARENT_ACTIVITY"
 				android:value=".ui.HomeActivity" />
@@ -376,25 +384,12 @@
 				<action android:name="android.intent.action.APPLICATION_PREFERENCES" />
 				<category android:name="android.intent.category.DEFAULT" />
 			</intent-filter>
-			<intent-filter>
-				<action android:name="@string/intent_action_account" />
-				<category android:name="android.intent.category.DEFAULT" />
-			</intent-filter>
-			<intent-filter>
-				<action android:name="@string/intent_action_sync" />
-				<category android:name="android.intent.category.DEFAULT" />
-			</intent-filter>
-			<intent-filter>
-				<action android:name="@string/intent_action_data" />
-				<category android:name="android.intent.category.DEFAULT" />
-			</intent-filter>
 		</activity>
 		<activity
 			android:name=".ui.LoginActivity"
 			android:configChanges="orientation|screenSize"
 			android:excludeFromRecents="true"
 			android:label="@string/title_login"
-			android:theme="@style/Theme.bgglight.Dialog.NoTitle"
 			android:windowSoftInputMode="adjustResize|stateVisible" />
 
 		<service
@@ -402,9 +397,10 @@
 			android:foregroundServiceType="dataSync"
 			tools:node="merge" />
 
-		<service android:name=".auth.AuthenticationService"
-			android:foregroundServiceType="specialUse"
-			android:exported="false">
+		<service
+			android:name=".auth.AuthenticationService"
+			android:exported="false"
+			android:foregroundServiceType="specialUse">
 			<intent-filter>
 				<action android:name="android.accounts.AccountAuthenticator" />
 			</intent-filter>
@@ -417,8 +413,8 @@
 		<!-- Firebase Cloud Messaging (FCM) -->
 		<service
 			android:name=".firebase.BggFirebaseMessagingService"
-			android:foregroundServiceType="remoteMessaging"
-			android:exported="false">
+			android:exported="false"
+			android:foregroundServiceType="remoteMessaging">
 			<intent-filter>
 				<action android:name="com.google.firebase.MESSAGING_EVENT" />
 			</intent-filter>

@@ -2,26 +2,35 @@ package com.boardgamegeek.util
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.size.Scale
+import coil3.toBitmap
 import com.boardgamegeek.extensions.ensureHttpsScheme
-import com.squareup.picasso.Picasso
-import com.squareup.picasso.Picasso.LoadedFrom
-import com.squareup.picasso.RequestCreator
-import com.squareup.picasso.Target
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import timber.log.Timber
-import java.util.*
+import java.util.LinkedList
+import java.util.Queue
 
-class LargeIconLoader(private val context: Context, vararg urls: String, private val callback: Callback?) : Target {
+class LargeIconLoader(
+    private val context: Context,
+    vararg urls: String,
+    private val callback: Callback?
+) {
     private val imageUrls: Queue<String> = LinkedList()
     private var currentImageUrl: String? = null
 
-    private val requestCreator: RequestCreator
-        get() = Picasso.with(context.applicationContext)
-                .load(currentImageUrl.ensureHttpsScheme())
-                .resize(WEARABLE_ICON_SIZE, WEARABLE_ICON_SIZE)
-                .centerCrop()
+    private val imageLoader: ImageLoader by lazy {
+        SingletonImageLoader.get(context)
+    }
 
     init {
         imageUrls.addAll(urls)
@@ -29,48 +38,55 @@ class LargeIconLoader(private val context: Context, vararg urls: String, private
 
     @WorkerThread
     fun executeInBackground() {
-        if (imageUrls.size == 0) {
-            callback?.onFailedIconLoad()
-            return
-        }
-        currentImageUrl = imageUrls.poll()
-        if (currentImageUrl.isNullOrBlank()) {
-            executeInBackground()
-        } else {
-            try {
-                onBitmapLoaded(requestCreator.get(), null)
-            } catch (e: Exception) {
-                Timber.i("Didn't find an image at %s", currentImageUrl)
-                executeInBackground()
-            }
+        runBlocking {
+            loadNextImage()
         }
     }
 
     @MainThread
     fun executeOnMainThread() {
-        if (imageUrls.size == 0) {
+        CoroutineScope(Dispatchers.Main.immediate).launch {
+            loadNextImage()
+        }
+    }
+
+    private suspend fun loadNextImage() {
+        if (imageUrls.isEmpty()) {
             callback?.onFailedIconLoad()
             return
         }
-        currentImageUrl = imageUrls.poll()
-        if (currentImageUrl.isNullOrBlank()) {
-            executeOnMainThread()
-        } else {
-            requestCreator.into(this)
+
+        while (imageUrls.isNotEmpty()) {
+            currentImageUrl = imageUrls.poll()
+            if (currentImageUrl.isNullOrBlank()) {
+                continue
+            }
+
+            try {
+                val request = ImageRequest.Builder(context)
+                    .data(currentImageUrl.ensureHttpsScheme())
+                    .size(WEARABLE_ICON_SIZE, WEARABLE_ICON_SIZE)
+                    .scale(Scale.FILL)
+                    .allowHardware(false)
+                    .build()
+
+                val result = imageLoader.execute(request)
+                if (result is SuccessResult) {
+                    val bitmap = result.image.toBitmap()
+                    Timber.d("Found an image at %s", currentImageUrl)
+                    callback?.onSuccessfulIconLoad(bitmap)
+                    return
+                } else {
+                    Timber.i("Didn't find an image at %s", currentImageUrl)
+                }
+            } catch (e: Exception) {
+                Timber.i(e, "Didn't find an image at %s", currentImageUrl)
+            }
         }
-    }
 
-    override fun onBitmapLoaded(bitmap: Bitmap, from: LoadedFrom?) {
-        Timber.d("Found an image at %s", currentImageUrl)
-        callback?.onSuccessfulIconLoad(bitmap)
-    }
-
-    override fun onBitmapFailed(errorDrawable: Drawable?) {
         Timber.d("Didn't find an image at %s", currentImageUrl)
         callback?.onFailedIconLoad()
     }
-
-    override fun onPrepareLoad(placeHolderDrawable: Drawable?) {}
 
     interface Callback {
         fun onSuccessfulIconLoad(bitmap: Bitmap)
@@ -79,7 +95,7 @@ class LargeIconLoader(private val context: Context, vararg urls: String, private
     }
 
     companion object {
-
         private const val WEARABLE_ICON_SIZE = 400
     }
 }
+

@@ -16,24 +16,31 @@ data class Person(
     val statsUpdatedTimestamp: Date? = null,
     val imagesUpdatedTimestamp: Date? = null,
 ) {
-    val heroImageUrls = listOf(heroImageUrl, thumbnailUrl, imageUrl)
+    enum class Type {
+        Artist,
+        Designer,
+        Publisher,
+    }
+
+    // TODO Coil to iterate through these or remove this property
+    //val heroImageUrls = listOf(heroImageUrl, thumbnailUrl, imageUrl)
 
     override fun toString(): String {
         return "$name [$id]"
     }
 
     enum class SortType {
-        NAME, ITEM_COUNT, WHITMORE_SCORE
+        Name, ItemCount, WhitmoreScore
     }
 
     companion object {
         fun List<Person>.applySort(sortBy: SortType): List<Person> {
             return sortedWith(
                 when (sortBy) {
-                    SortType.NAME -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                    SortType.WHITMORE_SCORE -> compareByDescending<Person> { it.whitmoreScore }
+                    SortType.Name -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+                    SortType.WhitmoreScore -> compareByDescending<Person> { it.whitmoreScore }
                         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                    SortType.ITEM_COUNT -> compareByDescending<Person> { it.itemCount }
+                    SortType.ItemCount -> compareByDescending<Person> { it.itemCount }
                         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                 }
             )

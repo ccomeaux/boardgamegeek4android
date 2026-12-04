@@ -1,7 +1,6 @@
 package com.boardgamegeek.model
 
 data class GamePlayerPollResults(
-    val totalVotes: Int = 0,
     val playerCount: String = "0",
     val bestVoteCount: Int = 0,
     val recommendedVoteCount: Int = 0,

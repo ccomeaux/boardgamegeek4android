@@ -1,203 +1,99 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.boardgamegeek.ui
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.*
+import android.content.res.Resources
 import android.os.Bundle
-import android.view.*
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.RecyclerView.ViewHolder
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
-import com.boardgamegeek.databinding.ActivityPlayerColorsBinding
-import com.boardgamegeek.databinding.RowPlayerColorBinding
-import com.boardgamegeek.extensions.*
-import com.boardgamegeek.ui.adapter.AutoUpdatableAdapter
-import com.boardgamegeek.ui.dialog.PlayerColorPickerDialogFragment
+import com.boardgamegeek.extensions.startActivity
+import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.compose.ListItemDefaults
+import com.boardgamegeek.ui.dialog.PlayerColorPickerDialog
+import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.PlayerColorsViewModel
-import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import timber.log.Timber
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.properties.Delegates
 
 @AndroidEntryPoint
 class PlayerColorsActivity : BaseActivity() {
-    private lateinit var binding: ActivityPlayerColorsBinding
-    private var buddyName: String? = null
-    private var playerName: String? = null
-
-    private val usedColors = ArrayList<String>()
-
     private val viewModel by viewModels<PlayerColorsViewModel>()
-
-    private val itemTouchHelper by lazy {
-        ItemTouchHelper(object :
-            ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
-            val horizontalPadding = resources.getDimensionPixelSize(R.dimen.material_margin_horizontal).toFloat()
-            val deleteIcon = this@PlayerColorsActivity.getBitmap(R.drawable.ic_baseline_delete_24, Color.WHITE)
-            val swipePaint by lazy {
-                Paint().apply {
-                    color = ContextCompat.getColor(this@PlayerColorsActivity, R.color.delete)
-                }
-            }
-
-            override fun onMove(recyclerView: RecyclerView, viewHolder: ViewHolder, target: ViewHolder): Boolean {
-                return viewModel.move(viewHolder.bindingAdapterPosition, target.bindingAdapterPosition)
-            }
-
-            override fun onSelectedChanged(viewHolder: ViewHolder?, actionState: Int) {
-                (viewHolder as? PlayerColorsAdapter.ColorViewHolder)?.let {
-                    if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
-                        it.onItemDragging()
-                    } else if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
-                        it.onItemSwiping()
-                    }
-                }
-                super.onSelectedChanged(viewHolder, actionState)
-            }
-
-            override fun clearView(recyclerView: RecyclerView, viewHolder: ViewHolder) {
-                (viewHolder as? PlayerColorsAdapter.ColorViewHolder)?.onItemClear()
-                super.clearView(recyclerView, viewHolder)
-            }
-
-            override fun onSwiped(viewHolder: ViewHolder, swipeDir: Int) {
-                val color = adapter.getItem(viewHolder.bindingAdapterPosition) ?: return
-                val index = viewHolder.bindingAdapterPosition
-                Snackbar.make(binding.coordinator, getString(R.string.removed_suffix, color), Snackbar.LENGTH_LONG)
-                    .setAction(R.string.undo) { viewModel.add(color, index) }
-                    .setActionTextColor(ContextCompat.getColor(this@PlayerColorsActivity, R.color.light_blue))
-                    .show()
-                viewModel.remove(color)
-            }
-
-            override fun onChildDraw(
-                c: Canvas,
-                recyclerView: RecyclerView,
-                viewHolder: ViewHolder,
-                dX: Float,
-                dY: Float,
-                actionState: Int,
-                isCurrentlyActive: Boolean
-            ) {
-                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
-                    val itemView = viewHolder.itemView
-
-                    // fade and slide item
-                    val width = itemView.width.toFloat()
-                    val alpha = 1.0f - abs(dX) / width
-                    itemView.alpha = alpha
-                    itemView.translationX = dX
-
-                    // show background with delete icon
-                    val verticalPadding = ((itemView.height - deleteIcon.height) / 2).toFloat()
-                    val background: RectF
-                    val iconSrc: Rect
-                    val iconDst: RectF
-
-                    if (dX > 0) {
-                        background = RectF(itemView.left.toFloat(), itemView.top.toFloat(), dX, itemView.bottom.toFloat())
-                        iconSrc = Rect(
-                            0,
-                            0,
-                            min((dX - itemView.left.toFloat() - horizontalPadding).toInt(), deleteIcon.width),
-                            deleteIcon.height
-                        )
-                        iconDst = RectF(
-                            itemView.left.toFloat() + horizontalPadding,
-                            itemView.top.toFloat() + verticalPadding,
-                            min(itemView.left.toFloat() + horizontalPadding + deleteIcon.width.toFloat(), dX),
-                            itemView.bottom.toFloat() - verticalPadding
-                        )
-                    } else {
-                        background = RectF(itemView.right.toFloat() + dX, itemView.top.toFloat(), itemView.right.toFloat(), itemView.bottom.toFloat())
-                        iconSrc = Rect(
-                            max(deleteIcon.width + horizontalPadding.toInt() + dX.toInt(), 0),
-                            0,
-                            deleteIcon.width,
-                            deleteIcon.height
-                        )
-                        iconDst = RectF(
-                            max(itemView.right.toFloat() + dX, itemView.right.toFloat() - horizontalPadding - deleteIcon.width.toFloat()),
-                            itemView.top.toFloat() + verticalPadding,
-                            itemView.right.toFloat() - horizontalPadding,
-                            itemView.bottom.toFloat() - verticalPadding
-                        )
-                    }
-                    c.drawRect(background, swipePaint)
-                    c.drawBitmap(deleteIcon, iconSrc, iconDst, swipePaint)
-                }
-                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
-            }
-        })
-    }
-
-    private val adapter: PlayerColorsAdapter by lazy {
-        PlayerColorsAdapter(itemTouchHelper)
-    }
-
-    override val optionsMenuId = R.menu.player_colors
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        binding = ActivityPlayerColorsBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        val username = intent.getStringExtra(KEY_USERNAME)
+        val playerName = intent.getStringExtra(KEY_PLAYER_NAME)
 
-        buddyName = intent.getStringExtra(KEY_BUDDY_NAME)
-        playerName = intent.getStringExtra(KEY_PLAYER_NAME)
-
-        if (buddyName.isNullOrBlank() && playerName.isNullOrBlank()) {
+        if (username.isNullOrBlank() && playerName.isNullOrBlank()) {
             Timber.w("Can't launch - missing both buddy name and username.")
             finish()
+            return
         }
 
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.subtitle = if (buddyName.isNullOrBlank()) playerName else buddyName
-
-        binding.recyclerView.setHasFixedSize(true)
-        itemTouchHelper.attachToRecyclerView(binding.recyclerView)
-        binding.recyclerView.adapter = adapter
-
-        binding.emptyButton.setOnClickListener {
-            viewModel.generate()
-        }
-
-        binding.fab.colorize(ContextCompat.getColor(this, R.color.primary))
-        binding.fab.setOnClickListener {
-            PlayerColorPickerDialogFragment.launch(this, usedColors)
-        }
-
-        viewModel.setUsername(buddyName)
-        if (buddyName.isNullOrEmpty()) {
+        if (username.isNullOrEmpty()) {
             viewModel.setPlayerName(playerName)
         } else {
-            viewModel.setUsername(buddyName)
-        }
-        viewModel.colors.observe(this) { colors ->
-            usedColors.clear()
-            colors?.let { usedColors.addAll(it) }
-            adapter.colors = colors.orEmpty()
-            binding.progressView.hide()
-            binding.emptyView.isVisible = adapter.colors.isEmpty()
-            binding.recyclerView.isVisible = adapter.colors.isNotEmpty()
+            viewModel.setUsername(username)
         }
 
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "PlayerColors")
-                param(FirebaseAnalytics.Param.ITEM_ID, buddyName.orEmpty())
+                param(FirebaseAnalytics.Param.ITEM_ID, username.orEmpty())
                 param(FirebaseAnalytics.Param.ITEM_NAME, playerName.orEmpty())
+            }
+        }
+
+        setContent {
+            val colors by viewModel.colors.observeAsState(emptyList())
+            BggAppTheme {
+                PlayerColorsContent(
+                    colors = colors,
+                    username = username,
+                    playerName = playerName,
+                    onBack = {
+                        BuddyActivity.startUp(this, username, playerName)
+                        finish()
+                    },
+                    onAddColor = { color -> viewModel.add(color) },
+                    onClear = { viewModel.clear() },
+                    onGenerate = { viewModel.generate() },
+                    onRemove = { viewModel.remove(it) },
+                    onUndoRemove = { color, index -> viewModel.add(color, index) },
+                    onReorder = { from, to -> viewModel.move(from.index, to.index) }
+                )
             }
         }
     }
@@ -207,91 +103,292 @@ class PlayerColorsActivity : BaseActivity() {
         super.onStop()
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            R.id.menu_clear -> this.createThemedBuilder()
-                .setMessage(R.string.are_you_sure_clear_colors)
-                .setPositiveButton(R.string.clear) { _, _ ->
-                    viewModel.clear()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .setCancelable(true)
-                .show()
-            android.R.id.home -> {
-                BuddyActivity.startUp(this, buddyName, playerName)
-                finish()
-                return true
-            }
-        }
-        return super.onOptionsItemSelected(item)
-    }
-
-    class PlayerColorsAdapter(private val itemTouchHelper: ItemTouchHelper?) : RecyclerView.Adapter<PlayerColorsAdapter.ColorViewHolder>(),
-        AutoUpdatableAdapter {
-        var colors: List<String> by Delegates.observable(emptyList()) { _, old, new ->
-            autoNotify(old, new) { o, n ->
-                o == n
-            }
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ColorViewHolder {
-            return ColorViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.row_player_color, parent, false), itemTouchHelper)
-        }
-
-        override fun onBindViewHolder(holder: ColorViewHolder, position: Int) {
-            val color = getItem(position) ?: return
-            holder.bind(color)
-        }
-
-        override fun getItemCount() = colors.size
-
-        override fun getItemId(position: Int) = getItem(position).hashCode().toLong()
-
-        fun getItem(position: Int): String? {
-            return colors.getOrNull(position)
-        }
-
-        class ColorViewHolder(itemView: View, private val itemTouchHelper: ItemTouchHelper?) : ViewHolder(itemView) {
-            val binding = RowPlayerColorBinding.bind(itemView)
-
-            @SuppressLint("ClickableViewAccessibility")
-            fun bind(color: String) {
-                binding.titleView.text = color
-                binding.colorView.setColorViewValue(color.asColorRgb())
-                binding.dragHandle.imageTintList = ColorStateList.valueOf(color.asColorRgb().getTextColor())
-                binding.dragHandle.setOnTouchListener { v, event ->
-                    if (event.action == MotionEvent.ACTION_DOWN) {
-                        itemTouchHelper?.startDrag(this@ColorViewHolder)
-                    } else if (event.action == MotionEvent.ACTION_UP) {
-                        v.performClick()
-                    }
-                    false
-                }
-            }
-
-            fun onItemDragging() {
-                itemView.setBackgroundColor(ContextCompat.getColor(itemView.context, R.color.light_blue_transparent))
-            }
-
-            fun onItemSwiping() {
-                itemView.setBackgroundColor(Color.WHITE)
-            }
-
-            fun onItemClear() {
-                itemView.setBackgroundColor(Color.TRANSPARENT)
-            }
-        }
-    }
-
     companion object {
-        private const val KEY_BUDDY_NAME = "BUDDY_NAME"
+        private const val KEY_USERNAME = "USERNAME"
         private const val KEY_PLAYER_NAME = "PLAYER_NAME"
 
-        fun start(context: Context, buddyName: String?, playerName: String?) {
+        fun start(context: Context, username: String?, playerName: String?) {
             context.startActivity<PlayerColorsActivity>(
-                KEY_BUDDY_NAME to buddyName,
+                KEY_USERNAME to username,
                 KEY_PLAYER_NAME to playerName,
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerColorsContent(
+    colors: List<String>,
+    username: String?,
+    playerName: String?,
+    onBack: () -> Unit = {},
+    onAddColor: (String) -> Unit = {},
+    onClear: () -> Unit = {},
+    onGenerate: () -> Unit = {},
+    onRemove: (String) -> Unit = {},
+    onUndoRemove: (String, Int) -> Unit = { _, _ -> },
+    onReorder: (from: LazyListItemInfo, to: LazyListItemInfo) -> Unit = { _, _ -> },
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    var showColorPicker by rememberSaveable { mutableStateOf(false) }
+
+    val subtitle = remember(username, playerName) {
+        when {
+            !username.isNullOrBlank() && !playerName.isNullOrBlank() -> "$playerName ($username)"
+            !username.isNullOrBlank() -> username
+            !playerName.isNullOrBlank() -> playerName
+            else -> null
+        }
+    }
+
+    if (showColorPicker) {
+        PlayerColorPickerDialog(
+            title = stringResource(R.string.title_add_color),
+            hiddenColors = colors,
+            onDismissRequest = { showColorPicker = false },
+            onColorSelected = { item ->
+                onAddColor(item.first)
+                showColorPicker = false
+            }
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(stringResource(R.string.title_colors))
+                },
+                subtitle = {
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                },
+                navigationIcon = {
+                    UpAppBarAction(onBack)
+                },
+                actions = {
+                    var showClearConfirm by remember { mutableStateOf(false) }
+                    IconButton(onClick = { showClearConfirm = true }) {
+                        Icon(
+                            painter = painterResource(R.drawable.delete_24px),
+                            contentDescription = stringResource(R.string.clear),
+                        )
+                    }
+                    if (showClearConfirm) {
+                        AlertDialog(
+                            onDismissRequest = { showClearConfirm = false },
+                            title = { Text(stringResource(R.string.are_you_sure_clear_colors)) },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    onClear()
+                                    showClearConfirm = false
+                                }) {
+                                    Text(stringResource(R.string.clear))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showClearConfirm = false }) {
+                                    Text(stringResource(R.string.cancel))
+                                }
+                            }
+                        )
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showColorPicker = true }) {
+                Icon(
+                    painterResource(R.drawable.add_24px),
+                    contentDescription = stringResource(R.string.title_add_color)
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { contentPadding ->
+        if (colors.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
+            ) {
+                EmptyContent(
+                    text = stringResource(R.string.empty_player_colors),
+                    iconPainter = painterResource(R.drawable.color_24px),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal)),
+                ) {
+                    Button(
+                        onClick = onGenerate,
+                        modifier = Modifier.padding(top = 16.dp)
+                    ) {
+                        Text(stringResource(R.string.empty_player_colors_button))
+                    }
+                }
+            }
+        } else {
+            val hapticFeedback = LocalHapticFeedback.current
+            val lazyListState = rememberLazyListState()
+            val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
+                onReorder(from, to)
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = lazyListState,
+                contentPadding = contentPadding,
+            ) {
+                itemsIndexed(colors, key = { _, colorName -> colorName }) { index, colorName ->
+                    ReorderableItem(reorderableLazyListState, key = colorName) { isDragging ->
+                        PlayerColorItem(
+                            colorName = colorName,
+                            index = index,
+                            isDragging = isDragging,
+                            onRemove = onRemove,
+                            onUndoRemove = onUndoRemove,
+                            snackbarHostState = snackbarHostState,
+                            scope = scope,
+                            resources = resources
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReorderableCollectionItemScope.PlayerColorItem(
+    colorName: String,
+    index: Int,
+    isDragging: Boolean,
+    onRemove: (String) -> Unit,
+    onUndoRemove: (String, Int) -> Unit,
+    snackbarHostState: SnackbarHostState,
+    scope: CoroutineScope,
+    resources: Resources,
+    modifier: Modifier = Modifier,
+) {
+    val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp, label = "elevation")
+    val dismissState = rememberSwipeToDismissBoxState()
+
+    SwipeToDismissBox(
+        state = dismissState,
+        modifier = modifier,
+        backgroundContent = { SwipeToDeleteBackground() },
+        onDismiss = { dismissValue ->
+            if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
+                scope.launch {
+                    dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                    onRemove(colorName)
+                    val result = snackbarHostState.showSnackbar(
+                        message = resources.getString(R.string.removed_suffix, colorName),
+                        actionLabel = resources.getString(R.string.undo),
+                        withDismissAction = true,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        onUndoRemove(colorName, index)
+                    }
+                }
+            }
+        },
+        enableDismissFromStartToEnd = false,
+    ) {
+        val hapticFeedback = LocalHapticFeedback.current
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = ListItemDefaults.twoLineHeight),
+            shadowElevation = elevation,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                ColorBox(colorName = colorName) { foregroundColor ->
+                    IconButton(
+                        modifier = Modifier.draggableHandle(
+                            onDragStarted = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                            },
+                            onDragStopped = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                            },
+                        ),
+                        onClick = {},
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.drag_handle_24px),
+                            contentDescription = null,
+                            tint = foregroundColor,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    text = colorName,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PlayerColorsScreenPreview() {
+    BggAppTheme {
+        PlayerColorsContent(
+            colors = listOf("Red", "Blue", "Green", "Yellow"),
+            username = "Chris",
+            playerName = null,
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PlayerColorsScreenEmptyPreview() {
+    BggAppTheme {
+        PlayerColorsContent(
+            colors = emptyList(),
+            username = "ccomeaux",
+            playerName = "Chris",
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PlayerColorsScreenPlayerEmptyPreview() {
+    BggAppTheme {
+        PlayerColorsContent(
+            colors = emptyList(),
+            username = null,
+            playerName = "Chris",
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PlayerColorsScreenUserEmptyPreview() {
+    BggAppTheme {
+        PlayerColorsContent(
+            colors = emptyList(),
+            username = "ccomeaux",
+            playerName = null,
+        )
     }
 }

@@ -3,13 +3,14 @@ package com.boardgamegeek.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.*
 import androidx.palette.graphics.Palette
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.getIconColor
 import com.boardgamegeek.extensions.isOlderThan
 import com.boardgamegeek.livedata.Event
 import com.boardgamegeek.livedata.EventLiveData
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionStatus
+import com.boardgamegeek.model.PrivateInfo
 import com.boardgamegeek.provider.BggContract
-import com.boardgamegeek.provider.BggContract.Collection
 import com.boardgamegeek.repository.GameCollectionRepository
 import com.boardgamegeek.util.RemoteConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -63,14 +64,16 @@ class GameCollectionItemViewModel @Inject constructor(
         _isEditMode.value = true
     }
 
-    fun disableEditMode() {
+    fun doneEditing() {
         _isEditMode.value = false
+        attemptUpload()
     }
 
     val item: LiveData<CollectionItem?> = _internalId.switchMap { internalId ->
         liveData {
             val flow = gameCollectionRepository.loadCollectionItemFlow(internalId)
-            emitSource(flow.distinctUntilChanged()
+            emitSource(
+                flow.distinctUntilChanged()
                 .onEach {
                     if (latestValue == null) attemptUpload()
                     attemptRefresh(it)
@@ -82,8 +85,10 @@ class GameCollectionItemViewModel @Inject constructor(
     }
 
     fun refresh() {
-        forceRefresh.set(true)
-        attemptRefresh(item.value)
+        if (_isEditMode.value == false) {
+            forceRefresh.set(true)
+            attemptRefresh(item.value)
+        }
     }
 
     private fun attemptRefresh(collectionItem: CollectionItem?) {
@@ -143,70 +148,59 @@ class GameCollectionItemViewModel @Inject constructor(
         palette?.let { _iconColor.value = it.getIconColor() }
     }
 
-    fun updatePrivateInfo(
-        priceCurrency: String?,
-        pricePaid: Double?,
-        currentValueCurrency: String?,
-        currentValue: Double?,
-        quantity: Int?,
-        acquisitionDate: Long?,
-        acquiredFrom: String?,
-        inventoryLocation: String?
-    ) {
+    fun updatePrivateInfo(info: PrivateInfo) {
         val itemModified = item.value?.let {
-            priceCurrency != it.pricePaidCurrency ||
-                    pricePaid != it.pricePaid ||
-                    currentValueCurrency != it.currentValueCurrency ||
-                    currentValue != it.currentValue ||
-                    quantity != it.quantity ||
-                    acquisitionDate != it.acquisitionDate ||
-                    acquiredFrom != it.acquiredFrom ||
-                    inventoryLocation != it.inventoryLocation
+            info.priceCurrency != it.pricePaidCurrency ||
+                    info.pricePaid != it.pricePaid ||
+                    info.currentValueCurrency != it.currentValueCurrency ||
+                    info.currentValue != it.currentValue ||
+                    info.quantity != it.quantity ||
+                    info.acquisitionDate != it.acquisitionDate ||
+                    info.acquiredFrom != it.acquiredFrom ||
+                    info.inventoryLocation != it.inventoryLocation
         } ?: false
         if (itemModified) {
             _isEdited.value = true
             viewModelScope.launch {
                 gameCollectionRepository.updatePrivateInfo(
                     getInternalId(),
-                    priceCurrency,
-                    pricePaid,
-                    currentValueCurrency,
-                    currentValue,
-                    quantity,
-                    acquisitionDate,
-                    acquiredFrom,
-                    inventoryLocation
+                    info.priceCurrency,
+                    info.pricePaid,
+                    info.currentValueCurrency,
+                    info.currentValue,
+                    info.quantity,
+                    info.acquisitionDate,
+                    info.acquiredFrom,
+                    info.inventoryLocation
                 )
             }
         }
     }
 
-    fun updateStatuses(statuses: List<String>, wishlistPriority: Int) {
-        val itemModified = item.value?.let {
-            statuses.contains(Collection.Columns.STATUS_OWN) != it.own ||
-                    statuses.contains(Collection.Columns.STATUS_OWN) != it.own ||
-                    statuses.contains(Collection.Columns.STATUS_PREVIOUSLY_OWNED) != it.previouslyOwned ||
-                    statuses.contains(Collection.Columns.STATUS_PREORDERED) != it.preOrdered ||
-                    statuses.contains(Collection.Columns.STATUS_FOR_TRADE) != it.forTrade ||
-                    statuses.contains(Collection.Columns.STATUS_WANT) != it.wantInTrade ||
-                    statuses.contains(Collection.Columns.STATUS_WANT_TO_BUY) != it.wantToBuy ||
-                    statuses.contains(Collection.Columns.STATUS_WANT_TO_PLAY) != it.wantToPlay ||
-                    statuses.contains(Collection.Columns.STATUS_WISHLIST) != it.wishList
-        } ?: false
-        if (itemModified) {
-            _isEdited.value = true
-            viewModelScope.launch {
+    fun toggleStatus(status: CollectionStatus) {
+        viewModelScope.launch {
+            item.value?.let { originalItem ->
+                _isEdited.value = true
+                val statuses = originalItem.statuses.copy()
+                if (!statuses.first.remove(status))
+                    statuses.first.add(status)
                 gameCollectionRepository.updateStatus(
-                    getInternalId(),
-                    statusOwn = statuses.contains(Collection.Columns.STATUS_OWN),
-                    statusPreordered = statuses.contains(Collection.Columns.STATUS_PREORDERED),
-                    statusPreviouslyOwned = statuses.contains(Collection.Columns.STATUS_PREVIOUSLY_OWNED),
-                    statusForTrade = statuses.contains(Collection.Columns.STATUS_FOR_TRADE),
-                    statusWant = statuses.contains(Collection.Columns.STATUS_WANT),
-                    statusWantToPlay = statuses.contains(Collection.Columns.STATUS_WANT_TO_PLAY),
-                    statusWantToBuy = statuses.contains(Collection.Columns.STATUS_WANT_TO_BUY),
-                    statusWishlist = statuses.contains(Collection.Columns.STATUS_WISHLIST),
-                    statusWishlistPriority = wishlistPriority,
+                    originalItem.internalId,
+                    statuses.first,
+                    statuses.second,
+                )
+            }
+        }
+    }
+
+    fun updateWishlistPriority(priority: Int) {
+        viewModelScope.launch {
+            item.value?.let { originalItem ->
+                _isEdited.value = true
+                gameCollectionRepository.updateStatus(
+                    originalItem.internalId,
+                    originalItem.statuses.first,
+                    priority,
                 )
             }
         }
@@ -222,28 +216,28 @@ class GameCollectionItemViewModel @Inject constructor(
         }
     }
 
-    fun updateComment(text: String, originalText: String?) {
-        updateText(text, originalText) { gameCollectionRepository.updateComment(getInternalId(), it) }
+    fun updateComment(text: String) {
+        updateText(text, item.value?.comment) { gameCollectionRepository.updateComment(getInternalId(), it) }
     }
 
-    fun updatePrivateComment(text: String, originalText: String?) {
-        updateText(text, originalText) { gameCollectionRepository.updatePrivateComment(getInternalId(), it) }
+    fun updatePrivateComment(text: String) {
+        updateText(text, item.value?.privateComment) { gameCollectionRepository.updatePrivateComment(getInternalId(), it) }
     }
 
-    fun updateWishlistComment(text: String, originalText: String?) {
-        updateText(text, originalText) { gameCollectionRepository.updateWishlistComment(getInternalId(), it) }
+    fun updateWishlistComment(text: String) {
+        updateText(text, item.value?.wishListComment) { gameCollectionRepository.updateWishlistComment(getInternalId(), it) }
     }
 
-    fun updateCondition(text: String, originalText: String?) {
-        updateText(text, originalText) { gameCollectionRepository.updateCondition(getInternalId(), it) }
+    fun updateCondition(text: String) {
+        updateText(text, item.value?.conditionText) { gameCollectionRepository.updateCondition(getInternalId(), it) }
     }
 
-    fun updateHasParts(text: String, originalText: String?) {
-        updateText(text, originalText) { gameCollectionRepository.updateHasParts(getInternalId(), it) }
+    fun updateHasParts(text: String) {
+        updateText(text, item.value?.hasPartsList) { gameCollectionRepository.updateHasParts(getInternalId(), it) }
     }
 
-    fun updateWantParts(text: String, originalText: String?) {
-        updateText(text, originalText) { gameCollectionRepository.updateWantParts(getInternalId(), it) }
+    fun updateWantParts(text: String) {
+        updateText(text, item.value?.wantPartsList) { gameCollectionRepository.updateWantParts(getInternalId(), it) }
     }
 
     private fun updateText(text: String, originalText: String?, update: suspend (String) -> Unit) {
@@ -258,6 +252,7 @@ class GameCollectionItemViewModel @Inject constructor(
     fun delete() {
         _isEdited.value = false
         viewModelScope.launch {
+            // TODO send a notification message
             if (gameCollectionRepository.markAsDeleted(getInternalId()) > 0) {
                 item.value?.gameId?.let { gameCollectionRepository.enqueueUploadRequest(it) }
             }
@@ -279,8 +274,10 @@ class GameCollectionItemViewModel @Inject constructor(
     }
 
     fun reset() {
+        _isEditMode.value = false
         _isEdited.value = false
         viewModelScope.launch {
+            // TODO send a notification message
             gameCollectionRepository.resetTimestamps(getInternalId())
             refresh()
         }

@@ -1,20 +1,21 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.IntervalDelegate
 import com.boardgamegeek.extensions.andLess
 import com.boardgamegeek.extensions.andMore
 import com.boardgamegeek.extensions.asTime
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
-class PlayTimeFilterer(context: Context) : CollectionFilterer(context) {
+class PlayTimeFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var includeUndefined = false
 
-    override val typeResourceId = R.string.collection_filter_type_play_time
+    override val type = CollectionViewFilterType.PlayTime
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)
@@ -26,15 +27,18 @@ class PlayTimeFilterer(context: Context) : CollectionFilterer(context) {
     override fun deflate() = "$min$DELIMITER$max$DELIMITER${if (includeUndefined) "1" else "0"}"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_schedule_24
+        get() = R.drawable.play_time_24px
 
-    override fun chipText() = describe(R.string.unknown_abbr)
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
 
-    override fun description() = "${context.getString(R.string.title_play_time)} ${describe(R.string.unknown)}"
+    override fun chipText(resources: Resources) = describe(resources, R.string.unknown_abbr)
 
-    private fun describe(@StringRes unknownResId: Int): String {
+    override fun description(resources: Resources) = "${resources.getString(R.string.title_play_time)} ${describe(resources, R.string.unknown)}"
+
+    private fun describe(resources: Resources, @StringRes unknownResId: Int): String {
         val range = describeRange()
-        val unknown = if (includeUndefined) " (+${context.getString(unknownResId)})" else ""
+        val unknown = if (includeUndefined) " (+${resources.getString(unknownResId)})" else ""
         return range + unknown
     }
 

@@ -7,7 +7,7 @@ import com.boardgamegeek.sorter.CollectionSorterFactory
 data class CollectionView(
     val id: Int = BggContract.INVALID_ID,
     val name: String,
-    val sortType: Int = CollectionSorterFactory.TYPE_DEFAULT,
+    val sortType: CollectionViewSortType = CollectionSorterFactory.TYPE_DEFAULT,
     val count: Int = 0,
     val timestamp: Long = 0L,
     val starred: Boolean = false,

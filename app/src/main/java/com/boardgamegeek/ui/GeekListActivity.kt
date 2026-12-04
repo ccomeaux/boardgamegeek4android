@@ -3,25 +3,64 @@ package com.boardgamegeek.ui
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.MenuItem
-import androidx.activity.viewModels
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
-import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.activity.compose.setContent
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.*
+import com.boardgamegeek.model.*
 import com.boardgamegeek.provider.BggContract
+import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.GeekListViewModel
+import com.boardgamegeek.util.XmlApiMarkupConverter
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import timber.log.Timber
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @AndroidEntryPoint
-class GeekListActivity : TabActivity() {
+class GeekListActivity : BaseActivity() {
     private var geekListId = BggContract.INVALID_ID
     private var geekListTitle: String = ""
-    private val viewModel by viewModels<GeekListViewModel>()
-    private val adapter: GeekListPagerAdapter by lazy { GeekListPagerAdapter(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,73 +68,150 @@ class GeekListActivity : TabActivity() {
         geekListId = intent.getIntExtra(KEY_ID, BggContract.INVALID_ID)
         geekListTitle = intent.getStringExtra(KEY_TITLE).orEmpty()
 
-        safelySetTitle(geekListTitle)
-
         if (savedInstanceState == null) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "GeekList")
                 param(FirebaseAnalytics.Param.ITEM_ID, geekListId.toString())
                 param(FirebaseAnalytics.Param.ITEM_NAME, geekListTitle)
             }
         }
 
-        viewModel.geekList.observe(this) {
-            it?.let { (_, data, _) ->
-                data?.let { entity ->
-                    geekListTitle = entity.title
-                    safelySetTitle(geekListTitle)
+        setContent {
+            val markupConverter = XmlApiMarkupConverter(this)
+
+            val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+
+            val viewModel: GeekListViewModel = viewModel()
+            val geekList = viewModel.geekList.observeAsState(RefreshableResource.refreshing(null))
+            val imageProgress = viewModel.imageProgress.observeAsState(0.0f)
+            val animatedImageProgress by animateFloatAsState(imageProgress.value, animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec)
+            viewModel.setId(geekListId)
+
+            BggAppTheme {
+                Drawer {
+                    Scaffold(
+                        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                        topBar = {
+                            GeekListTopAppBar(
+                                geekList.value.data?.title.orEmpty().ifEmpty { geekListTitle },
+                                onUpClick = { onBackPressedDispatcher.onBackPressed() },
+                                onOpenInBrowser = { linkToBgg("geeklist", geekListId) },
+                                onShare = { shareGeekList() },
+                                scrollBehavior = scrollBehavior,
+                            )
+                        }
+                    ) { contentPadding ->
+                        when (geekList.value.status) {
+                            Status.ERROR -> {
+                                ErrorContent(
+                                    geekList.value.message.ifEmpty { stringResource(R.string.error_loading_geeklist) },
+                                    painterResource(R.drawable.geeklist_24px),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(contentPadding)
+                                )
+                            }
+                            Status.REFRESHING -> {
+                                RefreshContent(contentPadding)
+                            }
+                            Status.SUCCESS -> {
+                                geekList.value.data?.let {
+                                    SuccessfulGeekListContent(contentPadding, it, { animatedImageProgress }, markupConverter)
+                                } ?: EmptyGeekListContent(contentPadding)
+                            }
+                        }
+                    }
                 }
             }
         }
-        viewModel.setId(geekListId)
     }
 
-    override val optionsMenuId = R.menu.view_share
+    @Composable
+    private fun EmptyGeekListContent(contentPadding: PaddingValues) {
+        EmptyFullSizeScrollableContent(
+            R.string.empty_geeklist,
+            painterResource(R.drawable.geeklist_24px),
+            padding = contentPadding,
+        )
+    }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            R.id.menu_view -> linkToBgg("geeklist", geekListId)
-            R.id.menu_share -> {
-                val description = String.format(getString(R.string.share_geeklist_text), geekListTitle)
-                val uri = createBggUri("geeklist", geekListId)
-                share(getString(R.string.share_geeklist_subject), "$description\n\n$uri")
+    @Composable
+    private fun SuccessfulGeekListContent(
+        contentPadding: PaddingValues,
+        geekList: GeekList,
+        imageProgress: () -> Float,
+        markupConverter: XmlApiMarkupConverter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+        ) {
+            val descriptionScrollState: ScrollState = rememberScrollState()
+            val itemListState: LazyListState = rememberLazyListState()
+            val emptyItemListScrollState: ScrollState = rememberScrollState()
+            val commentListState: LazyListState = rememberLazyListState()
+            val emptyCommentListScrollState: ScrollState = rememberScrollState()
 
-                firebaseAnalytics.logEvent(FirebaseAnalytics.Event.SHARE) {
-                    param(FirebaseAnalytics.Param.CONTENT_TYPE, "GeekList")
-                    param(FirebaseAnalytics.Param.ITEM_ID, geekListId.toString())
-                    param(FirebaseAnalytics.Param.ITEM_ID, geekListTitle)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(
+                        horizontal = dimensionResource(R.dimen.material_margin_horizontal),
+                        vertical = dimensionResource(R.dimen.material_margin_vertical),
+                    )
+            ) {
+                GeekListHeader(geekList, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+            val pagerState = rememberPagerState(
+                initialPage = GeekListTab.Description.ordinal,
+                pageCount = { GeekListTab.entries.size },
+            )
+            val coroutineScope = rememberCoroutineScope()
+            GeekListTabRow(
+                selectedDestination = pagerState.currentPage,
+                onClick = { newDestination ->
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(newDestination)
+                    }
+                },
+            )
+            HorizontalPager(
+                state = pagerState,
+            ) { page ->
+                when (page) {
+                    GeekListTab.Description.ordinal -> GeekListDescriptionContent(
+                        description = geekList.description,
+                        scrollState = descriptionScrollState,
+                        markupConverter = markupConverter,
+                    )
+                    GeekListTab.Items.ordinal -> GeekListItemListContent(
+                        geekList,
+                        imageProgress = imageProgress(),
+                        lazyListState = itemListState,
+                        scrollState = emptyItemListScrollState,
+                    )
+                    GeekListTab.Comments.ordinal -> GeekListCommentContent(
+                        geekList.comments,
+                        lazyListState = commentListState,
+                        scrollState = emptyCommentListScrollState,
+                    )
                 }
             }
-            else -> super.onOptionsItemSelected(item)
-        }
-        return true
-    }
-
-    override fun createAdapter(): FragmentStateAdapter {
-        return adapter
-    }
-
-    override fun getPageTitle(position: Int): CharSequence {
-        return when (position) {
-            0 -> getString(R.string.title_description)
-            1 -> getString(R.string.title_items)
-            2 -> getString(R.string.title_comments)
-            else -> ""
         }
     }
 
-    private class GeekListPagerAdapter(activity: FragmentActivity) :
-        FragmentStateAdapter(activity) {
-        override fun createFragment(position: Int): Fragment {
-            return when (position) {
-                0 -> GeekListDescriptionFragment()
-                1 -> GeekListItemsFragment()
-                2 -> GeekListCommentsFragment()
-                else -> ErrorFragment()
-            }
-        }
+    private fun shareGeekList() {
+        val description = String.format(getString(R.string.share_geeklist_text), geekListTitle)
+        val uri = createBggUri("geeklist", geekListId)
+        share(getString(R.string.share_geeklist_subject), "$description\n\n$uri")
 
-        override fun getItemCount() = 3
+        Firebase.analytics.logEvent(FirebaseAnalytics.Event.SHARE) {
+            param(FirebaseAnalytics.Param.CONTENT_TYPE, "GeekList")
+            param(FirebaseAnalytics.Param.ITEM_ID, geekListId.toString())
+            param(FirebaseAnalytics.Param.ITEM_ID, geekListTitle)
+        }
     }
 
     companion object {
@@ -116,5 +232,306 @@ class GeekListActivity : TabActivity() {
                 KEY_TITLE to title,
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@ExperimentalMaterial3ExpressiveApi
+@Composable
+private fun GeekListTopAppBar(
+    geekListTitle: String,
+    onUpClick: () -> Unit,
+    onOpenInBrowser: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+) {
+    MediumFlexibleTopAppBar(
+        title = { Text(geekListTitle.ifEmpty { stringResource(R.string.title_geeklist) }) },
+        modifier = modifier,
+        scrollBehavior = scrollBehavior,
+        navigationIcon = { UpAppBarAction { onUpClick() } },
+        actions = {
+            ViewAppBarAction(onOpenInBrowser)
+            ShareAppBarAction(onShare)
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@PreviewLightDark
+@Composable
+private fun GeekListTopAppBarPreview() {
+    BggAppTheme {
+        GeekListTopAppBar("My GeekList", {}, {}, {})
+    }
+}
+
+@Composable
+private fun RefreshContent(contentPadding: PaddingValues) {
+    BggLoadingIndicatorBox(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+    )
+}
+
+private enum class GeekListTab(@param:StringRes val resId: Int) {
+    Description(R.string.title_description),
+    Items(R.string.title_items),
+    Comments(R.string.title_comments),
+}
+
+@Composable
+private fun GeekListTabRow(selectedDestination: Int, modifier: Modifier = Modifier, onClick: (Int) -> Unit) {
+    SecondaryTabRow(
+        selectedTabIndex = selectedDestination,
+        modifier = modifier,
+    ) {
+        GeekListTab.entries.forEachIndexed { index, tab ->
+            Tab(
+                selected = selectedDestination == index,
+                onClick = { onClick(index) },
+                text = {
+                    Text(
+                        text = stringResource(tab.resId),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun GeekListTabRowPreview() {
+    val geekList = GeekList(
+        id = 123,
+        title = "My GeekList",
+        username = "ccomeaux",
+        description = "This is a description",
+    )
+    BggAppTheme {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(16.dp)
+            ) {
+                GeekListHeader(geekList, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+            GeekListTabRow(
+                1,
+                Modifier,
+                onClick = { index ->
+                    Timber.i("onClick = $index")
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun GeekListDescriptionContent(
+    description: String,
+    modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
+    markupConverter: XmlApiMarkupConverter? = null,
+) {
+    if (description.isEmpty()) {
+        EmptyFullSizeScrollableContent(
+            R.string.empty_geeklist_description,
+            painterResource(R.drawable.description_24px),
+            scrollState = scrollState,
+        )
+    } else {
+        Text(
+            text = AnnotatedString.fromHtml(markupConverter?.toHtml(description, prewrap = false) ?: description),
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(
+                    horizontal = dimensionResource(R.dimen.material_margin_horizontal),
+                    vertical = dimensionResource(R.dimen.material_margin_vertical)
+                )
+        )
+    }
+}
+
+@Composable
+private fun GeekListItemListContent(
+    geekList: GeekList?, // TODO don't accept nulls
+    imageProgress: Float,
+    lazyListState: LazyListState = rememberLazyListState(),
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    val geekListItems = geekList?.items.orEmpty()
+    if (geekListItems.isEmpty()) {
+        EmptyFullSizeScrollableContent(
+            R.string.empty_geeklist,
+            painterResource(R.drawable.geeklist_24px),
+            scrollState = scrollState,
+        )
+    } else {
+        val context = LocalContext.current
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(state = lazyListState, contentPadding = PaddingValues(vertical = 8.dp)) {
+                itemsIndexed(geekListItems) { index, geekListItem ->
+                    GeekListItemListItem(
+                        index + 1,
+                        geekListItem,
+                        geekList,
+                        onClick = {
+                            if (geekListItem.objectId != BggContract.INVALID_ID) {
+                                GeekListItemActivity.start(context, geekList!!, geekListItem, index + 1)
+                            }
+                        },
+                    )
+                }
+            }
+            if (imageProgress > 0.0f && imageProgress < 1.0f)
+                LinearProgressIndicator(
+                    progress = { imageProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp),
+                    strokeCap = StrokeCap.Butt,
+                )
+        }
+    }
+}
+
+@Composable
+private fun GeekListItemListItem(
+    order: Int,
+    geekListItem: GeekListItem,
+    geekList: GeekList?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = order.toString(),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .padding(end = 16.dp)
+                .width(48.dp)
+                .wrapContentWidth(Alignment.End)
+        )
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(geekListItem.thumbnailUrls?.first()) // TODO iterate through thumbnails?
+                .crossfade(true)
+                .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            placeholder = painterResource(id = R.drawable.thumbnail_image_empty),
+            error = painterResource(id = R.drawable.thumbnail_image_empty),
+            modifier = Modifier.size(56.dp)
+        )
+        Column(modifier = Modifier.padding(start = 16.dp)) {
+            Text(
+                text = geekListItem.objectName,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (geekListItem.username != geekList?.username) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painterResource(R.drawable.account_circle_24px),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .padding(end = 8.dp),
+                    )
+                    Text(
+                        text = geekListItem.username,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun GeekListItemListItemPreview(
+    @PreviewParameter(GeekListPreviewParameterProvider::class) geekListItem: Pair<GeekListItem, Int>,
+) {
+    BggAppTheme {
+        GeekListItemListItem(
+            geekListItem.second,
+            geekListItem.first,
+            GeekList(
+                id = 123,
+                title = "My GeekList",
+                username = "ccomeaux",
+                description = "This is a description",
+            ),
+            {},
+            Modifier
+        )
+    }
+}
+
+private class GeekListPreviewParameterProvider : PreviewParameterProvider<Pair<GeekListItem, Int>> {
+    override val values = sequenceOf(
+        GeekListItem(
+            id = 1,
+            objectId = 31,
+            objectName = "Gaia Project",
+            username = "ccomeaux",
+            thumbnailUrls = listOf("https://cf.geekdo-images.com/PyUol9QxBnZQCJqZI6bmSA__square/img/610c2mQNSggoh45dO3leJaLBruk=/75x75/filters:strip_icc()/pic8632666.png")
+        ) to 1,
+        GeekListItem(
+            id = 12,
+            objectId = 31,
+            objectName = "Gaia Project",
+            username = "author",
+            thumbnailUrls = listOf("https://cf.geekdo-images.com/PyUol9QxBnZQCJqZI6bmSA__square/img/610c2mQNSggoh45dO3leJaLBruk=/75x75/filters:strip_icc()/pic8632666.png")
+        ) to 99,
+        GeekListItem(
+            id = 13,
+            objectId = 31,
+            objectName = "No Image",
+            username = "ccomeaux",
+        ) to 100,
+    )
+}
+
+@Composable
+private fun GeekListCommentContent(
+    comments: List<GeekListComment>,
+    lazyListState: LazyListState = rememberLazyListState(),
+    scrollState: ScrollState
+) {
+    if (comments.isEmpty()) {
+        EmptyFullSizeScrollableContent(
+            R.string.empty_comments,
+            painterResource(R.drawable.comment_24px),
+            scrollState = scrollState,
+        )
+    } else {
+        GeekListCommentList(
+            comments,
+            modifier = Modifier.fillMaxSize(),
+            state = lazyListState,
+        )
     }
 }

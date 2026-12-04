@@ -283,7 +283,7 @@ class SyncCollectionWorker @AssistedInject constructor(
                 val stat = if (status != CollectionStatus.Unknown) " of status $status" else ""
                 val modified = if (sinceTimestamp != null) " modified since ${sinceTimestamp.toDateTime()}" else ""
                 val games = if (gameIds != null) " of game IDs of ${gameIds.formatList()}" else ""
-                Timber.i("Saved ${result.getOrNull() ?: 0} collection $subtypeDescription" + stat + modified + games)
+                Timber.i("Saved ${result.getOrNull() ?: 0} collection $subtypeDescription$stat$modified$games")
                 null
             } else handleException(errorMessage, result.exceptionOrNull())
         } catch (e: Exception) {
@@ -486,44 +486,27 @@ class SyncCollectionWorker @AssistedInject constructor(
             WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_NAME_AD_HOC, ExistingWorkPolicy.KEEP, builder.build())
         }
 
-        fun buildQuickRequest(context: Context) = OneTimeWorkRequestBuilder<SyncCollectionWorker>()
-            .setInputData(workDataOf(QUICK_SYNC to true)) // limited to modified collection and smaller numbers of games
-            .setConstraints(context.createWorkConstraints(true))
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
-            .build()
-
-        private fun CollectionStatus.mapToString() = when (this) {
-            CollectionStatus.Own -> "own"
-            CollectionStatus.PreviouslyOwned -> "previously_owned"
-            CollectionStatus.Preordered -> "preorderd"
-            CollectionStatus.Played -> "played"
-            CollectionStatus.ForTrade -> "for_trade"
-            CollectionStatus.WantInTrade -> "want_in_trade"
-            CollectionStatus.WantToBuy -> "want_to_buy"
-            CollectionStatus.WantToPlay -> "want_to_play"
-            CollectionStatus.Wishlist -> "wishlist"
-            CollectionStatus.Rated -> "rated"
-            CollectionStatus.Commented -> "commented"
-            CollectionStatus.HasParts -> "has_parts"
-            CollectionStatus.WantParts -> "want_parts"
-            CollectionStatus.Unknown -> ""
+        fun buildQuickRequest(context: Context, tag: String? = null): OneTimeWorkRequest {
+            val builder = OneTimeWorkRequestBuilder<SyncCollectionWorker>()
+                .setInputData(workDataOf(QUICK_SYNC to true)) // limited to modified collection and smaller numbers of games
+                .setConstraints(context.createWorkConstraints(true))
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
+            tag?.let { builder.addTag(it) }
+            return builder.build()
         }
 
-        private fun String?.mapToEnum() = when (this) {
-            "own" -> CollectionStatus.Own
-            "previously_owned" -> CollectionStatus.PreviouslyOwned
-            "preorderd" -> CollectionStatus.Preordered
-            "played" -> CollectionStatus.Played
-            "for_trade" -> CollectionStatus.ForTrade
-            "want_in_trade" -> CollectionStatus.WantInTrade
-            "want_to_buy" -> CollectionStatus.WantToBuy
-            "want_to_play" -> CollectionStatus.WantToPlay
-            "wishlist" -> CollectionStatus.Wishlist
-            "rated" -> CollectionStatus.Rated
-            "commented" -> CollectionStatus.Commented
-            "has_parts" -> CollectionStatus.HasParts
-            "want_parts" -> CollectionStatus.WantParts
-            else -> CollectionStatus.Unknown
+        private fun CollectionStatus.mapToString(): String = if (this == CollectionStatus.Unknown)
+            ""
+        else this.toString()
+
+        private fun String?.mapToEnum(): CollectionStatus {
+            return this?.let {
+                try {
+                    CollectionStatus.valueOf(it)
+                } catch (_: IllegalArgumentException) {
+                    CollectionStatus.Unknown
+                }
+            } ?: CollectionStatus.Unknown
         }
     }
 }

@@ -2,30 +2,63 @@ package com.boardgamegeek.ui
 
 import android.content.Context
 import android.os.Bundle
-import android.view.MenuItem
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
-import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.activity.compose.setContent
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
+import coil3.compose.AsyncImage
 import com.boardgamegeek.R
+import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.GeekList
+import com.boardgamegeek.model.GeekListComment
 import com.boardgamegeek.model.GeekListItem
-import com.boardgamegeek.extensions.link
-import com.boardgamegeek.extensions.getParcelableCompat
-import com.boardgamegeek.extensions.startActivity
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.ui.GameActivity.Companion.start
+import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.theme.BggAppTheme
+import com.boardgamegeek.util.XmlApiMarkupConverter
+import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
 import com.google.firebase.analytics.logEvent
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
-class GeekListItemActivity : HeroTabActivity() {
+@AndroidEntryPoint
+class GeekListItemActivity : BaseActivity() {
     private var geekListId = 0
     private var geekListTitle = ""
     private var order = 0
     private var geekListItem = GeekListItem()
-
-    private val adapter: GeekListItemPagerAdapter by lazy {
-        GeekListItemPagerAdapter(this)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,68 +67,114 @@ class GeekListItemActivity : HeroTabActivity() {
         order = intent.getIntExtra(KEY_ORDER, 0)
         geekListItem = intent.getParcelableCompat(KEY_ITEM) ?: GeekListItem()
 
-        initializeViewPager()
-
-        safelySetTitle(geekListItem.objectName)
         if (savedInstanceState == null && geekListItem.objectId != BggContract.INVALID_ID) {
-            firebaseAnalytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
                 param(FirebaseAnalytics.Param.CONTENT_TYPE, "GeekListItem")
                 param(FirebaseAnalytics.Param.ITEM_ID, geekListItem.objectId.toString())
                 param(FirebaseAnalytics.Param.ITEM_NAME, geekListItem.objectName)
             }
         }
-        loadToolbarImage(geekListItem.heroImageUrls)
-    }
 
-    override val optionsMenuId = R.menu.view
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            android.R.id.home -> {
-                if (geekListId != BggContract.INVALID_ID) {
-                    GeekListActivity.startUp(this, geekListId, geekListTitle)
-                }
-                finish()
-                true
-            }
-            R.id.menu_view -> {
-                if (geekListItem.isBoardGame) {
-                    if (geekListItem.objectId == BggContract.INVALID_ID || geekListItem.objectName.isBlank()) false else {
-                        start(this, geekListItem.objectId, geekListItem.objectName)
-                        true
+        setContent {
+            val markupConverter = XmlApiMarkupConverter(LocalContext.current)
+            val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+            BggAppTheme {
+                Drawer {
+                    Scaffold(
+                        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                        topBar = {
+                            GeekListItemTopAppBar(
+                                geekListItem.objectName,
+                                onUpClick = { navigateUp() },
+                                onViewClick = { openInBrowser() },
+                                scrollBehavior = scrollBehavior,
+                            )
+                        }
+                    ) { contentPadding ->
+                        Column(modifier = Modifier.padding(contentPadding)) {
+                            val paddingValues = PaddingValues(
+                                horizontal = dimensionResource(R.dimen.material_margin_horizontal),
+                                vertical = dimensionResource(R.dimen.material_margin_vertical)
+                            )
+                            var showImage by remember { mutableStateOf(true) }
+                            AnimatedVisibility(showImage) {
+                                AsyncImage(
+                                    model = geekListItem.heroImageUrls?.first(), // TODO iterate through URLs?
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal))
+                                        .heightIn(max = 128.dp)
+                                        .clip(MaterialTheme.shapes.medium),
+                                    onError = { showImage = false },
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .padding(paddingValues)
+                            ) {
+                                GeekListItemHeader(
+                                    geekListItem,
+                                    order,
+                                    geekListTitle,
+                                )
+                            }
+                            val coroutineScope = rememberCoroutineScope()
+                            val pagerState = rememberPagerState(
+                                initialPage = GeekListItemTab.Description.ordinal,
+                                pageCount = { GeekListItemTab.entries.size },
+                            )
+                            GeekListItemTabRow(
+                                selectedDestination = pagerState.currentPage,
+                                onClick = { newDestination ->
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(newDestination)
+                                    }
+                                },
+                            )
+                            HorizontalPager(pagerState) { targetState ->
+                                when (targetState) {
+                                    GeekListItemTab.Description.ordinal -> {
+                                        GeekListItemDescriptionContent(
+                                            geekListItem.body,
+                                            markupConverter = markupConverter,
+                                        )
+                                    }
+                                    GeekListItemTab.Comments.ordinal -> GeekListItemCommentContent(
+                                        geekListItem.comments,
+                                        contentPadding = paddingValues,
+                                    )
+                                }
+                            }
+                        }
                     }
-                } else {
-                    if (geekListItem.objectUrl.isBlank()) false else {
-                        link(geekListItem.objectUrl)
-                        true
-                    }
                 }
             }
-            else -> super.onOptionsItemSelected(item)
         }
     }
 
-    override fun createAdapter() = adapter
-
-    override fun getPageTitle(position: Int): CharSequence {
-        return when (position) {
-            0 -> getString(R.string.title_description)
-            1 -> getString(R.string.title_comments)
-            else -> ""
+    private fun navigateUp() {
+        if (geekListId != BggContract.INVALID_ID) {
+            GeekListActivity.startUp(this, geekListId, geekListTitle)
+            finish()
+        } else {
+            onBackPressedDispatcher.onBackPressed()
         }
     }
 
-    inner class GeekListItemPagerAdapter(activity: FragmentActivity) :
-        FragmentStateAdapter(activity) {
-        override fun createFragment(position: Int): Fragment {
-            return when (position) {
-                0 -> GeekListItemFragment.newInstance(order, geekListTitle, geekListItem)
-                1 -> GeekListItemCommentsFragment.newInstance(geekListItem.comments)
-                else -> ErrorFragment()
-            }
+    private fun openInBrowser() = if (geekListItem.isBoardGame) {
+        if (geekListItem.objectId == BggContract.INVALID_ID || geekListItem.objectName.isBlank()) false else {
+            start(this, geekListItem.objectId, geekListItem.objectName)
+            true
         }
-
-        override fun getItemCount() = 2
+    } else {
+        if (geekListItem.objectUrl.isBlank()) false else {
+            link(geekListItem.objectUrl)
+            true
+        }
     }
 
     companion object {
@@ -113,4 +192,250 @@ class GeekListItemActivity : HeroTabActivity() {
             )
         }
     }
+}
+
+@Composable
+private fun GeekListItemTopAppBar(
+    geekListTitle: String,
+    onUpClick: () -> Unit,
+    onViewClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+) {
+    MediumTopAppBar(
+        title = { Text(geekListTitle.ifEmpty { stringResource(R.string.title_geeklist_item) }) },
+        modifier = modifier,
+        scrollBehavior = scrollBehavior,
+        navigationIcon = { UpAppBarAction { onUpClick() } },
+        actions = { ViewAppBarAction(onViewClick) }
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun GeekListItemTopAppBarPreview() {
+    BggAppTheme {
+        GeekListItemTopAppBar("A GeekList Item", {}, {})
+    }
+}
+
+private enum class GeekListItemTab(@param:StringRes val resId: Int) {
+    Description(R.string.title_description),
+    Comments(R.string.title_comments),
+}
+
+@Composable
+private fun GeekListItemTabRow(selectedDestination: Int, modifier: Modifier = Modifier, onClick: (Int) -> Unit) {
+    SecondaryTabRow(
+        selectedTabIndex = selectedDestination,
+        modifier = modifier,
+    ) {
+        GeekListItemTab.entries.forEachIndexed { index, tab ->
+            Tab(
+                selected = selectedDestination == index,
+                onClick = { onClick(index) },
+                text = {
+                    Text(
+                        text = stringResource(tab.resId),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GeekListItemCommentContent(
+    comments: List<GeekListComment>,
+    contentPadding: PaddingValues,
+    lazyListState: LazyListState = rememberLazyListState(),
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    if (comments.isEmpty()) {
+        EmptyFullSizeScrollableContent(
+            textResource = R.string.empty_comments,
+            iconPainter = painterResource(R.drawable.comment_24px),
+            scrollState = scrollState,
+            padding = contentPadding,
+        )
+    } else {
+        GeekListCommentList(
+            comments,
+            modifier = Modifier.padding(contentPadding),
+            state = lazyListState,
+        )
+    }
+}
+
+@StringRes
+private fun GeekListItem.titleResId(): Int {
+    return when (this.objectType) {
+        GeekListItem.ObjectType.BoardGame -> R.string.title_board_game
+        GeekListItem.ObjectType.BoardGameAccessory -> R.string.title_board_game_accessory
+        GeekListItem.ObjectType.Thing -> R.string.title_thing
+        GeekListItem.ObjectType.Publisher -> R.string.title_board_game_publisher
+        GeekListItem.ObjectType.Company -> R.string.title_company
+        GeekListItem.ObjectType.Designer -> R.string.title_board_game_designer
+        GeekListItem.ObjectType.Person -> R.string.title_person
+        GeekListItem.ObjectType.BoardGameFamily -> R.string.title_board_game_family
+        GeekListItem.ObjectType.Family -> R.string.title_family
+        GeekListItem.ObjectType.File -> R.string.title_file
+        GeekListItem.ObjectType.GeekList -> R.string.title_geeklist
+        GeekListItem.ObjectType.Unknown -> ResourcesCompat.ID_NULL
+    }
+}
+
+@Composable
+private fun GeekListItemHeader(geekListItem: GeekListItem, rank: Int, geekListTitle: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(dimensionResource(R.dimen.padding_extra))) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = rank.toFormattedString(),
+                    style = MaterialTheme.typography.headlineMedium,
+                    maxLines = 1,
+                    modifier = Modifier.padding(end = 16.dp)
+                )
+                Text(
+                    text = geekListTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ListItemSecondaryText(
+                    geekListItem.username,
+                    icon = painterResource(R.drawable.account_circle_24px),
+                    contentDescription = stringResource(R.string.author),
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                )
+                val typeResId = geekListItem.titleResId()
+                if (typeResId != ResourcesCompat.ID_NULL) {
+                    ListItemVerticalDivider()
+                    ListItemSecondaryText(
+                        stringResource(typeResId),
+                        icon = painterResource(R.drawable.label_24px),
+                        contentDescription = stringResource(R.string.type),
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ListItemSecondaryText(
+                    geekListItem.numberOfThumbs.toFormattedString(),
+                    icon = painterResource(R.drawable.thumb_up_24px),
+                    contentDescription = stringResource(R.string.number_of_thumbs)
+                )
+                ListItemVerticalDivider()
+                var relativePostTimestamp by remember { mutableStateOf("") }
+                var relativeEditTimestamp by remember { mutableStateOf("") }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        relativePostTimestamp = geekListItem.postDateTime.formatTimestamp(context).toString()
+                        relativeEditTimestamp = geekListItem.editDateTime.formatTimestamp(context).toString()
+                        delay(30.seconds)
+                    }
+                }
+                ListItemSecondaryText(
+                    relativePostTimestamp,
+                    icon = painterResource(R.drawable.time_24px),
+                    contentDescription = stringResource(R.string.posted)
+                )
+                if (geekListItem.postDateTime != geekListItem.editDateTime) {
+                    ListItemVerticalDivider()
+                    ListItemSecondaryText(
+                        relativeEditTimestamp,
+                        icon = painterResource(R.drawable.time_edit_24px),
+                        contentDescription = stringResource(R.string.edited)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GeekListItemDescriptionContent(
+    body: String,
+    scrollState: ScrollState = rememberScrollState(),
+    markupConverter: XmlApiMarkupConverter? = null
+) {
+    if (body.isEmpty()) {
+        EmptyFullSizeScrollableContent(
+            R.string.empty_geeklist_description,
+            painterResource(R.drawable.description_24px),
+            scrollState = scrollState,
+        )
+    } else {
+        Text(
+            text = AnnotatedString.fromHtml(markupConverter?.toHtml(body, prewrap = false) ?: body),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(
+                    horizontal = dimensionResource(R.dimen.material_margin_horizontal),
+                    vertical = dimensionResource(R.dimen.material_margin_vertical),
+                )
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun GeekListItemPreview(
+    @PreviewParameter(provider = GeekListItemPreviewParameterProvider::class) geekListItem: Pair<GeekListItem, Int>
+) {
+    BggAppTheme {
+        GeekListItemHeader(
+            geekListItem.first,
+            geekListItem.second,
+            "This is the GeekList Title. It is a very long title that should be truncated! Alas, I'm not sure it will be.",
+            modifier = Modifier.padding(8.dp)
+        )
+    }
+}
+
+private class GeekListItemPreviewParameterProvider : PreviewParameterProvider<Pair<GeekListItem, Int>> {
+    override val values = sequenceOf(
+        GeekListItem(
+            id = 1,
+            objectId = 31,
+            objectName = "Gaia Project",
+            objectType = GeekListItem.ObjectType.BoardGame,
+            username = "ccomeaux",
+            numberOfThumbs = 42,
+            thumbnailUrls = listOf("https://cf.geekdo-images.com/PyUol9QxBnZQCJqZI6bmSA__square/img/610c2mQNSggoh45dO3leJaLBruk=/75x75/filters:strip_icc()/pic8632666.png"),
+            postDateTime = 1234123412345L,
+            editDateTime = 1234123412345L,
+        ) to 1,
+        GeekListItem(
+            id = 12,
+            objectId = 31,
+            objectName = "Gaia Project",
+            objectType = GeekListItem.ObjectType.BoardGame,
+            username = "author",
+            numberOfThumbs = 4321,
+            thumbnailUrls = listOf("https://cf.geekdo-images.com/PyUol9QxBnZQCJqZI6bmSA__square/img/610c2mQNSggoh45dO3leJaLBruk=/75x75/filters:strip_icc()/pic8632666.png"),
+            postDateTime = 1234123412345L,
+            editDateTime = 1234123454321L,
+        ) to 99,
+        GeekListItem(
+            id = 13,
+            objectId = 31,
+            objectName = "No Image",
+            objectType = GeekListItem.ObjectType.BoardGame,
+            numberOfThumbs = 0,
+            username = "ccomeaux",
+        ) to 100,
+    )
 }

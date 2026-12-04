@@ -1,17 +1,18 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.IntervalDelegate
-import java.util.*
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
+import java.util.Locale
 
-class PlayerNumberFilterer(context: Context) : CollectionFilterer(context) {
+class PlayerNumberFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var isExact = false
 
-    override val typeResourceId = R.string.collection_filter_type_number_of_players
+    override val type = CollectionViewFilterType.NumberOfPlayers
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)
@@ -23,14 +24,17 @@ class PlayerNumberFilterer(context: Context) : CollectionFilterer(context) {
     override fun deflate() = "$min$DELIMITER$max$DELIMITER${if (isExact) "1" else "0"}"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_group_24
+        get() = R.drawable.player_count_24px
 
-    override fun chipText(): String {
-        return "${if (isExact) "${context.getString(R.string.exactly)} " else ""}${describeRange()}"
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
+
+    override fun chipText(resources: Resources): String {
+        return "${if (isExact) "${resources.getString(R.string.exactly)} " else ""}${describeRange()}"
     }
 
-    override fun description(): String {
-        return "${chipText()} ${context.getString(R.string.players)}"
+    override fun description(resources: Resources): String {
+        return "${chipText(resources)} ${resources.getString(R.string.players)}"
     }
 
     fun describeRange(rangeDelimiter: String = "-") = when (min) {

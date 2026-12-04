@@ -3,19 +3,18 @@ package com.boardgamegeek.sorter
 import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.asMinutes
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 
 class PlayTimeSorter(context: Context) : CollectionSorter(context) {
     private val defaultValue = context.resources.getString(R.string.text_unknown)
 
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_play_time_asc
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayTimeAscending
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_play_time_desc
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayTimeDescending
 
     override val descriptionResId: Int
         @StringRes

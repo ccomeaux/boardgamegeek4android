@@ -3,18 +3,17 @@ package com.boardgamegeek.sorter
 import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.asPersonalRating
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 import java.text.DecimalFormat
 
 class MyRatingSorter(context: Context) : RatingSorter(context) {
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_my_rating_asc
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.MyRatingAscending
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_my_rating
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.MyRatingDescending
 
     override val descriptionResId: Int
         @StringRes

@@ -7,11 +7,11 @@ import androidx.lifecycle.*
 import androidx.palette.graphics.Palette
 import com.boardgamegeek.BggApplication
 import com.boardgamegeek.R
-import com.boardgamegeek.model.*
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.livedata.Event
 import com.boardgamegeek.livedata.EventLiveData
 import com.boardgamegeek.livedata.LiveSharedPreference
+import com.boardgamegeek.model.*
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.repository.*
 import com.boardgamegeek.ui.GameActivity
@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 @HiltViewModel
@@ -49,12 +50,13 @@ class GameViewModel @Inject constructor(
     private val forcePlaysRefresh = AtomicBoolean(false)
     private val gameRefreshMinutes = RemoteConfig.getInt(RemoteConfig.KEY_REFRESH_GAME_MINUTES)
     private val itemsRefreshMinutes = RemoteConfig.getInt(RemoteConfig.KEY_REFRESH_GAME_COLLECTION_MINUTES)
-    private val playsFullMinutes = RemoteConfig.getInt(RemoteConfig.KEY_REFRESH_GAME_PLAYS_FULL_HOURS)
+    private val playsFullHours = RemoteConfig.getInt(RemoteConfig.KEY_REFRESH_GAME_PLAYS_FULL_HOURS)
     private val playsPartialMinutes = RemoteConfig.getInt(RemoteConfig.KEY_REFRESH_GAME_PLAYS_PARTIAL_MINUTES)
 
-    val username: LiveData<String?> = LiveSharedPreference(getApplication(), AccountPreferences.KEY_USERNAME)
-    val syncPlaysPreference: LiveData<Boolean?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_PLAYS)
-    val syncCollectionPreference: LiveData<Set<String>?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_STATUSES)
+    val username: LiveData<String?> = LiveSharedPreference(getApplication(), AccountPreferences.KEY_USERNAME, defaultValue = null)
+    val syncPlaysPreference: LiveData<Boolean?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_PLAYS, defaultValue = null)
+    val syncCollectionPreference: LiveData<Set<String>?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_STATUSES, defaultValue = null)
+    val logPlayPreference: LiveData<String?> = LiveSharedPreference(getApplication(), PREFERENCES_KEY_LOG_PLAY_TYPE, defaultValue = null)
 
     private val _gameId = MutableLiveData<Int>()
     val gameId: LiveData<Int>
@@ -68,13 +70,13 @@ class GameViewModel @Inject constructor(
     val itemsAreRefreshing: LiveData<Boolean>
         get() = _itemsAreRefreshing
 
+    private val _partialPlaySyncTimeStamp = MutableLiveData<Long>()
+    val partialPlaySyncTimeStamp: LiveData<Long>
+        get() = _partialPlaySyncTimeStamp
+
     private val _playsAreRefreshing = MutableLiveData<Boolean>()
     val playsAreRefreshing: LiveData<Boolean>
         get() = _playsAreRefreshing
-
-    private val _producerType = MutableLiveData<ProducerType>()
-    val producerType: LiveData<ProducerType>
-        get() = _producerType
 
     private val _errorMessage = EventLiveData()
     val errorMessage: LiveData<Event<String>>
@@ -104,20 +106,17 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    fun setProducerType(type: ProducerType) {
-        if (_producerType.value != type) _producerType.value = type
-    }
-
     val game: LiveData<Game?> = _gameId.switchMap { gameId ->
         liveData {
             try {
-                emitSource(gameRepository.loadGameFlow(gameId)
-                    .onEach {
-                        if (it == null || it.updated.isOlderThan(gameRefreshMinutes.minutes)) {
-                            refreshGame()
+                emitSource(
+                    gameRepository.loadGameFlow(gameId)
+                        .onEach {
+                            if (it == null || it.updated.isOlderThan(gameRefreshMinutes.minutes)) {
+                                refreshGame()
+                            }
                         }
-                    }
-                    .asLiveData()
+                        .asLiveData()
                 )
             } catch (e: Exception) {
                 Timber.w(e)
@@ -286,25 +285,13 @@ class GameViewModel @Inject constructor(
         return statuses.formatList()
     }
 
-    val producers = _producerType.switchMap { type ->
-        when (type) {
-            ProducerType.DESIGNER -> designers
-            ProducerType.ARTIST -> artists
-            ProducerType.PUBLISHER -> publishers
-            ProducerType.CATEGORY -> categories
-            ProducerType.MECHANIC -> mechanics
-            ProducerType.EXPANSION -> expansions
-            ProducerType.BASE_GAME -> baseGames
-            else -> liveData { emit(emptyList()) }
-        }
-    }
-
-    val collectionItems: LiveData<List<CollectionItem>> = gameId.switchMap {
+    val collectionItems: LiveData<List<CollectionItem>> = gameId.switchMap { id ->
         liveData {
             try {
-                emitSource(gameCollectionRepository.loadCollectionItemsForGameFlow(it)
-                    .onEach { attemptRefreshItems(it) }
-                    .asLiveData()
+                emitSource(
+                    gameCollectionRepository.loadCollectionItemsForGameFlow(id)
+                        .onEach { attemptRefreshItems(it) }
+                        .asLiveData()
                 )
             } catch (e: Exception) {
                 Timber.w(e)
@@ -334,15 +321,15 @@ class GameViewModel @Inject constructor(
     }
 
     fun refreshGame() {
-        gameId.value?.let {
+        gameId.value?.let { id ->
             if (isGameRefreshing.compareAndSet(false, true)) {
                 _gameIsRefreshing.value = true
                 viewModelScope.launch {
-                    val result = gameRepository.refreshGame(it)
+                    val result = gameRepository.refreshGame(id)
                     if (result.isFailure) {
                         result.exceptionOrNull()?.let { _errorMessage.setMessage(it) }
                     } else {
-                        gameRepository.loadGame(it)?.let { newGame ->
+                        gameRepository.loadGame(id)?.let { newGame ->
                             if (newGame.doesHeroImageNeedUpdating()) {
                                 gameRepository.refreshHeroImage(newGame)
                             }
@@ -356,31 +343,42 @@ class GameViewModel @Inject constructor(
     }
 
     fun refreshItems() {
-        forceItemsRefresh.set(true)
-        attemptRefreshItems()
+        if (forceItemsRefresh.compareAndSet(false, true))
+            attemptRefreshItems()
     }
 
     private fun attemptRefreshItems(list: List<CollectionItem>? = collectionItems.value) {
-        game.value?.let {
+        game.value?.let { game ->
             if (areItemsRefreshing.compareAndSet(false, true)) {
                 _itemsAreRefreshing.value = true
                 viewModelScope.launch {
-                    if (list?.any { it.isDirty} == true) {
-                        gameCollectionRepository.enqueueUploadRequest(it.id)
-                    } else if (list?.isEmpty() == true ||
-                        (list != null && list.minOf { item -> item.syncTimestamp }.isOlderThan(itemsRefreshMinutes.minutes)) ||
-                        forceItemsRefresh.compareAndSet(true, false)
-                    ) {
-                        Timber.d("Refreshing items for game $it")
-                        gameCollectionRepository.refreshCollectionItems(it.id, it.subtype)?.let { _errorMessage.setMessage(it) }
+                    Timber.d("Attempting to refresh items for game $game")
+                    val lastRefresh = if (list.isNullOrEmpty()) null else list.minOf { item -> item.syncTimestamp }
+                    if (list?.any { it.isDirty } == true) {
+                        Timber.d("...first need to enqueue an upload request (at least one of the items is dirty).")
+                        gameCollectionRepository.enqueueUploadRequest(game.id)
+                    } else if (forceItemsRefresh.get()) {
+                        Timber.d("...refreshing items because the user manually requested")
+                        performRefreshCollectionItems(game)
+                    } else if (list.isNullOrEmpty()) {
+                        Timber.d("...refreshing items because there are no items available")
+                        performRefreshCollectionItems(game)
+                    } else if (lastRefresh != null && lastRefresh.isOlderThan(itemsRefreshMinutes.minutes)) {
+                        Timber.d("...refreshing items because the last refresh was ${lastRefresh.formatTimestamp(getApplication())}")
+                        performRefreshCollectionItems(game)
                     } else {
-                        Timber.d("NOT refreshing items for game $it")
+                        Timber.d("...no refresh need for items for game $game")
                     }
                     _itemsAreRefreshing.value = false
                     areItemsRefreshing.set(false)
                 }
             }
+            forceItemsRefresh.set(false)
         }
+    }
+
+    private suspend fun performRefreshCollectionItems(game: Game) {
+        gameCollectionRepository.refreshCollectionItems(game.id, game.subtype)?.let { _errorMessage.setMessage(it) }
     }
 
     fun refreshPlays() {
@@ -389,20 +387,22 @@ class GameViewModel @Inject constructor(
     }
 
     private fun attemptRefreshPlays() {
-        game.value?.let {
+        game.value?.let { game ->
             if (arePlaysRefreshing.compareAndSet(false, true)) {
                 _playsAreRefreshing.value = true
                 viewModelScope.launch {
-                    val lastUpdated = it.updatedPlays
+                    val lastUpdated = game.updatedPlays
                     when {
-                        lastUpdated.isOlderThan(playsFullMinutes.minutes) -> {
-                            playRepository.refreshPlaysForGame(it.id)?.let { _errorMessage.setMessage(it) }
+                        lastUpdated.isOlderThan(playsFullHours.hours) -> {
+                            playRepository.refreshPlaysForGame(game.id)?.let { _errorMessage.setMessage(it) }
                         }
                         lastUpdated.isOlderThan(playsPartialMinutes.minutes) -> {
-                            playRepository.refreshPlaysForGame(it.id, 1)?.let { _errorMessage.setMessage(it) }
+                            playRepository.refreshPlaysForGame(game.id, 1)?.let { _errorMessage.setMessage(it) }
+                            _partialPlaySyncTimeStamp.value = System.currentTimeMillis()
                         }
                         forcePlaysRefresh.compareAndSet(true, false) -> {
-                            playRepository.refreshPlaysForGame(it.id, 1)?.let { _errorMessage.setMessage(it) }
+                            playRepository.refreshPlaysForGame(game.id, 1)?.let { _errorMessage.setMessage(it) }
+                            _partialPlaySyncTimeStamp.value = System.currentTimeMillis()
                         }
                     }
                     _playsAreRefreshing.value = false
@@ -412,40 +412,35 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    fun reload() {
-        _gameId.value?.let { _gameId.value = it }
-    }
+    fun updateGameColors(palette: Palette) {
+        game.value?.let { game ->
+            viewModelScope.launch {
+                @ColorInt
+                val iconColor = palette.getIconColor()
 
-    fun updateGameColors(palette: Palette?) {
-        palette?.let { p ->
-            game.value?.let { game ->
-                viewModelScope.launch {
-                    @ColorInt
-                    val iconColor = p.getIconColor()
-                    @ColorInt
-                    val darkColor = p.getDarkColor()
-                    val (winsColor, winnablePlaysColor, allPlaysColor) = p.getPlayCountColors(getApplication())
-                    val modified = game.iconColor != iconColor ||
-                            game.darkColor != darkColor ||
-                            game.winsColor != winsColor ||
-                            game.winnablePlaysColor != winnablePlaysColor ||
-                            game.allPlaysColor != allPlaysColor
-                    if (modified) {
-                        gameRepository.updateGameColors(
-                            gameId.value ?: BggContract.INVALID_ID,
-                            iconColor,
-                            darkColor,
-                            winsColor,
-                            winnablePlaysColor,
-                            allPlaysColor,
-                        )
-                    }
+                @ColorInt
+                val darkColor = palette.getDarkColor()
+                val (winsColor, winnablePlaysColor, allPlaysColor) = palette.getPlayCountColors(getApplication())
+                val modified = game.iconColor != iconColor ||
+                        game.darkColor != darkColor ||
+                        game.winsColor != winsColor ||
+                        game.winnablePlaysColor != winnablePlaysColor ||
+                        game.allPlaysColor != allPlaysColor
+                if (modified) {
+                    gameRepository.updateGameColors(
+                        gameId.value ?: BggContract.INVALID_ID,
+                        iconColor,
+                        darkColor,
+                        winsColor,
+                        winnablePlaysColor,
+                        allPlaysColor,
+                    )
                 }
             }
         }
     }
 
-    fun updateFavorite(isFavorite: Boolean) {
+    fun updateFavorite(isFavorite: Boolean) { // TODO change to toggle
         viewModelScope.launch {
             gameRepository.updateFavorite(gameId.value ?: BggContract.INVALID_ID, isFavorite)
         }
@@ -465,7 +460,7 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    fun addCollectionItem(statuses: List<String>, wishListPriority: Int) {
+    fun addCollectionItem(statuses: Set<CollectionStatus>, wishListPriority: Int) {
         viewModelScope.launch {
             gameCollectionRepository.addCollectionItem(
                 gameId.value ?: BggContract.INVALID_ID,

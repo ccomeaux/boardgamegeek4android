@@ -1,19 +1,20 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
-import com.boardgamegeek.model.GameSubtype
 import com.boardgamegeek.extensions.IntervalDelegate
-import java.util.*
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
+import com.boardgamegeek.model.Game
+import java.util.Locale
 
-class GeekRankingFilterer(context: Context) : CollectionFilterer(context) {
+class GeekRankingFilterer : CollectionFilterer() {
     var min by IntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by IntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var includeUnranked = false
 
-    override val typeResourceId = R.string.collection_filter_type_geek_ranking
+    override val type = CollectionViewFilterType.GeekRanking
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)
@@ -25,27 +26,33 @@ class GeekRankingFilterer(context: Context) : CollectionFilterer(context) {
     override fun deflate() = "$min$DELIMITER$max$DELIMITER${if (includeUnranked) "1" else "0"}"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_emoji_events_24
+        get() = R.drawable.trophy_24px
 
-    override fun chipText() = describe(R.string.unranked_abbr)
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
 
-    override fun description() = "${context.getString(R.string.ranked)} ${describe(R.string.unranked)}"
+    override fun chipText(resources: Resources) = describe(resources, R.string.unranked_abbr)
 
-    private fun describe(@StringRes unrankedResId: Int): String {
-        val unranked = if (includeUnranked) " (+${context.getString(unrankedResId)})" else ""
-        return "#${describeRange()}$unranked"
+    override fun description(resources: Resources) = "${resources.getString(R.string.ranked)} ${describe(resources, R.string.unranked)}"
+
+    private fun describe(resources: Resources, @StringRes unrankedResId: Int): String {
+        val unranked = if (includeUnranked) " (+${resources.getString(unrankedResId)})" else ""
+        return "${describeRange()}$unranked"
     }
 
-    fun describeRange() = when {
-        max == UPPER_BOUND -> String.format(Locale.getDefault(), "%,d+", min)
-        min == max -> String.format(Locale.getDefault(), "%,d", max)
-        min == LOWER_BOUND -> String.format(Locale.getDefault(), "<%,d", max)
-        else -> String.format(Locale.getDefault(), "%,d-%,d", min, max)
+    fun describeRange(): String {
+        val format = "#%,d"
+        return when {
+            max == UPPER_BOUND -> String.format(Locale.getDefault(), "$format+", min)
+            min == max -> String.format(Locale.getDefault(), format, max)
+            min == LOWER_BOUND -> String.format(Locale.getDefault(), "<$format", max)
+            else -> String.format(Locale.getDefault(), "$format-$format", min, max)
+        }
     }
 
     override fun filter(item: CollectionItem): Boolean {
         return when {
-            item.rank == GameSubtype.RANK_UNKNOWN -> includeUnranked
+            item.rank == Game.RANK_UNKNOWN -> includeUnranked
             max == UPPER_BOUND -> item.rank >= min
             min == LOWER_BOUND -> item.rank <= max
             min == max -> item.rank == min

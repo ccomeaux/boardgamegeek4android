@@ -1,46 +1,10 @@
 package com.boardgamegeek.extensions
 
 import android.graphics.Color
-import androidx.annotation.ColorInt
-import java.util.*
-
-@ColorInt
-fun @receiver:ColorInt Int.darkenColor(): Int {
-    return if (this == Color.TRANSPARENT) {
-        Color.argb(127, 127, 127, 127)
-    } else blendWith(Color.BLACK, 0.5)
-}
-
-@ColorInt
-fun @receiver:ColorInt Int.getTextColor(): Int {
-    return if (this != Color.TRANSPARENT && this.isColorDark())
-        Color.WHITE
-    else
-        Color.BLACK
-}
-
-/**
- * Calculate whether a color is light or dark, based on a commonly known brightness formula.
- *
- * http://en.wikipedia.org/wiki/HSV_color_space%23Lightness
- */
-fun @receiver:ColorInt Int.isColorDark(): Boolean {
-    return (299 * Color.red(this) + 587 * Color.green(this) + 114 * Color.blue(this)) / 1000f < 128
-}
-
-fun Int.blendWith(color: Int, ratio: Double): Int {
-    val ir = 1.0 - ratio
-
-    val a = (Color.alpha(this) * ratio + Color.alpha(color) * ir).toInt()
-    val r = (Color.red(this) * ratio + Color.red(color) * ir).toInt()
-    val g = (Color.green(this) * ratio + Color.green(color) * ir).toInt()
-    val b = (Color.blue(this) * ratio + Color.blue(color) * ir).toInt()
-
-    return Color.argb(a, r, g, b)
-}
+import java.util.Locale
 
 fun String?.isKnownColor(): Boolean {
-    return if (this == null) false else BggColors.colorNameMap.containsKey(this.formatColorKey())
+    return this != null && BggColors.colorNameMap.containsKey(this.formatColorKey())
 }
 
 fun String?.asColorRgb(): Int {
@@ -98,43 +62,40 @@ object BggColors {
         // "Aqua" to 0xFF_66_CC_CC,
     )
 
-    val ratingColors = listOf(
-        -0x10000, // 1
-        -0xcc9a, // 2
-        -0x9967, // 3
-        -0x9934, // 4
-        -0x336601, // 5
-        -0x666601, // 6
-        -0x660001, // 7
-        -0x990067, // 8
-        -0xcc3367, // 9
-        -0xff3400, // 10
+    // TODO remove this and rename fiveStageColors2
+    val fiveStageColors = listOf(
+        // 0xFFDB303B - alternate red color
+        0xFF249563.toInt(),
+        0xFF2FC482.toInt(),
+        0xFF1D8ACC.toInt(),
+        0xFF5369A2.toInt(),
+        0xFFDF4751.toInt(),
     )
 
-    val fiveStageColors = listOf(
-        -0xdb6a9d, // 0xFFDB303B - alternate red color
-        -0xd03b7e,
-        -0xe27533,
-        -0xac965e,
-        -0x20b8af,
+    val fiveStageColors2 = listOf(
+        androidx.compose.ui.graphics.Color(0xFF249563),
+        androidx.compose.ui.graphics.Color(0xFF2FC482),
+        androidx.compose.ui.graphics.Color(0xFF1D8ACC),
+        androidx.compose.ui.graphics.Color(0xFF5369A2),
+        androidx.compose.ui.graphics.Color(0xFFDF4751),
+        // 0xFFDB303B - alternate red color
     )
 
     /** 12 contrasting colors useful in charts showing up to 12 data points */
     val twelveStageColors = listOf(
-        -0x201434,
-        -0x442333,
-        -0x673433,
-        -0x874331,
-        -0x9f5736,
-        -0xad6f46,
-        -0xba8957,
-        -0xc7a167,
-        -0xd4bb77,
-        -0xe1d386,
-        -0xe7de9f,
-        -0xede7b8,
+        0xFFDFEBCB.toInt(),
+        0xFFBBDCCD.toInt(),
+        0xFF98CBCC.toInt(),
+        0xFF78BCCF.toInt(),
+        0xFF60A8CA.toInt(),
+        0xFF5290B9.toInt(),
+        0xFF4576A8.toInt(),
+        0xFF385E98.toInt(),
+        0xFF2B4488.toInt(),
+        0xFF1E2C79.toInt(),
+        0xFF182160.toInt(),
+        0xFF121847.toInt(),
     )
 
-    internal val colorNameMap
-        get() = colorList.associate { it.first.formatColorKey() to it.second }
+    internal val colorNameMap = colorList.associate { it.first.formatColorKey() to it.second }
 }

@@ -14,10 +14,9 @@ import com.boardgamegeek.model.CollectionStatus
 import com.boardgamegeek.model.HIndex
 import com.boardgamegeek.model.PlayPlayer
 import com.boardgamegeek.model.Player
-import java.util.*
 
 /**
- * puts a key value pair in shared prefs if doesn't exists, otherwise updates value on given [key]
+ * Puts a key/value pair in shared preferences if [key] doesn't exist, otherwise updates value on given [key]
  */
 operator fun SharedPreferences.set(key: String, value: Any?) {
     when (value) {
@@ -122,7 +121,7 @@ fun SharedPreferences.getSyncStatusesOrDefault(): Set<CollectionStatus> {
     return this.getStringSet(PREFERENCES_KEY_SYNC_STATUSES, setOf(CollectionStatus.Own.mapToPreference()))?.map { it.mapToEnum() }?.toSet().orEmpty()
 }
 
-fun collectionStatusLiveData(context: Context) = LiveSharedPreference<Set<String>>(context, PREFERENCES_KEY_SYNC_STATUSES).map { set ->
+fun collectionStatusLiveData(context: Context) = LiveSharedPreference<Set<String>>(context, PREFERENCES_KEY_SYNC_STATUSES, defaultValue = emptySet()).map { set ->
     set?.map { it.mapToEnum() }?.toSet()
 }
 
@@ -133,7 +132,6 @@ const val KEY_SYNC_ONLY_CHARGING = "sync_only_charging"
 
 private const val KEY_SYNC_STATUSES_OLD = "syncStatuses"
 
-@Suppress("SpellCheckingInspection")
 private const val SEPARATOR = "OV=I=XseparatorX=I=VO"
 
 fun SharedPreferences.getOldSyncStatuses(context: Context): Array<String> {
@@ -147,6 +145,7 @@ fun SharedPreferences.getOldSyncStatuses(context: Context): Array<String> {
 
 // region PLAY LOGGING
 
+const val PREFERENCES_KEY_LOG_PLAY_TYPE = "logPlayType"
 const val LOG_EDIT_PLAYER_PROMPTED = "logEditPlayerPrompted"
 const val LOG_EDIT_PLAYER = "logEditPlayer"
 const val LOG_PLAY_TYPE_FORM = "form"
@@ -154,8 +153,8 @@ const val LOG_PLAY_TYPE_QUICK = "quick"
 const val LOG_PLAY_TYPE_WIZARD = "wizard"
 
 fun SharedPreferences.logPlayPreference(): String {
-    return this.getString("logPlayType", null)
-        ?: return when {
+    return this.getString(PREFERENCES_KEY_LOG_PLAY_TYPE, null)
+        ?: when {
             showLogPlayField("logPlay", "logHideLog", true) -> LOG_PLAY_TYPE_FORM
             showLogPlayField("quickLogPlay", "logHideQuickLog", true) -> LOG_PLAY_TYPE_QUICK
             else -> LOG_PLAY_TYPE_WIZARD
@@ -260,10 +259,8 @@ const val KEY_LAST_PLAY_DATE = "last_play_date"
 const val KEY_LAST_PLAY_LOCATION = "last_play_location"
 const val KEY_LAST_PLAY_PLAYERS = "last_play_players"
 
-@Suppress("SpellCheckingInspection")
 private const val SEPARATOR_RECORD = "OV=I=XrecordX=I=VO"
 
-@Suppress("SpellCheckingInspection")
 private const val SEPARATOR_FIELD = "OV=I=XfieldX=I=VO"
 
 fun SharedPreferences.getLastPlayPlayers(): List<Player> {

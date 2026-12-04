@@ -2,11 +2,7 @@ package com.boardgamegeek.auth
 
 import android.accounts.*
 import android.content.Context
-import android.os.Build.VERSION
-import android.os.Build.VERSION_CODES
 import android.os.Bundle
-import androidx.annotation.RequiresApi
-import androidx.core.os.bundleOf
 import com.boardgamegeek.extensions.AccountPreferences
 import com.boardgamegeek.extensions.preferences
 import com.boardgamegeek.extensions.set
@@ -50,33 +46,37 @@ class Authenticator(
 
         // If the caller requested an authToken type we don't support, then return an error
         if (authTokenType != AUTH_TOKEN_TYPE) {
-            return bundleOf(AccountManager.KEY_ERROR_MESSAGE to "invalid authTokenType")
+            return Bundle().apply {
+                putString(AccountManager.KEY_ERROR_MESSAGE, "invalid authTokenType")
+            }
         }
-        val am = AccountManager.get(context)
 
-        // Return the cached auth token (unless expired)
-        val authToken = am.peekAuthToken(account, authTokenType)
+        val accountManager = AccountManager.get(context)
+
+        // Return the cached auth token if still valid; if expired, invalidate the token
+        val authToken = accountManager.peekAuthToken(account, authTokenType)
         if (!authToken.isNullOrBlank()) {
-            if (!isKeyExpired(am, account, KEY_AUTH_TOKEN_EXPIRY)) {
+            if (isKeyExpired(accountManager, account, KEY_AUTH_TOKEN_EXPIRY)) {
+                accountManager.invalidateAuthToken(authTokenType, authToken)
+            } else {
                 Timber.v(toDebugString())
                 return createAuthTokenBundle(account, authToken)
             }
-            am.invalidateAuthToken(authTokenType, authToken)
         }
 
         // Ensure the password is valid and not expired, then return the stored AuthToken
-        val password = am.getPassword(account)
+        val password = accountManager.getPassword(account)
         if (!password.isNullOrBlank()) {
             authRepository.authenticate(account.name, password, "Renewal")?.let { authEntity ->
-                am.setAuthToken(account, authTokenType, authEntity.token)
-                am.setUserData(account, KEY_AUTH_TOKEN_EXPIRY, authEntity.expiry.toString())
+                accountManager.setAuthToken(account, authTokenType, authEntity.token)
+                accountManager.setUserData(account, KEY_AUTH_TOKEN_EXPIRY, authEntity.expiry.toString())
                 Timber.v(toDebugString())
                 return createAuthTokenBundle(account, authEntity.token)
             }
         }
 
         // If we get here, then we couldn't access the user's password - so we need to re-prompt them for their
-        // credentials. We do that by creating an intent to display our AuthenticatorActivity panel.
+        // credentials. We do that by creating an intent to display our LoginActivity panel.
         Timber.i("Expired credentials...")
         return LoginActivity.createIntentBundle(context, response, account.name)
     }
@@ -89,7 +89,9 @@ class Authenticator(
     @Throws(NetworkErrorException::class)
     override fun hasFeatures(response: AccountAuthenticatorResponse, account: Account, features: Array<String>): Bundle {
         Timber.v("hasFeatures - we don't support any features")
-        return bundleOf(AccountManager.KEY_BOOLEAN_RESULT to false)
+        return Bundle().apply {
+            putBoolean(AccountManager.KEY_BOOLEAN_RESULT, false)
+        }
     }
 
     @Throws(NetworkErrorException::class)
@@ -99,11 +101,11 @@ class Authenticator(
     }
 
     private fun createAuthTokenBundle(account: Account, authToken: String?): Bundle {
-        return bundleOf(
-            AccountManager.KEY_ACCOUNT_NAME to account.name,
-            AccountManager.KEY_ACCOUNT_TYPE to ACCOUNT_TYPE,
-            AccountManager.KEY_AUTHTOKEN to authToken,
-        )
+        return Bundle().apply {
+            putString(AccountManager.KEY_ACCOUNT_NAME, account.name)
+            putString(AccountManager.KEY_ACCOUNT_TYPE, ACCOUNT_TYPE)
+            putString(AccountManager.KEY_AUTHTOKEN, authToken)
+        }
     }
 
     @Suppress("SameParameterValue")
@@ -198,33 +200,9 @@ class Authenticator(
         }
 
         private fun removeAccountCompat(context: Context, account: Account, postEvent: Boolean) {
-            if (VERSION.SDK_INT >= VERSION_CODES.LOLLIPOP_MR1) {
-                removeAccountWithActivity(context, account, postEvent)
-            } else {
-                removeAccount(context, account, postEvent)
-            }
+            removeAccountWithActivity(context, account, postEvent)
         }
 
-        private fun removeAccount(context: Context, account: Account, postEvent: Boolean) {
-            val accountManagerCallback = AccountManagerCallback { future ->
-                if (future.isDone) {
-                    try {
-                        if (postEvent && future.result)
-                            context.preferences()[AccountPreferences.KEY_USERNAME] = null
-                    } catch (e: OperationCanceledException) {
-                        Timber.e(e, "removeAccount")
-                    } catch (e: AuthenticatorException) {
-                        Timber.e(e, "removeAccount")
-                    } catch (e: IOException) {
-                        Timber.e(e, "removeAccount")
-                    }
-                }
-            }
-            @Suppress("DEPRECATION")
-            AccountManager.get(context).removeAccount(account, accountManagerCallback, null)
-        }
-
-        @RequiresApi(VERSION_CODES.LOLLIPOP_MR1)
         private fun removeAccountWithActivity(context: Context, account: Account, postEvent: Boolean) {
             val accountManagerCallback = AccountManagerCallback<Bundle> { future ->
                 if (future.isDone) {

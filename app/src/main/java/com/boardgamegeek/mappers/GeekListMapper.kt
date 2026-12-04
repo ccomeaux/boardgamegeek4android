@@ -1,13 +1,16 @@
 package com.boardgamegeek.mappers
 
-import com.boardgamegeek.model.GeekListComment
-import com.boardgamegeek.model.GeekList
-import com.boardgamegeek.model.GeekListItem
 import com.boardgamegeek.extensions.toMillis
-import com.boardgamegeek.io.model.*
+import com.boardgamegeek.io.model.GeekListCommentRemote
+import com.boardgamegeek.io.model.GeekListEntry
+import com.boardgamegeek.io.model.GeekListItemRemote
+import com.boardgamegeek.io.model.GeekListResponse
+import com.boardgamegeek.model.GeekList
+import com.boardgamegeek.model.GeekListComment
+import com.boardgamegeek.model.GeekListItem
 import com.boardgamegeek.provider.BggContract
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Locale
 
 fun GeekListResponse.mapToModel(): GeekList {
     val dateFormat = SimpleDateFormat(DATE_PATTERN, Locale.US)
@@ -29,7 +32,6 @@ fun GeekListEntry.mapToModel(): GeekList {
     val id = if (this.href.isEmpty()) {
         BggContract.INVALID_ID
     } else {
-        @Suppress("SpellCheckingInspection")
         this.href.substring(
             this.href.indexOf("/geeklist/") + 10,
             this.href.lastIndexOf("/"),
@@ -50,8 +52,7 @@ private fun GeekListItemRemote.mapToModel(): GeekListItem {
         id = this.id.toLongOrNull() ?: BggContract.INVALID_ID.toLong(),
         objectId = this.objectid.toIntOrNull() ?: BggContract.INVALID_ID,
         objectName = this.objectname.orEmpty(),
-        objectType = this.objecttype.orEmpty(),
-        subtype = this.subtype.orEmpty(),
+        objectType = mapObjectType(this.objecttype.orEmpty(), this.subtype.orEmpty()),
         imageId = this.imageid.toIntOrNull() ?: 0,
         username = this.username.orEmpty(),
         body = this.body.orEmpty(),
@@ -60,6 +61,12 @@ private fun GeekListItemRemote.mapToModel(): GeekListItem {
         editDateTime = this.editdate.toMillis(dateFormat),
         comments = this.comments.mapToModel()
     )
+}
+
+private fun mapObjectType(objectType: String, subtype: String): GeekListItem.ObjectType {
+    return GeekListItem.ObjectType.entries.find { it.type == objectType && it.subtype == subtype }
+        ?: GeekListItem.ObjectType.entries.find { it.type == objectType && it.subtype.isEmpty() }
+        ?: GeekListItem.ObjectType.Unknown
 }
 
 private fun GeekListCommentRemote.mapToModel(): GeekListComment {

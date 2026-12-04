@@ -1,85 +1,145 @@
 package com.boardgamegeek.ui
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
-import com.boardgamegeek.databinding.FragmentNewPlayDateBinding
 import com.boardgamegeek.extensions.formatDateTime
 import com.boardgamegeek.extensions.fromLocalToUtc
-import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
-import com.google.android.material.datepicker.MaterialDatePicker
-import dagger.hilt.android.AndroidEntryPoint
-import java.util.*
+import com.boardgamegeek.ui.theme.BggAppTheme
+import java.util.Calendar
 
-@AndroidEntryPoint
-class NewPlayDateFragment : Fragment() {
-    private var _binding: FragmentNewPlayDateBinding? = null
-    private val binding get() = _binding!!
-    private val viewModel by activityViewModels<NewPlayViewModel>()
-    private var lastPlayDate: Long? = null
-    private var selectedDate: Long? = null
+@Composable
+fun NewPlayDateScreen(
+    selectedDate: Long?,
+    lastPlayDate: Long?,
+    onSelectDate: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showDatePicker by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
-    @Suppress("RedundantNullableReturnType")
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        _binding = FragmentNewPlayDateBinding.inflate(inflater, container, false)
-        return binding.root
+    val earlierDate = remember {
+        Calendar.getInstance().apply { add(Calendar.DATE, -2) }.timeInMillis
+    }
+    val showLastPlayButton = (lastPlayDate != null) && (lastPlayDate < earlierDate)
+    val formattedLastPlayDate = remember(lastPlayDate, context) {
+        lastPlayDate?.formatDateTime(context)?.toString().orEmpty()
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        binding.todayButton.setOnClickListener {
-            viewModel.setDate(Calendar.getInstance().timeInMillis)
-        }
-
-        binding.yesterdayButton.setOnClickListener {
-            viewModel.setDate(Calendar.getInstance().apply { add(Calendar.DATE, -1) }.timeInMillis)
-        }
-
-        binding.lastPlayDateButton.setOnClickListener {
-            lastPlayDate?.let {
-                viewModel.setDate(it)
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Button(
+                onClick = {
+                    onSelectDate(Calendar.getInstance().timeInMillis)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.today),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.today))
             }
-        }
 
-        binding.earlierButton.setOnClickListener {
-            val datePicker = MaterialDatePicker.Builder.datePicker()
-                .setSelection(selectedDate?.fromLocalToUtc() ?: MaterialDatePicker.todayInUtcMilliseconds())
-                .build()
-            datePicker.addOnPositiveButtonClickListener {
-                viewModel.setDate(it.fromLocalToUtc())
+            OutlinedButton(
+                onClick = {
+                    onSelectDate(
+                        Calendar.getInstance().apply { add(Calendar.DATE, -1) }.timeInMillis,
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.yesterday))
             }
-            datePicker.show(parentFragmentManager, "DATE_PICKER_DIALOG")
-        }
 
-        viewModel.playDate.observe(viewLifecycleOwner) { selectedDate = it }
+            if (showLastPlayButton) {
+                OutlinedButton(
+                    onClick = {
+                        onSelectDate(lastPlayDate)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(formattedLastPlayDate)
+                }
+            }
 
-        viewModel.lastPlayDate.observe(viewLifecycleOwner) {
-            it?.let {
-                lastPlayDate = it
-                if (it < earlierDate()) {
-                    binding.lastPlayDateButton.text = it.formatDateTime(requireContext())
-                    binding.lastPlayDateButton.isVisible = true
-                } else binding.lastPlayDateButton.isVisible = false
+            FilledTonalButton(
+                onClick = { showDatePicker = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.other_date))
             }
         }
     }
 
-    private fun earlierDate() = Calendar.getInstance().apply { add(Calendar.DATE, -2) }.timeInMillis
-
-    override fun onResume() {
-        super.onResume()
-        (activity as? AppCompatActivity)?.supportActionBar?.setSubtitle(R.string.title_date)
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = selectedDate?.fromLocalToUtc()
+                ?: System.currentTimeMillis().fromLocalToUtc(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { timestamp ->
+                            onSelectDate(timestamp.fromLocalToUtc())
+                        }
+                        showDatePicker = false
+                    },
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        ) {
+            DatePicker(state = datePickerState)
+        }
     }
+}
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+@PreviewLightDark
+@Composable
+private fun NewPlayDateScreenPreview() {
+    BggAppTheme {
+        NewPlayDateScreen(
+            selectedDate = System.currentTimeMillis(),
+            lastPlayDate = null,
+            onSelectDate = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun NewPlayDateScreenWithLastPlayDatePreview() {
+    val fiveDaysAgo = Calendar.getInstance().apply { add(Calendar.DATE, -5) }.timeInMillis
+    BggAppTheme {
+        NewPlayDateScreen(
+            selectedDate = System.currentTimeMillis(),
+            lastPlayDate = fiveDaysAgo,
+            onSelectDate = {},
+        )
     }
 }

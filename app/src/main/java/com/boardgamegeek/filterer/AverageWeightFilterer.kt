@@ -1,18 +1,19 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.DoubleIntervalDelegate
-import java.util.*
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
+import java.util.Locale
 
-class AverageWeightFilterer(context: Context) : CollectionFilterer(context) {
+class AverageWeightFilterer : CollectionFilterer() {
     var min by DoubleIntervalDelegate(LOWER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var max by DoubleIntervalDelegate(UPPER_BOUND, LOWER_BOUND, UPPER_BOUND)
     var includeUndefined = false
     var ignoreRange = false
 
-    override val typeResourceId = R.string.collection_filter_type_average_weight
+    override val type = CollectionViewFilterType.AverageWeight
 
     override fun inflate(data: String) {
         data.split(DELIMITER).run {
@@ -26,19 +27,22 @@ class AverageWeightFilterer(context: Context) : CollectionFilterer(context) {
     override fun deflate() = "$min$DELIMITER$max$DELIMITER${if (includeUndefined) "1" else "0"}$DELIMITER${if (ignoreRange) "1" else "0"}"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_scale_24
+        get() = R.drawable.weight_24px
 
-    override fun chipText(): String {
+    override val isValid: Boolean
+        get() = (min <= max && min in LOWER_BOUND..UPPER_BOUND && max in LOWER_BOUND..UPPER_BOUND)
+
+    override fun chipText(resources: Resources): String {
         return when {
-            ignoreRange && includeUndefined -> context.getString(R.string.undefined_weight_abbr)
-            includeUndefined -> "${describeRange()} (+${context.getString(R.string.undefined_weight_abbr)})"
+            ignoreRange && includeUndefined -> resources.getString(R.string.undefined_weight_abbr)
+            includeUndefined -> "${describeRange()} (+${resources.getString(R.string.undefined_weight_abbr)})"
             else -> describeRange()
         }
     }
 
-    override fun description() = "${context.getString(R.string.average_weight)} " + when {
-        ignoreRange && includeUndefined -> context.getString(R.string.undefined)
-        includeUndefined -> "${describeRange()} (+${context.getString(R.string.undefined)})"
+    override fun description(resources: Resources) = "${resources.getString(R.string.average_weight)} " + when {
+        ignoreRange && includeUndefined -> resources.getString(R.string.undefined)
+        includeUndefined -> "${describeRange()} (+${resources.getString(R.string.undefined)})"
         else -> describeRange()
     }
 

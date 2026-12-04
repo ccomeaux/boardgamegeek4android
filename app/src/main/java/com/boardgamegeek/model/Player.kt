@@ -19,6 +19,7 @@ data class Player(
     val username: String,
     val playCount: Int = 0,
     val winCount: Int = 0,
+    val lastPlayDate: Long? = null,
     val userAvatarUrl: String? = null,
     val userFullName: String? = null,
     val userUpdatedTimestamp: Long? = null,
@@ -61,7 +62,7 @@ data class Player(
     }
 
     enum class SortType {
-        NAME, PLAY_COUNT, WIN_COUNT
+        Name, PlayCount, WinCount
     }
 
     companion object {
@@ -71,10 +72,10 @@ data class Player(
         fun List<Player>.applySort(sortBy: SortType): List<Player> {
             return sortedWith(
                 when (sortBy) {
-                    SortType.NAME -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                    SortType.PLAY_COUNT -> compareByDescending<Player> { it.playCount }
+                    SortType.Name -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+                    SortType.PlayCount -> compareByDescending<Player> { it.playCount }
                         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
-                    SortType.WIN_COUNT -> compareByDescending<Player> { it.winCount }
+                    SortType.WinCount -> compareByDescending<Player> { it.winCount }
                         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                 }
             )

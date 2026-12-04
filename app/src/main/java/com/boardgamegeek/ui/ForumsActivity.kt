@@ -1,21 +1,135 @@
 package com.boardgamegeek.ui
 
 import android.content.Context
-import androidx.fragment.app.Fragment
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.boardgamegeek.R
 import com.boardgamegeek.extensions.clearTop
 import com.boardgamegeek.extensions.intentFor
+import com.boardgamegeek.model.Forum
+import com.boardgamegeek.model.RefreshableResource
+import com.boardgamegeek.model.Status
+import com.boardgamegeek.provider.BggContract
+import com.boardgamegeek.ui.compose.*
+import com.boardgamegeek.ui.theme.BggAppTheme
+import com.boardgamegeek.ui.viewmodel.ForumsViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.analytics.analytics
+import com.google.firebase.analytics.logEvent
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @AndroidEntryPoint
-class ForumsActivity : TopLevelSinglePaneActivity() {
-    override val firebaseContentType = "Forums"
+class ForumsActivity : BaseActivity() {
+    private var objectId = BggContract.INVALID_ID
+    private var objectName = ""
 
-    override fun onCreatePane(): Fragment = ForumsFragment.newInstance()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-    override val navigationItemId = R.id.forums
+        if (savedInstanceState == null) {
+            Firebase.analytics.logEvent(FirebaseAnalytics.Event.VIEW_ITEM) {
+                param(FirebaseAnalytics.Param.CONTENT_TYPE, "Forums")
+            }
+        }
+
+        intent?.let {
+            objectId = it.getIntExtra(KEY_OBJECT_ID, BggContract.INVALID_ID)
+            objectName = it.getStringExtra(KEY_OBJECT_NAME).orEmpty()
+        }
+
+        setContent {
+            val coroutineScope = rememberCoroutineScope()
+            val drawerState = rememberDrawerState(DrawerValue.Closed)
+            val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+
+            val viewModel: ForumsViewModel = viewModel()
+            val forums = viewModel.forums.observeAsState(RefreshableResource.refreshing(null))
+            viewModel.setRegion()
+
+            BggAppTheme {
+                Drawer(
+                    selectedItem = DrawerItem.Forums,
+                    drawerState = drawerState,
+                ) {
+                    Scaffold(
+                        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                        topBar = {
+                            ForumsTopAppBar(
+                                onMenuClick = {
+                                    coroutineScope.launch {
+                                        drawerState.open()
+                                    }
+                                },
+                                scrollBehavior = scrollBehavior,
+                            )
+                        }
+                    ) { contentPadding ->
+                        when (forums.value.status) {
+                            Status.ERROR -> {
+                                ErrorContent(
+                                    text = forums.value.message.ifEmpty { stringResource(R.string.error_loading_forums) },
+                                    painterResource(R.drawable.forum_24px),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(contentPadding)
+                                        .padding(horizontal = dimensionResource(R.dimen.material_margin_horizontal))
+                                )
+                            }
+                            Status.REFRESHING -> {
+                                BggLoadingIndicatorBox(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(contentPadding)
+                                )
+                            }
+                            Status.SUCCESS -> {
+                                ForumsContent(forums.value.data, contentPadding) { forum, header, ->
+                                    ForumActivity.start(this@ForumsActivity, forum.id, forum.title, objectId, objectName, Forum.Type.REGION, header)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     companion object {
+        private const val KEY_OBJECT_ID = "ID"
+        private const val KEY_OBJECT_NAME = "NAME"
+
         fun startUp(context: Context) = context.startActivity(context.intentFor<ForumsActivity>().clearTop())
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@ExperimentalMaterial3ExpressiveApi
+@Composable
+private fun ForumsTopAppBar(
+    onMenuClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+) {
+    MediumFlexibleTopAppBar(
+        title = { Text(stringResource(R.string.title_forums)) },
+        modifier = modifier,
+        scrollBehavior = scrollBehavior,
+        navigationIcon = { MenuAppBarAction { onMenuClick() } },
+    )
+}
+

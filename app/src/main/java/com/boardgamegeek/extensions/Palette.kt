@@ -9,7 +9,6 @@ import androidx.palette.graphics.Palette
 import androidx.palette.graphics.Target
 import androidx.palette.graphics.get
 import com.boardgamegeek.R
-import com.boardgamegeek.util.DARK_TARGET
 
 /**
  * Gets a color from the palette suitable for tinting icon images and header text.
@@ -60,3 +59,9 @@ private fun Palette.getColor(
         this[it]!!.rgb to it
     } ?: (ContextCompat.getColor(context, defaultColorResId) to Target.Builder().build())
 }
+
+private val DARK_TARGET = Target.Builder()
+    .setTargetLightness(0.26f)
+    .setMaximumLightness(0.45f)
+    .setExclusive(false)
+    .build()

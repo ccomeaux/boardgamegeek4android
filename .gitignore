@@ -82,3 +82,8 @@ ajcore.*.txt
 assetWizardSettings.xml
 deploymentTargetDropDown.xml
 deploymentTargetSelector.xml
+
+
+# AI Agent
+.artifacts/
+.idea/inspectionProfiles/profiles_settings.xml

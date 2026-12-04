@@ -32,7 +32,7 @@ data class Game(
     val numberOfComments: Int = 0,
     val numberOfUsersWeighting: Int = 0,
     val averageWeight: Double = 0.0,
-    val overallRank: Int = GameSubtype.RANK_UNKNOWN,
+    val overallRank: Int = RANK_UNKNOWN,
     val updated: Long = 0,
     val updatedPlays: Long = 0,
     val customPlayerSort: Boolean = false,
@@ -44,11 +44,11 @@ data class Game(
     val winsColor: Int = Color.TRANSPARENT,
     val winnablePlaysColor: Int = Color.TRANSPARENT,
     val allPlaysColor: Int = Color.TRANSPARENT,
-    val playerCountsBest: Set<Int>?,
-    val playerCountsRecommended: Set<Int>?,
-    val playerCountsNotRecommended: Set<Int>?,
-    val lastViewedTimestamp: Long,
-    val lastPlayTimestamp: Long?,
+    val playerCountsBest: Set<Int>? = null,
+    val playerCountsRecommended: Set<Int>? = null,
+    val playerCountsNotRecommended: Set<Int>? = null,
+    val lastViewedTimestamp: Long = 0L,
+    val lastPlayTimestamp: Long? = null,
 ) {
     val maxUsers: Int
         get() {
@@ -80,5 +80,6 @@ data class Game(
         const val YEAR_UNKNOWN = 0
         const val UNRATED = 0.0
         const val UNWEIGHTED = 0.0
+        const val RANK_UNKNOWN = Integer.MAX_VALUE
     }
 }

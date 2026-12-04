@@ -3,18 +3,22 @@ package com.boardgamegeek.repository
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import com.boardgamegeek.R
+import coil3.ImageLoader
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.size.Scale
 import com.boardgamegeek.db.ImageDao
 import com.boardgamegeek.io.GeekdoApi
 import com.boardgamegeek.io.safeApiCall
-import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.util.FileUtils
 import com.boardgamegeek.util.RemoteConfig
-import com.squareup.picasso.Picasso
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import timber.log.Timber
-import java.io.IOException
+import java.io.File
 
 class ImageRepository(
     val context: Context,
@@ -24,24 +28,44 @@ class ImageRepository(
 
     /** Get a bitmap for the given URL, either from disk or from the network. */
     suspend fun fetchThumbnail(thumbnailUrl: String?): Bitmap? = withContext(Dispatchers.IO) {
-          FileUtils.getFile(context, BggContract.PATH_THUMBNAILS, thumbnailUrl)?.let { file ->
-            if (file.exists()) {
-                BitmapFactory.decodeFile(file.absolutePath)
-            } else {
-                try {
-                    Picasso.with(context)
-                        .load(thumbnailUrl)
-                        .resizeDimen(R.dimen.shortcut_icon_size, R.dimen.shortcut_icon_size)
-                        .centerCrop()
-                        .get()
-                } catch (e: IOException) {
-                    Timber.e(e, "Error downloading the thumbnail at $thumbnailUrl.")
-                    null
-                }?.let { bitmap ->
-                    FileUtils.saveBitmap(file, bitmap)
-                    bitmap
+        if (thumbnailUrl == null)
+            null
+        else
+            FileUtils.getFile(context, FileUtils.Type.THUMBNAILS, thumbnailUrl)?.let { file ->
+                if (file.exists()) {
+                    BitmapFactory.decodeFile(file.absolutePath)
+                } else {
+                    saveImagePermanently(context, thumbnailUrl, file.path.toString())
+                    BitmapFactory.decodeFile(file.absolutePath)
                 }
             }
+    }
+
+    suspend fun saveImagePermanently(
+        context: Context,
+        imageUrl: String,
+        fileName: String
+    ) = withContext(Dispatchers.IO) {
+        val imageLoader = ImageLoader.Builder(context).build()
+
+        // 1. Ensure the image is downloaded and cached on disk
+        val request = ImageRequest.Builder(context)
+            .data(imageUrl)
+            .size(48) // this doesn't appear to do anything to the image that is cached
+            .scale(Scale.FILL)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .build()
+
+        val result = imageLoader.execute(request)
+        if (result !is SuccessResult) return@withContext
+
+        // 2. Open the snapshot from Coil's disk cache using the cache key
+        val cacheKey = result.diskCacheKey ?: imageUrl
+        val snapshot = imageLoader.diskCache?.openSnapshot(cacheKey) ?: return@withContext
+
+        // 3. Copy the cached file to permanent internal storage (filesDir)
+        snapshot.use { snap ->
+            FileSystem.SYSTEM.copy(snap.data, File(fileName).toOkioPath())
         }
     }
 
@@ -90,6 +114,6 @@ class ImageRepository(
     }
 
     suspend fun deleteThumbnail(fileName: String) = withContext(Dispatchers.IO) {
-        imageDao.deleteFile(fileName, BggContract.PATH_THUMBNAILS)
+        imageDao.deleteFile(fileName, FileUtils.Type.THUMBNAILS)
     }
 }

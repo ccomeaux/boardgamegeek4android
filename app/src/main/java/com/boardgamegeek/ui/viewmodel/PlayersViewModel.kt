@@ -1,99 +1,78 @@
 package com.boardgamegeek.ui.viewmodel
 
-import android.app.Application
 import androidx.lifecycle.*
-import com.boardgamegeek.BggApplication
-import com.boardgamegeek.R
 import com.boardgamegeek.extensions.firstChar
 import com.boardgamegeek.extensions.orderOfMagnitude
 import com.boardgamegeek.model.Player
 import com.boardgamegeek.repository.PlayRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import javax.inject.Inject
 
 @HiltViewModel
 class PlayersViewModel @Inject constructor(
-    application: Application,
     private val playRepository: PlayRepository,
-) : AndroidViewModel(application) {
-    val players = MediatorLiveData<List<Player>>()
+) : ViewModel() {
+    private val _sortType = MutableLiveData(Player.SortType.Name)
+    val sortType: LiveData<Player.SortType> = _sortType
 
-    private val _sortType = MutableLiveData<Player.SortType>()
-    val sortType: LiveData<Player.SortType>
-        get() = _sortType
+    private val _filter = MutableLiveData("")
+    val filter: LiveData<String> = _filter
 
-    private val _filter = MutableLiveData<String>()
-    val filter: LiveData<String>
-        get() = _filter
+    private val _sortedPlayers: LiveData<List<Player>> = _sortType.switchMap { type ->
+        playRepository.loadPlayersFlow(type)
+            .distinctUntilChanged()
+            .asLiveData(viewModelScope.coroutineContext + Dispatchers.Default)
+    }
 
-    private val _allPlayers: LiveData<List<Player>> = _sortType.switchMap {
-        liveData {
-            emitSource(
-                playRepository.loadPlayersFlow(it)
-                    .distinctUntilChanged()
-                    .asLiveData()
-            )
+    private val players = MediatorLiveData<List<Player>>().apply {
+        addSource(_sortedPlayers) { sorted ->
+            value = assembleAvailablePlayers(sortedPlayers = sorted)
+        }
+        addSource(_filter) { query ->
+            value = assembleAvailablePlayers(filter = query)
         }
     }
 
-    init {
-        players.addSource(_allPlayers) { result ->
-            result?.let {
-                players.value = assembleAvailablePlayers(allPlayers = result)
-            }
-        }
-        players.addSource(_filter) { result ->
-            result?.let {
-                players.value = assembleAvailablePlayers(filter = result)
-            }
-        }
-
-        sort(Player.SortType.NAME)
-        filter("")
+    val playersMap: LiveData<Map<String, List<Player>>> = players.map { list ->
+        list.groupBy { player -> getSectionHeader(player) }
     }
 
     fun sort(sortType: Player.SortType) {
-        if (_sortType.value != sortType) _sortType.value = sortType
+        if (_sortType.value != sortType) {
+            _sortType.value = sortType
+        }
     }
 
     fun filter(filter: String) {
-        if (_filter.value != filter) _filter.value = filter
+        if (_filter.value != filter) {
+            _filter.value = filter
+        }
     }
 
-    fun getSectionHeader(player: Player?): String {
+    private fun getSectionHeader(player: Player?): String {
         return when (_sortType.value) {
-            Player.SortType.NAME -> player?.name.firstChar()
-            Player.SortType.PLAY_COUNT -> (player?.playCount ?: 0).orderOfMagnitude()
-            Player.SortType.WIN_COUNT -> (player?.winCount ?: 0).orderOfMagnitude()
+            Player.SortType.Name -> player?.name.firstChar()
+            Player.SortType.PlayCount -> (player?.playCount ?: 0).orderOfMagnitude()
+            Player.SortType.WinCount -> (player?.winCount ?: 0).orderOfMagnitude()
             else -> ""
         }
     }
 
-    fun getDisplayText(player: Player?): String {
-        val context = getApplication<BggApplication>()
-        return when (_sortType.value) {
-            Player.SortType.WIN_COUNT -> {
-                val winCount = player?.winCount ?: 0
-                context.resources.getQuantityString(R.plurals.wins_suffix, winCount, winCount)
-            }
-            else -> {
-                val playCount = player?.playCount ?: 0
-                context.resources.getQuantityString(R.plurals.plays_suffix, playCount, playCount)
-            }
-        }
-    }
-
     private fun assembleAvailablePlayers(
-        allPlayers: List<Player>? = _allPlayers.value,
+        sortedPlayers: List<Player>? = _sortedPlayers.value,
         filter: String? = _filter.value,
     ): List<Player> {
-        return filter?.let { filterText ->
-            allPlayers?.filter {
-                it.name.contains(filterText, true) ||
-                        it.username.contains(filterText, true) ||
-                        (it.userFullName?.contains(filterText, true) == true)
-            }
-        } ?: emptyList()
+        val players = sortedPlayers ?: return emptyList()
+        val query = filter ?: ""
+
+        if (query.isBlank()) return players
+
+        return players.filter {
+            it.name.contains(query, ignoreCase = true) ||
+                    it.username.contains(query, ignoreCase = true) ||
+                    (it.userFullName?.contains(query, ignoreCase = true) == true)
+        }
     }
 }

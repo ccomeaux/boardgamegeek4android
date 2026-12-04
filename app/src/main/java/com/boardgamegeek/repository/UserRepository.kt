@@ -5,24 +5,32 @@ import android.content.SharedPreferences
 import com.boardgamegeek.R
 import com.boardgamegeek.auth.Authenticator
 import com.boardgamegeek.db.ImageDao
-import com.boardgamegeek.model.CollectionItem
-import com.boardgamegeek.model.User
 import com.boardgamegeek.db.UserDao
 import com.boardgamegeek.db.model.UserForUpsert
-import com.boardgamegeek.extensions.*
-import com.boardgamegeek.io.*
-import com.boardgamegeek.mappers.*
+import com.boardgamegeek.extensions.AccountPreferences
+import com.boardgamegeek.extensions.preferences
+import com.boardgamegeek.extensions.set
+import com.boardgamegeek.io.BggService
+import com.boardgamegeek.io.safeApiCall
+import com.boardgamegeek.mappers.mapForBuddyUpsert
+import com.boardgamegeek.mappers.mapForUpsert
+import com.boardgamegeek.mappers.mapToCollectionItem
+import com.boardgamegeek.mappers.mapToModel
+import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.model.CollectionStatus
+import com.boardgamegeek.model.User
 import com.boardgamegeek.model.User.Companion.applySort
 import com.boardgamegeek.pref.SyncPrefs
 import com.boardgamegeek.pref.clearBuddyListTimestamps
 import com.boardgamegeek.pref.setBuddiesTimestamp
-import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.util.FileUtils
 import com.boardgamegeek.work.SyncUsersWorker
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -141,24 +149,24 @@ class UserRepository(
             userDao.update(user)
             if (user.avatarUrl != storedUser.avatarUrl) {
                 val avatarFileName = FileUtils.getFileNameFromUrl(storedUser.avatarUrl)
-                imageDao.deleteFile(avatarFileName, BggContract.PATH_AVATARS)
+                imageDao.deleteFile(avatarFileName, FileUtils.Type.AVATARS)
             }
         }
     }
 
-    suspend fun updateNickName(username: String, nickName: String) = withContext(Dispatchers.IO) {
-        if (username.isNotBlank()) userDao.updateNickname(username, nickName)
+    suspend fun updateNickname(username: String, nickname: String) = withContext(Dispatchers.IO) {
+        if (username.isNotBlank()) userDao.updateNickname(username, nickname)
     }
 
     fun updateSelf(user: User?) {
-        if (!user?.username.isNullOrEmpty()) FirebaseCrashlytics.getInstance().setUserId(user?.username.hashCode().toString())
+        if (!user?.username.isNullOrEmpty()) FirebaseCrashlytics.getInstance().setUserId(user.username.hashCode().toString())
         prefs[AccountPreferences.KEY_USERNAME] = user?.username.orEmpty()
         prefs[AccountPreferences.KEY_FULL_NAME] = user?.fullName.orEmpty()
         prefs[AccountPreferences.KEY_AVATAR_URL] = user?.avatarUrl.orEmpty()
     }
 
-    suspend fun resetUsers() {
-        deleteUsers()
+    fun requestFullSync() {
+        syncPrefs.clearBuddyListTimestamps()
         SyncUsersWorker.requestSync(context)
     }
 

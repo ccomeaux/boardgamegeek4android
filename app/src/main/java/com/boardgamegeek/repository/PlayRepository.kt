@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.os.Build
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.work.*
@@ -63,7 +62,7 @@ class PlayRepository(
     // region Load
 
     fun loadPlaysFlow(): Flow<List<Play>> {
-        return playDao.loadPlaysFlow()
+        return playDao.loadPlaysWithImagesFlow()
             .map {
                 it.map { entity -> entity.mapToModel() }.filterNot { play -> play.deleteTimestamp > 0L }
             }
@@ -135,7 +134,7 @@ class PlayRepository(
         }
     }
 
-    suspend fun loadPlayers(sortBy: Player.SortType = Player.SortType.PLAY_COUNT): List<Player> = withContext(Dispatchers.Default) {
+    suspend fun loadPlayers(sortBy: Player.SortType = Player.SortType.PlayCount): List<Player> = withContext(Dispatchers.Default) {
         val players = withContext(Dispatchers.IO) { playDao.loadPlayers() }
         val grouping = players.groupBy { it.key() }
         grouping
@@ -148,7 +147,7 @@ class PlayRepository(
             .applySort(sortBy)
     }
 
-    fun loadPlayersFlow(sortBy: Player.SortType = Player.SortType.PLAY_COUNT): Flow<List<Player>> {
+    fun loadPlayersFlow(sortBy: Player.SortType = Player.SortType.PlayCount): Flow<List<Player>> {
         return playDao.loadPlayersFlow()
             .map { list ->
                 list.groupBy { player -> player.key() }
@@ -212,18 +211,28 @@ class PlayRepository(
         }
     }
 
+    fun loadPlayerColorsAsFlow(name: String, type: PlayerType): Flow<List<PlayerColor>> {
+        return when (type) {
+            PlayerType.USER -> loadUserColorsAsFlow(name)
+            PlayerType.NON_USER -> loadNonUserColorsAsFlow(name)
+        }
+    }
+
     suspend fun loadUserColors(username: String) = withContext(Dispatchers.Default) {
         withContext(Dispatchers.IO) { playerColorDao.loadColorsForUser(username) }.map { it.mapToModel() }
     }
 
-    fun loadUserColorsFlow(username: String) =
-        playerColorDao.loadColorsForUserFlow(username).map { list -> list.map { it.mapToModel() } }
+    fun loadUserColorsAsFlow(username: String) =
+        playerColorDao.loadColorsForUserAsFlow(username).map { list -> list.map { it.mapToModel() } }
 
     suspend fun loadNonUserColors(playerName: String) = withContext(Dispatchers.Default) {
         withContext(Dispatchers.IO) { playerColorDao.loadColorsForPlayer(playerName).map { it.mapToModel() } }
     }
 
-    suspend fun loadPlayerUsedColors(name: String?, type: PlayerType): List<String> = withContext(Dispatchers.Default) {
+    private fun loadNonUserColorsAsFlow(playerName: String) =
+        playerColorDao.loadColorsForPlayerAsFlow(playerName).map { list -> list.map { it.mapToModel() } }
+
+    private suspend fun loadPlayerUsedColors(name: String?, type: PlayerType): List<String> = withContext(Dispatchers.Default) {
         withContext(Dispatchers.IO) {
             when {
                 name.isNullOrBlank() -> emptyList()
@@ -234,13 +243,40 @@ class PlayRepository(
         }.mapNotNull { it.player.color }
     }
 
-    suspend fun loadLocations(sortBy: Location.SortType = Location.SortType.PLAY_COUNT): List<Location> = withContext(Dispatchers.Default) {
+    suspend fun generatePlayerColors(player: Pair<String?, PlayerType>?): List<String> = withContext(Dispatchers.Default) {
+        val availableColors = BggColors.standardColorList.map { it.first }.toMutableList()
+        val rankedColors = mutableListOf<String>()
+
+        player?.let { (name, type) ->
+            val playedColors = loadPlayerUsedColors(name, type)
+            val sortedColors = playedColors.asSequence()
+                .filter { availableColors.contains(it) }
+                .groupBy { it }
+                .map { it.key to it.value.size }
+                .sortedByDescending { it.second }
+                .map { it.first }
+                .toMutableList()
+            while (sortedColors.isNotEmpty()) {
+                val description = sortedColors.removeAt(0)
+                availableColors.remove(availableColors.find { it == description })
+                rankedColors.add(description)
+            }
+        }
+
+        if (availableColors.isNotEmpty()) {
+            rankedColors.addAll(availableColors.shuffled())
+        }
+
+        rankedColors
+    }
+
+    suspend fun loadLocations(sortBy: Location.SortType = Location.SortType.PlayCount): List<Location> = withContext(Dispatchers.Default) {
         withContext(Dispatchers.IO) { playDao.loadLocations() }
             .map { it.mapToModel() }
             .applySort(sortBy)
     }
 
-    fun loadLocationsFlow(sortBy: Location.SortType = Location.SortType.PLAY_COUNT): Flow<List<Location>> {
+    fun loadLocationsFlow(sortBy: Location.SortType = Location.SortType.PlayCount): Flow<List<Location>> {
         return playDao.loadLocationsFlow()
             .map { it.map { location -> location.mapToModel() }.applySort(sortBy) }
             .flowOn(Dispatchers.Default)
@@ -270,7 +306,7 @@ class PlayRepository(
                 } else {
                     return@withContext result.exceptionOrNull()?.localizedMessage ?: "Error"
                 }
-            } while (result?.getOrNull()?.hasMorePages() == true)
+            } while (result.getOrNull()?.hasMorePages() == true)
         }
         null
     }
@@ -342,7 +378,7 @@ class PlayRepository(
                 if (result.isSuccess) {
                     val playsPage = result.getOrNull()?.plays.mapToModel(timestamp)
                     saveFromSync(playsPage, timestamp)
-                    Timber.i("Synced plays for %s (page %,d)", timeInMillis.asDateForApi(), page - 1)
+                    Timber.i("Synced plays for %s (page %,d)", timeInMillis.formatDateTime(context), page - 1)
                 } else return@withContext result.exceptionOrNull()?.localizedMessage ?: "Error"
             } while (result.getOrNull()?.hasMorePages() == true)
 
@@ -567,7 +603,7 @@ class PlayRepository(
             }
         }
         Timber.i(
-            "Saved %1\$,d plays: %2\$,d updated, %3\$,d inserted, %4$,d unchanged, %5$,d dirty, %6$,d errors",
+            "Saved %1$,d plays: %2$,d updated, %3$,d inserted, %4$,d unchanged, %5$,d dirty, %6$,d errors",
             plays.size,
             updateCount,
             insertCount,
@@ -607,12 +643,12 @@ class PlayRepository(
         }
     }
 
-    suspend fun updatePlaysWithNickName(username: String, nickName: String): Collection<Long> = withContext(Dispatchers.IO) {
+    suspend fun updatePlaysWithNickname(username: String, nickname: String): Collection<Long> = withContext(Dispatchers.IO) {
         val internalIds = mutableListOf<Long>()
         playDao.loadPlayersForUser(username).forEach {
-            if (it.player.name != nickName) {
+            if (it.player.name != nickname) {
                 internalIds += it.player.internalPlayId
-                playDao.updateNickname(it.player.internalPlayId, it.player.internalId, nickName)
+                playDao.updateNickname(it.player.internalPlayId, it.player.internalId, nickname)
             }
         }
         internalIds
@@ -666,17 +702,21 @@ class PlayRepository(
 
     suspend fun savePlayerColors(name: String?, type: PlayerType, colors: List<String>?) {
         if (!name.isNullOrBlank()) {
-            colors?.let { list ->
-                val entities = list.filterNot { it.isBlank() }.mapIndexed { index, color ->
+            val playerType = if (type == PlayerType.USER) PlayerColorsEntity.TYPE_USER else PlayerColorsEntity.TYPE_PLAYER
+            val validColors = colors?.filterNot { it.isBlank() }.orEmpty()
+            if (validColors.isNotEmpty()) {
+                val entities = validColors.mapIndexed { index, color ->
                     PlayerColorsEntity(
                         internalId = 0,
-                        if (type == PlayerType.USER) PlayerColorsEntity.TYPE_USER else PlayerColorsEntity.TYPE_PLAYER,
+                        playerType,
                         name,
                         color,
                         index + 1,
                     )
                 }
                 playerColorDao.upsertColorsForPlayer(entities)
+            } else {
+                playerColorDao.deleteColorsForPlayer(playerType, name)
             }
         }
     }
@@ -687,7 +727,7 @@ class PlayRepository(
 
     // endregion
 
-    suspend fun resetPlays() {
+    suspend fun requestFullSync() {
         // resets the sync timestamps, removes the plays' hashcode, and request a sync
         syncPrefs.clearPlaysTimestamps()
         val count = playDao.clearSyncHashCodes()
@@ -739,8 +779,7 @@ class PlayRepository(
                     .map { it.mapToModel() }
                     .filter {
                         it.own && (
-                                it.subtype == Game.Subtype.Unknown ||
-                                        it.subtype == Game.Subtype.BoardGame ||
+                                it.subtype == Game.Subtype.BoardGame ||
                                         (it.subtype == Game.Subtype.BoardGameAccessory && includeAccessories) ||
                                         (it.subtype == Game.Subtype.BoardGameExpansion && includeExpansions)
                                 )
@@ -825,7 +864,7 @@ class PlayRepository(
                             context,
                             0,
                             Intent(context, PlayStatsActivity::class.java),
-                            PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                         )
                     ), NotificationTags.PLAY_STATS, notificationId
                 )

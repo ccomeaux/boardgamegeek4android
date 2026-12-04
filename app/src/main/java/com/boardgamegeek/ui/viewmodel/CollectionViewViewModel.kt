@@ -2,21 +2,19 @@ package com.boardgamegeek.ui.viewmodel
 
 import android.app.Application
 import android.content.SharedPreferences
-import androidx.core.os.bundleOf
+import android.os.Bundle
 import androidx.lifecycle.*
-import androidx.work.WorkManager
 import com.boardgamegeek.BggApplication
 import com.boardgamegeek.R
-import com.boardgamegeek.extensions.*
+import com.boardgamegeek.extensions.CollectionViewPrefs
+import com.boardgamegeek.extensions.PREFERENCES_KEY_SYNC_PLAYS
+import com.boardgamegeek.extensions.isStatusSetToSync
+import com.boardgamegeek.extensions.preferences
 import com.boardgamegeek.filterer.CollectionFilterer
-import com.boardgamegeek.filterer.CollectionFiltererFactory
 import com.boardgamegeek.livedata.Event
 import com.boardgamegeek.livedata.LiveSharedPreference
 import com.boardgamegeek.livedata.ThrottledLiveData
-import com.boardgamegeek.model.CollectionItem
-import com.boardgamegeek.model.CollectionStatus
-import com.boardgamegeek.model.CollectionView
-import com.boardgamegeek.model.PlayUploadResult
+import com.boardgamegeek.model.*
 import com.boardgamegeek.provider.BggContract
 import com.boardgamegeek.repository.CollectionViewRepository
 import com.boardgamegeek.repository.GameCollectionRepository
@@ -30,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
@@ -42,43 +41,46 @@ class CollectionViewViewModel @Inject constructor(
     private val firebaseAnalytics = FirebaseAnalytics.getInstance(getApplication())
 
     private val prefs: SharedPreferences by lazy { application.preferences() }
-    val defaultViewId: LiveSharedPreference<Int> = LiveSharedPreference(getApplication(), CollectionViewPrefs.PREFERENCES_KEY_DEFAULT_ID)
+    val syncPlays = LiveSharedPreference(getApplication(), PREFERENCES_KEY_SYNC_PLAYS, defaultValue = false)
+
+    val defaultViewId: LiveSharedPreference<Int> =
+        LiveSharedPreference(getApplication(), CollectionViewPrefs.PREFERENCES_KEY_DEFAULT_ID, defaultValue = CollectionViewPrefs.DEFAULT_DEFAULT_ID)
 
     private val collectionSorterFactory: CollectionSorterFactory by lazy { CollectionSorterFactory(application) }
 
-    private val _sortType = MutableLiveData<Int>()
+    private val _sortType = MutableLiveData<CollectionViewSortType>()
     private val _addedFilters = MutableLiveData<List<CollectionFilterer>>()
-    private val _removedFilterTypes = MutableLiveData<List<Int>>()
+    private val _removedFilterTypes = MutableLiveData<List<CollectionViewFilterType>>()
 
-    private val _effectiveSort = MediatorLiveData<Pair<CollectionSorter, Boolean>>()
+
+
+
+
+
+
     val effectiveSort: LiveData<Pair<CollectionSorter, Boolean>>
-        get() = _effectiveSort
+        field = MediatorLiveData<Pair<CollectionSorter, Boolean>>()
 
-    private val _effectiveFilters = MediatorLiveData<List<CollectionFilterer>>()
     val effectiveFilters: LiveData<List<CollectionFilterer>>
-        get() = _effectiveFilters
+        field = MediatorLiveData<List<CollectionFilterer>>()
 
     private val _items = MediatorLiveData<List<CollectionItem>>()
     val items: LiveData<List<CollectionItem>>
         get() = ThrottledLiveData(_items, 500)
 
-    private val _errorMessage = MediatorLiveData<Event<String>>()
     val errorMessage: LiveData<Event<String>>
-        get() = _errorMessage
+        field = MediatorLiveData<Event<String>>()
 
-    private val _toastMessage = MediatorLiveData<Event<String>>()
     val toastMessage: LiveData<Event<String>>
-        get() = _toastMessage
+        field = MediatorLiveData<Event<String>>()
 
-    private val _loggedPlayResult = MutableLiveData<Event<PlayUploadResult>>()
     val loggedPlayResult: LiveData<Event<PlayUploadResult>>
-        get() = _loggedPlayResult
+        field = MutableLiveData<Event<PlayUploadResult>>()
 
-    private val _isFiltering = MediatorLiveData<Boolean>()
     val isFiltering: LiveData<Boolean>
-        get() = _isFiltering
+        field = MediatorLiveData<Boolean>()
 
-    val isRefreshing = WorkManager.getInstance(getApplication()).getWorkInfosForUniqueWorkLiveData(WORK_NAME).map { list ->
+    val isRefreshing = gameCollectionRepository.getWorkInfosLiveData(getApplication()).map { list ->
         list.any { workInfo -> !workInfo.state.isFinished }
     }
 
@@ -87,22 +89,21 @@ class CollectionViewViewModel @Inject constructor(
             try {
                 emitSource(gameCollectionRepository.loadAllAsFlow().distinctUntilChanged().asLiveData())
             } catch (e: Exception) {
-                _errorMessage.postValue(Event(e.localizedMessage.ifEmpty { "Error loading collection" }))
+                errorMessage.postValue(Event(e.localizedMessage.ifEmpty { "Error loading collection" }))
             }
         }
 
-    private val _selectedViewId = MutableLiveData<Int>()
     val selectedViewId: LiveData<Int>
-        get() = _selectedViewId
+        field = MutableLiveData<Int>()
 
     val views: LiveData<List<CollectionView>> =
         liveData {
             emitSource(viewRepository.loadViewsWithoutFiltersFlow().distinctUntilChanged().asLiveData())
         }
 
-    private val selectedView: LiveData<CollectionView> = _selectedViewId.switchMap {
+    private val selectedView: LiveData<CollectionView> = selectedViewId.switchMap {
         liveData {
-            _sortType.postValue(CollectionSorterFactory.TYPE_UNKNOWN)
+            _sortType.postValue(CollectionSorterFactory.TYPE_DEFAULT)
             _addedFilters.postValue(emptyList())
             _removedFilterTypes.postValue(emptyList())
             if (it == CollectionViewPrefs.DEFAULT_DEFAULT_ID)
@@ -118,33 +119,33 @@ class CollectionViewViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { initMediators() }
-        _selectedViewId.value = defaultViewId.value
+        selectedViewId.value = defaultViewId.value
     }
 
     private suspend fun initMediators() = withContext(Dispatchers.Default) {
-        _effectiveSort.addSource(selectedView) {
+        effectiveSort.addSource(selectedView) {
             // TODO java.lang.IllegalStateException: Cannot invoke observeForever on a background thread
             createEffectiveSort(it, _sortType.value)
         }
-        _effectiveSort.addSource(_sortType) {
+        effectiveSort.addSource(_sortType) {
             createEffectiveSort(selectedView.value, it)
         }
 
-        _effectiveFilters.addSource(selectedView) {
+        effectiveFilters.addSource(selectedView) {
             createEffectiveFilters(
                 it,
                 _addedFilters.value.orEmpty(),
                 _removedFilterTypes.value.orEmpty()
             )
         }
-        _effectiveFilters.addSource(_addedFilters) {
+        effectiveFilters.addSource(_addedFilters) {
             createEffectiveFilters(
                 selectedView.value,
                 it,
                 _removedFilterTypes.value.orEmpty()
             )
         }
-        _effectiveFilters.addSource(_removedFilterTypes) {
+        effectiveFilters.addSource(_removedFilterTypes) {
             createEffectiveFilters(
                 selectedView.value,
                 _addedFilters.value.orEmpty(),
@@ -164,23 +165,24 @@ class CollectionViewViewModel @Inject constructor(
     }
 
     fun selectView(viewId: Int) {
-        if (_selectedViewId.value != viewId) {
-            _isFiltering.postValue(true)
+        if (selectedViewId.value != viewId) {
+            isFiltering.postValue(true)
             viewModelScope.launch { viewRepository.updateShortcuts(viewId) }
-            _selectedViewId.value = viewId
+            selectedViewId.value = viewId
         }
     }
 
     fun findViewId(viewName: String) = views.value?.find { it.name == viewName }?.id ?: BggContract.INVALID_ID
 
-    fun setSort(sortType: Int) {
-        val type = when (sortType) {
-            CollectionSorterFactory.TYPE_UNKNOWN -> CollectionSorterFactory.TYPE_DEFAULT
-            else -> sortType
+    fun setSort(sortType: CollectionViewSortType) {
+        Timber.d("Sort by $sortType")
+        firebaseAnalytics.logEvent("Sort") {
+            param(FirebaseAnalytics.Param.CONTENT_TYPE, "Collection")
+            param("SortBy", sortType.toString())
         }
-        if (_sortType.value != type) {
-            _isFiltering.postValue(true)
-            _sortType.value = type
+        if (_sortType.value != sortType) {
+            isFiltering.postValue(true)
+            _sortType.value = sortType
         }
     }
 
@@ -194,7 +196,7 @@ class CollectionViewViewModel @Inject constructor(
 
     fun addFilter(filter: CollectionFilterer) {
         viewModelScope.launch(Dispatchers.Default) {
-            _isFiltering.postValue(true)
+            isFiltering.postValue(true)
             if (filter.isValid) {
                 val removedFilters = _removedFilterTypes.value.orEmpty().toMutableList()
                 if (removedFilters.remove(filter.type)) {
@@ -203,24 +205,26 @@ class CollectionViewViewModel @Inject constructor(
 
                 val filters = _addedFilters.value.orEmpty().toMutableList()
                 filters.apply {
-                    remove(filter)
+                    find { it.type == filter.type }?.let {
+                        remove(it)
+                    }
                     add(filter)
                 }
                 firebaseAnalytics.logEvent(
                     "Filter",
-                    bundleOf(
-                        FirebaseAnalytics.Param.CONTENT_TYPE to "Collection",
-                        "FilterBy" to filter.type.toString()
-                    )
+                    Bundle().apply {
+                        putString(FirebaseAnalytics.Param.CONTENT_TYPE, "Collection")
+                        putString("FilterBy", filter.type.toString())
+                    }
                 )
-                _addedFilters.postValue(filters)
+                _addedFilters.postValue(filters.toList())
             }
         }
     }
 
-    fun removeFilter(type: Int) {
+    fun removeFilter(type: CollectionViewFilterType) {
         viewModelScope.launch(Dispatchers.Default) {
-            _isFiltering.postValue(true)
+            isFiltering.postValue(true)
 
             val filters = _addedFilters.value.orEmpty().toMutableList()
             filters.find { it.type == type }?.let {
@@ -249,23 +253,19 @@ class CollectionViewViewModel @Inject constructor(
     private fun createEffectiveFilters(
         loadedView: CollectionView?,
         addedFilters: List<CollectionFilterer>,
-        removedFilterTypes: List<Int>
+        removedFilterTypes: List<CollectionViewFilterType>
     ) {
         viewModelScope.launch(Dispatchers.Default) {
             val addedTypes = addedFilters.map { it.type }
             val filters = loadedView?.filters.orEmpty().filter { !addedTypes.contains(it.type) && !removedFilterTypes.contains(it.type) } +
                     addedFilters.filter { !removedFilterTypes.contains(it.type) }
-            _effectiveFilters.postValue(filters)
+            effectiveFilters.postValue(filters)
         }
     }
 
-    private fun createEffectiveSort(loadedView: CollectionView?, sortType: Int?) {
-        val type = if (sortType == null || sortType == CollectionSorterFactory.TYPE_UNKNOWN) {
-            loadedView?.sortType ?: CollectionSorterFactory.TYPE_DEFAULT
-        } else {
-            sortType
-        }
-        _effectiveSort.postValue(collectionSorterFactory.create(type))
+    private fun createEffectiveSort(loadedView: CollectionView?, sortType: CollectionViewSortType?) {
+        val type = sortType ?: (loadedView?.sortType ?: CollectionSorterFactory.TYPE_DEFAULT)
+        effectiveSort.postValue(collectionSorterFactory.create(type))
     }
 
     private fun filterAndSortItems(
@@ -276,7 +276,9 @@ class CollectionViewViewModel @Inject constructor(
         if (itemList == null) return
         viewModelScope.launch(Dispatchers.Default) {
             var list = itemList.asSequence()
-            if (_selectedViewId.value == CollectionViewPrefs.DEFAULT_DEFAULT_ID && filters.none { it.type == CollectionFiltererFactory.TYPE_STATUS }) {
+            if (selectedViewId.value == CollectionViewPrefs.DEFAULT_DEFAULT_ID &&
+                filters.none { it.type == CollectionViewFilterType.CollectionStatus }
+            ) {
                 list = filterDefaultView(list)
             }
             filters.forEach { f ->
@@ -285,8 +287,10 @@ class CollectionViewViewModel @Inject constructor(
             sortType?.let {
                 _items.postValue(it.first.sort(list.toList(), it.second))
             } ?: _items.postValue(list.toList())
+            isFiltering.postValue(false)
         }
     }
+
 
     private fun filterDefaultView(list: Sequence<CollectionItem>) = list.filter {
         (prefs.isStatusSetToSync(CollectionStatus.Own) && it.own) ||
@@ -306,7 +310,7 @@ class CollectionViewViewModel @Inject constructor(
 
     fun refresh() {
         if (isRefreshing.value == false) {
-            gameCollectionRepository.enqueueRefreshRequest(WORK_NAME)
+            gameCollectionRepository.enqueueRefreshRequest()
         }
     }
 
@@ -322,7 +326,7 @@ class CollectionViewViewModel @Inject constructor(
 
     fun update(name: String, isDefault: Boolean) {
         viewModelScope.launch {
-            _selectedViewId.value?.let { viewId ->
+            selectedViewId.value?.let { viewId ->
                 if (viewId != BggContract.INVALID_ID) {
                     val view = constructView(viewId, name, isDefault)
                     viewRepository.updateView(view)
@@ -349,7 +353,7 @@ class CollectionViewViewModel @Inject constructor(
             if (viewRepository.deleteView(viewId)) {
                 logAction("Delete", name)
                 postToastMessage(R.string.msg_collection_view_deleted, name)
-                if (viewId == _selectedViewId.value) {
+                if (viewId == selectedViewId.value) {
                     defaultViewId.value?.let { selectView(it) }
                 }
             }
@@ -372,29 +376,25 @@ class CollectionViewViewModel @Inject constructor(
             else {
                 result.getOrNull()?.let {
                     if (it.play.playId != BggContract.INVALID_ID)
-                        _loggedPlayResult.value = Event(it)
+                        loggedPlayResult.value = Event(it)
                 }
             }
         }
     }
 
     private fun postError(t: Throwable?) {
-        _errorMessage.postValue(Event(t?.localizedMessage?.ifEmpty { "Unknown error" } ?: "Unknown error"))
+        errorMessage.postValue(Event(t?.localizedMessage?.ifEmpty { "Unknown error" } ?: "Unknown error"))
     }
 
     private fun postToastMessage(resId: Int, name: String) {
-        _toastMessage.value = Event(getApplication<BggApplication>().getString(resId, name))
+        toastMessage.value = Event(getApplication<BggApplication>().getString(resId, name))
     }
 
     fun createShortcut() {
-        _selectedViewId.value?.let { viewId ->
+        selectedViewId.value?.let { viewId ->
             viewModelScope.launch {
                 viewRepository.createViewShortcut(getApplication<BggApplication>().applicationContext, viewId, selectedViewName.value.orEmpty())
             }
         }
-    }
-
-    companion object {
-        private const val WORK_NAME = "CollectionViewViewModel"
     }
 }

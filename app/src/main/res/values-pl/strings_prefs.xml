@@ -51,7 +51,7 @@
 	<string name="pref_data_summary">Zarządzaj danymi na tym urządzeniu</string>
 	<string name="pref_sync_clear">Wyczyść dane lokalne</string>
 	<string name="pref_sync_clear_pos">Wyczyść</string>
-	<string name="pref_sync_clear_info_message">Na pewno chcesz wyczyścić wszystkie zsynchronizowane informacje? UWAGA: Ta operacja nie może być cofnięta, ale zawsze możesz z powrotem zsynchronizować te dane.</string>
+	<string name="delete_all_data_message">Na pewno chcesz wyczyścić wszystkie zsynchronizowane informacje? UWAGA: Ta operacja nie może być cofnięta, ale zawsze możesz z powrotem zsynchronizować te dane.</string>
 	<string name="pref_sync_reset_collection">Zsynchronizuj ponownie całą kolekcję</string>
 	<string name="pref_sync_re_sync_plays">Zsynchronizuj ponownie wszystkie rozgrywki</string>
 	<string name="pref_sync_reset_buddies">Zsynchronizuj ponownie wszystkich GeekBuddies</string>
@@ -76,7 +76,6 @@
 	<string name="pref_about_contact_us">Skontaktuj się z nami</string>
 	<string name="pref_feedback_title">Opinia</string>
 	<string name="pref_about_privacy_policy">Polityka Prywatności</string>
-	<string name="pref_about_trello_board">Tablica Trello</string>
 	<string name="pref_about_bgg_guild">Gildia BGG for Android</string>
 
 </resources>

@@ -1,173 +1,223 @@
 package com.boardgamegeek.ui
 
 import android.graphics.Color
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isInvisible
-import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
-import androidx.fragment.app.activityViewModels
-import androidx.recyclerview.widget.RecyclerView
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
-import com.boardgamegeek.databinding.FragmentNewPlayPlayerColorsBinding
-import com.boardgamegeek.databinding.RowNewPlayPlayerColorBinding
+import com.boardgamegeek.extensions.asColorRgb
 import com.boardgamegeek.model.NewPlayPlayer
-import com.boardgamegeek.extensions.*
-import com.boardgamegeek.ui.adapter.AutoUpdatableAdapter
-import com.boardgamegeek.ui.dialog.NewPlayPlayerColorPickerDialogFragment
-import com.boardgamegeek.ui.dialog.TeamPickerDialogFragment
-import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
-import dagger.hilt.android.AndroidEntryPoint
-import kotlin.properties.Delegates
+import com.boardgamegeek.ui.compose.ColorBox
+import com.boardgamegeek.ui.compose.ColorBoxDefaults
+import com.boardgamegeek.ui.theme.BggAppTheme
 
-@AndroidEntryPoint
-class NewPlayPlayerColorsFragment : Fragment() {
-    private var _binding: FragmentNewPlayPlayerColorsBinding? = null
-    private val binding get() = _binding!!
-    private val viewModel by activityViewModels<NewPlayViewModel>()
-    private val adapter: PlayersAdapter by lazy { PlayersAdapter(requireActivity(), viewModel) }
-
-    @Suppress("RedundantNullableReturnType")
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        _binding = FragmentNewPlayPlayerColorsBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        binding.recyclerView.adapter = adapter
-
-        viewModel.addedPlayers.observe(viewLifecycleOwner) {
-            adapter.players = it
-        }
-        viewModel.gameColors.observe(viewLifecycleOwner) { colors ->
-            colors?.let {
-                adapter.useColorPicker = it.all { color -> color.isKnownColor() }
-            }
-        }
-
-        binding.nextButton.setOnClickListener {
-            viewModel.finishPlayerColors()
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        (activity as? AppCompatActivity)?.supportActionBar?.setSubtitle(R.string.title_team_colors)
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding.recyclerView.adapter = null
-        _binding = null
-    }
-
-    private class PlayersAdapter(private val activity: FragmentActivity, private val viewModel: NewPlayViewModel) :
-        RecyclerView.Adapter<PlayersAdapter.PlayersViewHolder>(), AutoUpdatableAdapter {
-
-        var useColorPicker = true
-        private var featuredColors = emptyList<String>()
-        private var selectedColors = emptyList<String>()
-
-        init {
-            viewModel.gameColors.observe(activity) {
-                it?.let { featuredColors = it }
-            }
-            viewModel.selectedColors.observe(activity) {
-                selectedColors = it
-            }
-        }
-
-        var players: List<NewPlayPlayer> by Delegates.observable(emptyList()) { _, oldValue, newValue ->
-            autoNotify(oldValue, newValue) { old, new ->
-                old.id == new.id
-            }
-        }
-
-        override fun getItemCount() = players.size
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlayersViewHolder {
-            return PlayersViewHolder(parent.inflate(R.layout.row_new_play_player_color))
-        }
-
-        override fun onBindViewHolder(holder: PlayersViewHolder, position: Int) {
-            holder.bind(players.getOrNull(position))
-        }
-
-        inner class PlayersViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-            val binding = RowNewPlayPlayerColorBinding.bind(itemView)
-
-            fun bind(newPlayPlayer: NewPlayPlayer?) {
-                newPlayPlayer?.let { player ->
-                    binding.nameView.text = player.name
-                    binding.usernameView.setTextOrHide(player.username)
-
-                    if (player.color.isBlank()) {
-                        binding.colorView.isInvisible = true
-                        binding.teamView.isVisible = false
-                        binding.removeTeamView.isInvisible = true
-                    } else {
-                        val color = player.color.asColorRgb()
-                        if (color == Color.TRANSPARENT) {
-                            binding.colorView.isInvisible = true
-                            binding.teamView.setTextOrHide(player.color)
-                            binding.removeTeamView.isVisible = true
-                            binding.removeTeamView.setOnClickListener {
-                                viewModel.addColorToPlayer(bindingAdapterPosition, "")
-                            }
-                        } else {
-                            binding.colorView.setColorViewValue(color)
-                            binding.colorView.setOnClickListener {
-                                viewModel.addColorToPlayer(bindingAdapterPosition, "")
-                            }
-                            binding.colorView.isVisible = true
-                            binding.teamView.isVisible = false
-                            binding.removeTeamView.isInvisible = true
-                        }
-                    }
-
-                    binding.colorPickerButton.setImageResource(if (useColorPicker) R.drawable.ic_baseline_color_lens_24 else R.drawable.ic_baseline_group_24)
-
-                    val favoriteColor = player.favoriteColorsForGame.firstOrNull().orEmpty()
-                    val favoriteColorRgb = favoriteColor.asColorRgb()
-                    if (player.color.isBlank() && favoriteColorRgb != Color.TRANSPARENT) {
-                        binding.favoriteColorView.setColorViewValue(favoriteColorRgb)
-                        binding.favoriteColorView.setOnClickListener {
-                            viewModel.addColorToPlayer(bindingAdapterPosition, favoriteColor)
-                        }
-                        binding.favoriteColorView.isVisible = true
-                    } else {
-                        binding.favoriteColorView.isVisible = false
-                    }
-
-                    binding.colorPickerButton.setOnClickListener {
-                        pickTeamOrColor(player)
-                    }
-                    itemView.setOnClickListener {
-                        pickTeamOrColor(player)
-                    }
-                }
-            }
-
-            private fun pickTeamOrColor(player: NewPlayPlayer) {
-                if (useColorPicker) {
-                    NewPlayPlayerColorPickerDialogFragment.launch(
-                        activity,
-                        player.description,
-                        featuredColors,
-                        player.color,
-                        selectedColors,
-                        bindingAdapterPosition
+@Composable
+fun NewPlayPlayerColorsScreen(
+    players: List<NewPlayPlayer>,
+    useColorPicker: Boolean,
+    onClearColor: (playerIndex: Int) -> Unit,
+    onSelectFavoriteColor: (playerIndex: Int, color: String) -> Unit,
+    onPickColorOrTeam: (playerIndex: Int, player: NewPlayPlayer) -> Unit,
+    onNextClicked: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                itemsIndexed(
+                    items = players,
+                    key = { _, player -> player.id },
+                ) { index, player ->
+                    PlayerColorRow(
+                        player = player,
+                        useColorPicker = useColorPicker,
+                        onClearColor = { onClearColor(index) },
+                        onSelectFavoriteColor = { color -> onSelectFavoriteColor(index, color) },
+                        onPickColorOrTeam = { onPickColorOrTeam(index, player) },
                     )
-                } else {
-                    TeamPickerDialogFragment.launch(activity, bindingAdapterPosition, player.description, player.color)
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 }
             }
+
+            Button(
+                onClick = onNextClicked,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.arrow_forward),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.next))
+            }
         }
+    }
+}
+
+@Composable
+private fun PlayerColorRow(
+    player: NewPlayPlayer,
+    useColorPicker: Boolean,
+    onClearColor: () -> Unit,
+    onSelectFavoriteColor: (color: String) -> Unit,
+    onPickColorOrTeam: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colorRgb = remember(player.color) {
+        if (player.color.isBlank()) Color.TRANSPARENT else player.color.asColorRgb()
+    }
+    val hasColor = player.color.isNotBlank() && (colorRgb != Color.TRANSPARENT)
+    val isTeamName = player.color.isNotBlank() && (colorRgb == Color.TRANSPARENT)
+
+    val favoriteColor = remember(player.favoriteColorsForGame) {
+        player.favoriteColorsForGame.firstOrNull().orEmpty()
+    }
+    val favoriteColorRgb = remember(favoriteColor) {
+        if (favoriteColor.isBlank()) Color.TRANSPARENT else favoriteColor.asColorRgb()
+    }
+    val showFavoriteColor = player.color.isBlank() && (favoriteColorRgb != Color.TRANSPARENT)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onPickColorOrTeam)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (hasColor) {
+            ColorBox(
+                colorRgb = colorRgb,
+                size = ColorBoxDefaults.sizeMedium,
+                modifier = Modifier.clickable(onClick = onClearColor),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.remove_circle_24px),
+                    contentDescription = stringResource(R.string.remove),
+                    tint = it,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+        } else if (isTeamName) {
+            IconButton(
+                onClick = onClearColor,
+                modifier = Modifier
+                    .padding(ColorBoxDefaults.padding)
+                    .size(ColorBoxDefaults.sizeMedium),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.remove_circle_24px),
+                    contentDescription = stringResource(R.string.remove),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+        } else {
+            Spacer(modifier = Modifier.width(56.dp))
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = player.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (player.username.isNotBlank()) {
+                Text(
+                    text = player.username,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isTeamName) {
+                Text(
+                    text = player.color,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        if (showFavoriteColor) {
+            ColorBox(
+                colorRgb = favoriteColorRgb,
+                size = ColorBoxDefaults.sizeMedium,
+                modifier = Modifier.clickable { onSelectFavoriteColor(favoriteColor) },
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+
+        IconButton(onClick = onPickColorOrTeam) {
+            Icon(
+                painter = painterResource(
+                    if (useColorPicker) R.drawable.color_24px
+                    else R.drawable.team,
+                ),
+                contentDescription = stringResource(R.string.team_color),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun NewPlayPlayerColorsScreenPreview() {
+    BggAppTheme {
+        NewPlayPlayerColorsScreen(
+            players = listOf(
+                NewPlayPlayer(
+                    name = "Alice",
+                    username = "alice123",
+                    color = "Red",
+                ),
+                NewPlayPlayer(
+                    name = "Bob",
+                    username = "",
+                    color = "",
+                ),
+                NewPlayPlayer(
+                    name = "Charlie",
+                    username = "charlie_g",
+                    color = "Yetis",
+                ),
+            ),
+            useColorPicker = true,
+            onClearColor = {},
+            onSelectFavoriteColor = { _, _ -> },
+            onPickColorOrTeam = { _, _ -> },
+            onNextClicked = {},
+        )
     }
 }

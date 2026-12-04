@@ -48,7 +48,7 @@ class GameCollectionRepository(
 ) {
     private val prefs: SharedPreferences by lazy { context.preferences() }
 
-    fun resetCollectionItems() {
+    fun requestFullSync() {
         SyncPrefs.getPrefs(context).clearCollection()
         SyncCollectionWorker.requestSync(context)
     }
@@ -229,9 +229,11 @@ class GameCollectionRepository(
         var candidate: CollectionItemWithGameEntity? = null
         if (itemForInsert.collectionId != INVALID_ID) {
             candidate = collectionDao.load(itemForInsert.collectionId)
+            Timber.i("Found an UPDATE candidate for collection item '${itemForInsert.collectionName}' (${itemForInsert.collectionId}) by collection ID")
         }
         if (candidate == null) {
             candidate = collectionDao.loadForGame(itemForInsert.gameId).find { it.item.collectionId == INVALID_ID }
+            Timber.i("Found an UPDATE candidate for collection item '${itemForInsert.collectionName}' (${itemForInsert.collectionId}) by game ID")
         }
 
         // upsert the collection item
@@ -337,11 +339,13 @@ class GameCollectionRepository(
 
     private suspend fun delete(gameId: Int, protectedCollectionIds: List<Int>) = withContext(Dispatchers.IO) {
         var deleteCount = 0
-        val items = collectionDao.loadForGame(gameId)
-        items.forEach { item ->
-            if (!protectedCollectionIds.contains(item.item.collectionId)) {
-                deleteCount += collectionDao.delete(item.item.internalId)
-                Timber.i("Deleted collection item ${item.item.collectionName} [${item.item.collectionId}]")
+        val allItems = collectionDao.loadForGame(gameId)
+        val items = allItems.filter { it.item.collectionId !in protectedCollectionIds }
+        Timber.i("Found %,d collection item(s) for game '%s' to delete", items.size, gameId)
+        items.forEach { gameWithItem ->
+            if (!protectedCollectionIds.contains(gameWithItem.item.collectionId)) {
+                deleteCount += collectionDao.delete(gameWithItem.item.internalId)
+                Timber.i("Deleted collection item ${gameWithItem.item.collectionName} (${gameWithItem.item.collectionId}) [${gameWithItem.item.internalId}] by game ID $gameId")
             }
         }
         Timber.i("Removed %,d collection item(s) for game '%s'", deleteCount, gameId)
@@ -351,6 +355,8 @@ class GameCollectionRepository(
 
     suspend fun loadInventoryLocation() =
         withContext(Dispatchers.IO) { collectionDao.loadInventoryLocation().filterNot { it.isBlank() } }
+
+    suspend fun loadItemsPendingUpload(gameId: Int) = withContext(Dispatchers.IO) { collectionDao.loadItemsPendingUpload(gameId).map { it.mapToModel() } }
 
     suspend fun loadItemsPendingDeletion() = withContext(Dispatchers.IO) { collectionDao.loadItemsPendingDeletion().map { it.mapToModel() } }
 
@@ -498,18 +504,19 @@ class GameCollectionRepository(
 
     suspend fun addCollectionItem(
         gameId: Int,
-        statuses: List<String>,
+        statuses: Set<CollectionStatus>,
         wishListPriority: Int,
         timestamp: Long = System.currentTimeMillis()
     ) = withContext(Dispatchers.IO) {
         gameDao.loadGame(gameId)?.let { entity ->
-            entity.game?.let {
-                val collectionItemForInsert = withContext(Dispatchers.Default) { it.mapForInsert(statuses, wishListPriority, timestamp) }
+            entity.game?.let { game ->
+                val statusList = statuses.mapNotNull { it.mapToDatabase() }.toList()
+                val collectionItemForInsert = withContext(Dispatchers.Default) { game.mapForInsert(statusList, wishListPriority, timestamp) }
                 val internalId = collectionDao.insert(collectionItemForInsert)
                 if (internalId == INVALID_ID.toLong()) {
-                    Timber.d("Collection item for game '${it.gameName}` ($gameId) not added")
+                    Timber.d("Collection item for game '${game.gameName}` ($gameId) not added")
                 } else {
-                    Timber.d("Collection item added for game '${it.gameName}` ($gameId) [$internalId]")
+                    Timber.d("Collection item added for game '${game.gameName}` ($gameId) [$internalId]")
                     enqueueUploadRequest(gameId)
                 }
             }
@@ -548,12 +555,12 @@ class GameCollectionRepository(
         statusWishlistPriority: Int = WISHLIST_PRIORITY_UNKNOWN,
     ): Int = withContext(Dispatchers.IO) {
         val priority = if (status.contains(CollectionStatus.Wishlist))
-            statusWishlistPriority.coerceIn(1..5)
+            statusWishlistPriority.takeIf { statusWishlistPriority in 1..5 } ?: 3 // Like to have
         else null
         val entity = CollectionStatusEntity(
             internalId = internalId,
             statusOwn = status.contains(CollectionStatus.Own),
-            statusPreviouslyOwned = status.contains(CollectionStatus.Own),
+            statusPreviouslyOwned = status.contains(CollectionStatus.PreviouslyOwned),
             statusForTrade = status.contains(CollectionStatus.ForTrade),
             statusWant = status.contains(CollectionStatus.WantInTrade),
             statusWantToPlay = status.contains(CollectionStatus.WantToPlay),
@@ -561,37 +568,6 @@ class GameCollectionRepository(
             statusWishlist = status.contains(CollectionStatus.Wishlist),
             statusWishlistPriority = priority,
             statusPreordered = status.contains(CollectionStatus.Preordered),
-            statusDirtyTimestamp = System.currentTimeMillis(),
-        )
-        collectionDao.updateStatuses(entity)
-    }
-
-    suspend fun updateStatus(
-        internalId: Long,
-        statusOwn: Boolean = false,
-        statusPreordered: Boolean = false,
-        statusPreviouslyOwned: Boolean = false,
-        statusForTrade: Boolean = false,
-        statusWant: Boolean = false,
-        statusWantToPlay: Boolean = false,
-        statusWantToBuy: Boolean = false,
-        statusWishlist: Boolean = false,
-        statusWishlistPriority: Int = WISHLIST_PRIORITY_UNKNOWN,
-    ): Int = withContext(Dispatchers.IO) {
-        val priority = if (statusWishlist)
-            statusWishlistPriority.coerceIn(1..5)
-        else null
-        val entity = CollectionStatusEntity(
-            internalId = internalId,
-            statusOwn = statusOwn,
-            statusPreviouslyOwned = statusPreviouslyOwned,
-            statusForTrade = statusForTrade,
-            statusWant = statusWant,
-            statusWantToPlay = statusWantToPlay,
-            statusWantToBuy = statusWantToBuy,
-            statusWishlist = statusWishlist,
-            statusWishlistPriority = priority,
-            statusPreordered = statusPreordered,
             statusDirtyTimestamp = System.currentTimeMillis(),
         )
         collectionDao.updateStatuses(entity)
@@ -633,14 +609,43 @@ class GameCollectionRepository(
         collectionDao.deleteUnupdatedItems(timestamp)
     }
 
-    fun enqueueUploadRequest(gameId: Int) {
-        WorkManager.getInstance(context).enqueue(CollectionUploadWorker.buildRequest(context, gameId))
+    // Request that any pending changes to the [gameId]'s
+
+    /**
+     * Request that any pending changes to the [gameId] be uploaded. If an upload is already in progress, the request will be run after the current one completes, regardless of its success.
+     * An invalid [gameId] requests all pending changes be uploaded. If an upload is already in progress, it will be replaced.
+     */
+    fun enqueueUploadRequest(gameId: Int = INVALID_ID) {
+        Timber.i("Requesting collection upload for game ID=$gameId")
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            CollectionUploadWorker.UNIQUE_WORK_NAME,
+            if (gameId == INVALID_ID) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE,
+            CollectionUploadWorker.buildRequest(context, gameId, buildTag(gameId))
+        )
     }
 
-    fun enqueueRefreshRequest(workName: String) {
+    /**
+     * Request that any pending changes to the collection be uploaded, followed by a "quick" download.
+     */
+    fun enqueueRefreshRequest() {
+        Timber.i("Requesting collection refresh")
+        val tag = buildTag()
         WorkManager.getInstance(context)
-            .beginUniqueWork(workName, ExistingWorkPolicy.KEEP, CollectionUploadWorker.buildRequest(context))
-            .then(SyncCollectionWorker.buildQuickRequest(context))
+            .beginUniqueWork(
+                CollectionUploadWorker.UNIQUE_WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                CollectionUploadWorker.buildRequest(context, tag = tag)
+            )
+            .then(SyncCollectionWorker.buildQuickRequest(context, tag))
             .enqueue()
     }
+
+    /***
+     * Returns a LiveData of the work infos for the specified [gameId], or all games if [gameId] is invalid.
+     */
+    fun getWorkInfosLiveData(context: Context, gameId: Int = INVALID_ID) =
+        WorkManager.getInstance(context).getWorkInfosByTagLiveData(buildTag(gameId))
+
+    private fun buildTag(gameId: Int = INVALID_ID): String = if (gameId == INVALID_ID) "ALL" else "GAME:$gameId"
+
 }

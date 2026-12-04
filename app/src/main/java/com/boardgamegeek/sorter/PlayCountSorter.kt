@@ -4,16 +4,15 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 import java.text.NumberFormat
 
 class PlayCountSorter(context: Context) : CollectionSorter(context) {
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_play_count_asc
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayCountAscending
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_play_count_desc
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayCountDescending
 
     override val descriptionResId: Int
         @StringRes

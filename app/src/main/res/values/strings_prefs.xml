@@ -27,6 +27,7 @@
 	<string name="pref_log_player_new">New</string>
 	<string name="pref_log_player_win">Win</string>
 	<string name="pref_stats">Stats</string>
+	<string name="pref_stats_play_settings">Play stats settings</string>
 	<string name="pref_log_stats_incomplete">Include incomplete plays</string>
 	<string name="pref_log_stats_expansions">Include board game expansions</string>
 	<string name="pref_log_stats_accessories">Include board game accessories</string>
@@ -52,17 +53,16 @@
 	<string name="pref_data_summary">Manipulate the data stored on this device</string>
 	<string name="pref_sync_clear">Clear local data</string>
 	<string name="pref_sync_clear_pos">Clear</string>
-	<string name="pref_sync_clear_info_message">Are you sure you want to clear all synchronized information? NOTE: This operation can\'t be reversed, but you can always re-sync.</string>
 	<string name="pref_sync_reset_collection">Re-sync entire collection</string>
 	<string name="pref_sync_re_sync_plays">Re-sync all plays</string>
 	<string name="pref_sync_reset_buddies">Re-sync GeekBuddies</string>
 	<string name="pref_sync_reset_pos">Re-sync</string>
-	<string name="pref_sync_reset_collection_info_message">This will force a complete sync on collection data. Normally only recently modified collection items are synced. This may take a while, but it is recommended if all collection items aren\'t appearing.</string>
-	<string name="pref_sync_re_sync_plays_info_message">This will force a complete sync on all play data. (Normally only recent plays are synced.) This may take a while, but it is recommended if all plays aren\'t appearing.</string>
-	<string name="pref_sync_reset_buddies_info_message">This will delete all GeekBuddies, then force a complete sync. This may take a while, but it is recommended if all GeekBuddies aren\'t appearing.</string>
+	<string name="pref_sync_reset_collection_info_message">This will force a complete sync on collection data. Normally only recently modified collection items are synced. This may take a while, but it is recommended if all collection items aren’t appearing.</string>
+	<string name="pref_sync_re_sync_plays_info_message">This will force a complete sync on all play data. (Normally only recent plays are synced.) This may take a while, but it is recommended if all plays aren’t appearing.</string>
+	<string name="pref_sync_reset_buddies_info_message">This will delete all GeekBuddies, then force a complete sync. This may take a while, but it is recommended if all GeekBuddies aren’t appearing.</string>
 	<string name="pref_list_empty">&lt;None&gt;</string>
 	<string name="pref_advanced">Advanced</string>
-	<string name="pref_advanced_summary">Settings you probably shouldn\'t touch</string>
+	<string name="pref_advanced_summary">Settings you probably shouldn’t touch</string>
 	<string name="pref_advanced_forum_dates">Absolute dates in forums</string>
 	<string name="pref_advanced_forum_dates_off">Show relative times for all dates associated with forums (when the time is recent)</string>
 	<string name="pref_advanced_forum_dates_on">Always show absolute date/time for all dates associated with forums</string>
@@ -70,7 +70,7 @@
 	<string name="pref_advanced_haptic_feedback_summary">The number pad vibrates when a key is pressed.</string>
 	<string name="pref_about">About</string>
 	<string name="pref_about_summary">Info about the app\'s creation</string>
-	<string name="pref_about_version">Version</string>
+	<string name="pref_about_version">Version %s</string>
 	<string name="pref_change_log">Release notes</string>
 	<string name="pref_about_authors">Authors</string>
 	<string name="pref_about_licenses">Open source licenses</string>
@@ -78,7 +78,6 @@
 	<string name="pref_about_contact_us_summary" translatable="false">bgg4android@gmail.com</string>
 	<string name="pref_feedback_title">Feedback</string>
 	<string name="pref_about_privacy_policy">Privacy Policy</string>
-	<string name="pref_about_trello_board">Trello Board</string>
 	<string name="pref_about_bgg_guild">BGG for Android Guild</string>
 	<string name="pref_about_powered_by_bgg">Powered by BGG</string>
 

@@ -1,26 +1,38 @@
 package com.boardgamegeek.ui.dialog
 
-import androidx.fragment.app.activityViewModels
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import com.boardgamegeek.R
-import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
-import dagger.hilt.android.AndroidEntryPoint
+import com.boardgamegeek.extensions.asColorRgb
+import android.graphics.Color as AndroidColor
 
-@AndroidEntryPoint
-class NewPlayerScoreNumberPadDialogFragment : NumberPadDialogFragment() {
-    private val viewModel by activityViewModels<NewPlayViewModel>()
-
-    override fun done(output: Double, requestCode: Int, requestKey: String) {
-        viewModel.addScoreToPlayer(requestKey, output)
+@Composable
+fun NewPlayerScoreNumberPadDialog(
+    playerId: String,
+    initialValue: String,
+    onDismissRequest: () -> Unit,
+    onScoreEntered: (playerId: String, score: Double) -> Unit,
+    modifier: Modifier = Modifier,
+    colorDescription: String? = null,
+    subtitle: String? = null,
+) {
+    val headerColor = remember(colorDescription) {
+        val colorInt = colorDescription.asColorRgb()
+        if (colorInt != AndroidColor.TRANSPARENT) Color(colorInt) else null
     }
 
-    companion object {
-        fun newInstance(
-            playerId: String,
-            initialValue: String,
-            colorDescription: String? = null,
-            subtitle: String? = null,
-        ) = NewPlayerScoreNumberPadDialogFragment().apply {
-            arguments = createBundle(0, R.string.score, initialValue, colorDescription, subtitle, requestKey = playerId)
-        }
-    }
+    NumberPadDialog(
+        title = stringResource(R.string.score),
+        subtitle = subtitle,
+        headerColor = headerColor,
+        initialValue = initialValue,
+        onDismissRequest = onDismissRequest,
+        onDone = { score ->
+            onScoreEntered(playerId, score)
+        },
+        modifier = modifier,
+    )
 }

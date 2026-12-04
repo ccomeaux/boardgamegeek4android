@@ -6,17 +6,48 @@ import android.accounts.AccountManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.inputmethod.EditorInfo
-import androidx.activity.addCallback
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.os.bundleOf
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
 import com.boardgamegeek.auth.Authenticator
-import com.boardgamegeek.databinding.ActivityLoginBinding
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.AuthToken
+import com.boardgamegeek.ui.compose.BggLoadingIndicator
+import com.boardgamegeek.ui.theme.BggAppTheme
 import com.boardgamegeek.ui.viewmodel.LoginViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
@@ -25,204 +56,270 @@ import timber.log.Timber
  * Activity which displays a login screen to the user, offering registration as well.
  */
 @AndroidEntryPoint
-class LoginActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityLoginBinding
-    private val viewModel by viewModels<LoginViewModel>()
+class LoginActivity : BaseActivity() {
     private var accountAuthenticatorResponse: AccountAuthenticatorResponse? = null
+    private var resultBundle: Bundle? = null
 
-    private var username: String? = null
-    private var password: String? = null
-
-    private lateinit var accountManager: AccountManager
     private var isRequestingNewAccount = false
-    private var isAuthenticating = false
+    private var passwordForAccountCreation: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        onBackPressedDispatcher.addCallback(this) {
-            if (isAuthenticating) viewModel.cancel() else finish()
-        }
-
         accountAuthenticatorResponse = intent.getParcelableCompat(AccountManager.KEY_ACCOUNT_AUTHENTICATOR_RESPONSE)
         accountAuthenticatorResponse?.onRequestContinued()
 
-        binding = ActivityLoginBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        val initialUsername = intent.getStringExtra(EXTRA_USERNAME)
+        isRequestingNewAccount = initialUsername == null
 
-        accountManager = AccountManager.get(this)
-        username = intent.getStringExtra(KEY_USERNAME)
-        isRequestingNewAccount = username == null
+        setContent {
+            val viewModel by viewModels<LoginViewModel>()
 
-        binding.usernameView.setText(username)
-        binding.usernameView.isEnabled = isRequestingNewAccount
-        if (isRequestingNewAccount) {
-            binding.usernameView.requestFocus()
-        } else {
-            binding.passwordView.requestFocus()
-        }
-        binding.passwordView.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == R.integer.login_action_id || actionId == EditorInfo.IME_NULL) {
-                attemptLogin()
-                return@setOnEditorActionListener true
+            val isAuthenticating by viewModel.isAuthenticating.observeAsState(false)
+            val authenticationResult by viewModel.authenticationResult.observeAsState()
+
+            var usernameError by remember { mutableStateOf<String?>(null) }
+            var passwordError by remember { mutableStateOf<String?>(null) }
+            var loginAttempted by remember { mutableStateOf(false) }
+
+            LaunchedEffect(authenticationResult, isAuthenticating) {
+                authenticationResult?.let {
+                    finishAuthentication(it)
+                } ?: if (loginAttempted && !isAuthenticating) {
+                    passwordError = getString(R.string.error_incorrect_password)
+                } else {
+                    // do nothing?
+                }
             }
-            false
-        }
-        binding.signInButton.setOnClickListener {
-            attemptLogin()
-        }
 
-        viewModel.isAuthenticating.observe(this) {
-            isAuthenticating = it ?: false
-            showProgress(isAuthenticating)
-        }
+            BackHandler(enabled = isAuthenticating) {
+                viewModel.cancel()
+            }
 
-        viewModel.authenticationResult.observe(this) {
-            if (it == null) {
-                binding.passwordContainer.error = getString(R.string.error_incorrect_password)
-                binding.passwordView.requestFocus()
+            BggAppTheme {
+                LoginScreen(
+                    initialUsername = initialUsername,
+                    isRequestingNewAccount = isRequestingNewAccount,
+                    isAuthenticating = isAuthenticating,
+                    usernameError = usernameError,
+                    passwordError = passwordError,
+                    onLogin = { u, p ->
+                        usernameError = null
+                        passwordError = null
+                        if (u.isBlank()) {
+                            usernameError = getString(R.string.error_field_required)
+                        } else if (p.isEmpty()) {
+                            passwordError = getString(R.string.error_field_required)
+                        } else {
+                            passwordForAccountCreation = p
+                            loginAttempted = true
+                            viewModel.login(u, p)
+                        }
+                    }
+                )
+            }
+        }
+    }
+
+    override fun finish() {
+        if (accountAuthenticatorResponse != null) {
+            if (resultBundle != null) {
+                accountAuthenticatorResponse?.onResult(resultBundle)
             } else {
-                createAccount(it)
+                accountAuthenticatorResponse?.onError(
+                    AccountManager.ERROR_CODE_CANCELED,
+                    "canceled"
+                )
             }
+            accountAuthenticatorResponse = null
         }
+        super.finish()
     }
 
-    /**
-     * Attempts to sign in or register the account specified by the login form. If there are form errors (invalid email,
-     * missing fields, etc.), the errors are presented and no actual login attempt is made.
-     */
-    private fun attemptLogin() {
-        if (isAuthenticating) {
-            return
-        }
-
-        // Reset errors.
-        binding.usernameContainer.error = null
-        binding.passwordContainer.error = null
-
-        // Store values at the time of the login attempt.
-        if (isRequestingNewAccount) {
-            username = binding.usernameView.text.toString().trim()
-        }
-        password = binding.passwordView.text.toString()
-        val focusView = when {
-            username.isNullOrBlank() -> {
-                binding.usernameContainer.error = getString(R.string.error_field_required)
-                binding.usernameView
-            }
-            password.isNullOrEmpty() -> {
-                binding.passwordContainer.error = getString(R.string.error_field_required)
-                binding.passwordView
-            }
-            else -> null
-        }
-        if (focusView != null) {
-            // There was an error; don't attempt login and focus the first form field with an error.
-            focusView.requestFocus()
-        } else {
-            // Show a progress spinner, and kick off a background task to perform the user login attempt.
-            binding.loginStatusMessageView.setText(R.string.login_progress_signing_in)
-            showProgress(true)
-            viewModel.login(username, password)
-        }
-    }
-
-    /**
-     * Shows the progress UI and hides the login form.
-     */
-    private fun showProgress(show: Boolean) {
-        binding.loginStatusView.fade(show)
-        binding.loginFormView.fade(!show)
-    }
-
-    private fun createAccount(authToken: AuthToken) {
-        Timber.i("Creating account")
-        if (authToken.username == null) {
-            Timber.w("Username is null")
-            binding.passwordContainer.error = getString(R.string.error_null_username)
-            return
-        }
+    private fun finishAuthentication(authToken: AuthToken) {
+        val accountManager = AccountManager.get(this)
         val account = Account(authToken.username, Authenticator.ACCOUNT_TYPE)
         try {
             accountManager.setAuthToken(account, Authenticator.AUTH_TOKEN_TYPE, authToken.token)
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
+            // TODO handle all of the errors
             AlertDialog.Builder(this)
                 .setTitle(R.string.title_error)
                 .setMessage(R.string.error_account_set_auth_token_security_exception)
                 .show()
             return
         }
-        val userData = bundleOf(Authenticator.KEY_AUTH_TOKEN_EXPIRY to authToken.expiry.toString())
         if (isRequestingNewAccount) {
             try {
-                var success = accountManager.addAccountExplicitly(account, password, userData)
+                val userData = Bundle().apply {
+                    putString(Authenticator.KEY_AUTH_TOKEN_EXPIRY, authToken.expiry.toString())
+                }
+                var success = accountManager.addAccountExplicitly(account, passwordForAccountCreation, userData)
                 if (!success) {
                     Authenticator.removeAccounts(applicationContext)
-                    success = accountManager.addAccountExplicitly(account, password, userData)
+                    success = accountManager.addAccountExplicitly(account, passwordForAccountCreation, userData)
                 }
                 if (!success) {
                     val accounts = accountManager.getAccountsByType(Authenticator.ACCOUNT_TYPE)
                     when {
                         accounts.isEmpty() -> {
                             Timber.v("no account!")
-                            binding.passwordContainer.error = getString(R.string.error_account_list_zero)
                             return
                         }
                         accounts.size != 1 -> {
                             Timber.w("multiple accounts!")
-                            binding.passwordContainer.error = getString(R.string.error_account_list_multiple, Authenticator.ACCOUNT_TYPE)
                             return
                         }
                         else -> {
                             val existingAccount = accounts[0]
                             when {
-                                existingAccount == null -> {
-                                    binding.passwordContainer.error = getString(R.string.error_account_list_zero)
-                                    return
-                                }
-                                existingAccount.name != account.name -> {
-                                    binding.passwordContainer.error =
-                                        getString(R.string.error_account_name_mismatch, existingAccount.name, account.name)
-                                    return
-                                }
-                                else -> {
-                                    accountManager.setPassword(account, password)
-                                }
+                                existingAccount == null -> return
+                                existingAccount.name != account.name -> return
+                                else -> accountManager.setPassword(account, passwordForAccountCreation)
                             }
                         }
                     }
                 }
             } catch (e: Exception) {
-                binding.passwordContainer.error = e.localizedMessage
+                Timber.e(e, "Error adding account")
                 return
             }
         } else {
-            accountManager.setPassword(account, password)
+            accountManager.setPassword(account, passwordForAccountCreation)
         }
-        val extras = bundleOf(
-            AccountManager.KEY_ACCOUNT_NAME to authToken.username,
-            AccountManager.KEY_ACCOUNT_TYPE to Authenticator.ACCOUNT_TYPE
-        )
+        if (authToken.username.isNotBlank()) {
+            preferences()[AccountPreferences.KEY_USERNAME] = authToken.username
+        } else {
+            Timber.w("Username is null")
+        }
+        val extras = Bundle().apply {
+            putString(AccountManager.KEY_ACCOUNT_NAME, authToken.username)
+            putString(AccountManager.KEY_ACCOUNT_TYPE, Authenticator.ACCOUNT_TYPE)
+        }
+        resultBundle = extras
         setResult(RESULT_OK, Intent().putExtras(extras))
-        accountAuthenticatorResponse?.let {
-            // send the result bundle back if set, otherwise send an error.
-            it.onResult(extras)
-            accountAuthenticatorResponse = null
-        }
-        preferences()[AccountPreferences.KEY_USERNAME] = authToken.username
-
         finish()
     }
 
     companion object {
-        private const val KEY_USERNAME = "USERNAME"
+        private const val EXTRA_USERNAME = "USERNAME"
 
         fun createIntentBundle(context: Context, response: AccountAuthenticatorResponse?, accountName: String?): Bundle {
             val intent = context.intentFor<LoginActivity>(
-                KEY_USERNAME to accountName,
+                EXTRA_USERNAME to accountName,
                 AccountManager.KEY_ACCOUNT_AUTHENTICATOR_RESPONSE to response
             )
-            return bundleOf(AccountManager.KEY_INTENT to intent)
+            return Bundle().apply {
+                putParcelable(AccountManager.KEY_INTENT, intent)
+            }
         }
+    }
+}
+
+@Composable
+private fun LoginScreen(
+    initialUsername: String?,
+    isRequestingNewAccount: Boolean,
+    isAuthenticating: Boolean,
+    onLogin: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
+    usernameError: String? = null,
+    passwordError: String? = null,
+) {
+    var username by remember { mutableStateOf(initialUsername ?: "") }
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp), // M3 ExtraLarge shape
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 6.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                stringResource(R.string.title_login),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            AnimatedContent(isAuthenticating) { isAuthenticating ->
+                if (isAuthenticating) {
+                    Box {
+                        Column(
+                            modifier = Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            BggLoadingIndicator()
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = stringResource(R.string.login_progress_signing_in),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        OutlinedTextField(
+                            value = username,
+                            onValueChange = { if (isRequestingNewAccount) username = it },
+                            label = { Text(stringResource(R.string.prompt_username)) },
+                            enabled = isRequestingNewAccount,
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = usernameError != null,
+                            supportingText = usernameError?.let { { Text(it) } },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text(stringResource(R.string.prompt_password)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = passwordError != null,
+                            supportingText = passwordError?.let { { Text(it) } },
+                            singleLine = true,
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { onLogin(username, password) }),
+                            trailingIcon = {
+                                val image =
+                                    if (passwordVisible) painterResource(R.drawable.visibility_24px) else painterResource(R.drawable.visibility_off_24px)
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(painter = image, contentDescription = null)
+                                }
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = { onLogin(username, password) },
+                        ) {
+                            Text(stringResource(R.string.action_sign_in))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun LoginScreenPreview() {
+    BggAppTheme {
+        LoginScreen(
+            initialUsername = "Username",
+            isRequestingNewAccount = true,
+            isAuthenticating = false,
+            onLogin = { _, _ -> }
+        )
     }
 }

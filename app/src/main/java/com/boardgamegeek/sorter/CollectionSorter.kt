@@ -3,6 +3,7 @@ package com.boardgamegeek.sorter
 import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 
 abstract class CollectionSorter(protected val context: Context) {
     @get:StringRes
@@ -11,17 +12,9 @@ abstract class CollectionSorter(protected val context: Context) {
     val description: String
         get() = context.getString(descriptionResId)
 
-    @get:StringRes
-    protected abstract val ascendingSortTypeResId: Int
+    abstract val ascendingSortType: CollectionViewSortType
 
-    @get:StringRes
-    protected abstract val descendingSortTypeResId: Int
-
-    val ascendingSortType: Int
-        get() = context.getString(ascendingSortTypeResId).toIntOrNull() ?: CollectionSorterFactory.TYPE_DEFAULT
-
-    val descendingSortType: Int
-        get() = context.getString(descendingSortTypeResId).toIntOrNull() ?: CollectionSorterFactory.TYPE_DEFAULT
+    abstract val descendingSortType: CollectionViewSortType
 
     fun getType(direction: Boolean) = if (direction) descendingSortType else ascendingSortType
 
@@ -31,14 +24,14 @@ abstract class CollectionSorter(protected val context: Context) {
 
     fun sort(items: Iterable<CollectionItem>, direction: Boolean) = if (direction) sortDescending(items) else sortAscending(items)
 
-    open fun getHeaderText(item: CollectionItem): String = ""
+    open fun getHeaderText(item: CollectionItem): String? = null
 
     /**
      * Gets the detail text to display on each row.
      */
     open fun getDisplayInfo(item: CollectionItem) = getHeaderText(item)
 
-    open fun getRating(item: CollectionItem): Double = 0.0
+    open fun getRating(item: CollectionItem): Double? = null
 
     open fun getRatingText(item: CollectionItem) = ""
 

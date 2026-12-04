@@ -4,17 +4,16 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 
 class WishlistPrioritySorter(context: Context) : CollectionSorter(context) {
     private val priorityDescriptions = context.resources.getStringArray(R.array.wishlist_priority)
 
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_wishlist_priority
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.WishlistPriorityAscending
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_wishlist_priority_desc
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.WishlistPriorityDescending
 
     override val descriptionResId: Int
         @StringRes

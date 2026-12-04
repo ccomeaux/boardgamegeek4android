@@ -1,18 +1,19 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
-class AcquiredFromFilter(context: Context) : CollectionTextFilter(context) {
-    override val typeResourceId = R.string.collection_filter_type_acquired_from
+class AcquiredFromFilter : CollectionTextFilter() {
+    override val type = CollectionViewFilterType.AcquiredFrom
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_shopping_cart_24
+        get() = R.drawable.shopping_cart_24px
 
-    override fun chipText() = chipText(context.getString(R.string.from))
+    override fun chipText(resources: Resources) = chipText(resources.getString(R.string.from))
 
-    override fun description() = description(context.getString(R.string.acquired_from))
+    override fun description(resources: Resources) = description(resources, resources.getString(R.string.acquired_from))
 
     override fun filter(item: CollectionItem) = filterByText(item.acquiredFrom)
 }

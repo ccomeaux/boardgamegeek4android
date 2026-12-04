@@ -8,6 +8,7 @@ import com.boardgamegeek.extensions.toMillis
 import com.boardgamegeek.io.BggService
 import com.boardgamegeek.io.model.GameRemote
 import com.boardgamegeek.model.*
+import com.boardgamegeek.util.XmlApiMarkupConverter
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -50,12 +51,12 @@ fun GameRankEntity.mapToFamily(): GameFamily? {
     else null
 }
 
-fun GameRemote.mapToRatingModel(): GameComments {
+fun GameRemote.mapToRatingModel(markupConverter: XmlApiMarkupConverter): GameComments {
     val list = comments.comments.map {
         GameComment(
             username = it.username,
             rating = it.rating.toDoubleOrNull() ?: Game.UNRATED,
-            comment = it.value,
+            comment = markupConverter.toHtml(it.value, prewrap = false),
         )
     }
     return GameComments(this.comments.totalitems, list)
@@ -92,7 +93,7 @@ fun GameEntity.mapToModel(lastPlayDate: String?): Game {
         numberOfComments = numberOfComments ?: 0,
         numberOfUsersWeighting = numberOfUsersWeighting ?: 0,
         averageWeight = averageWeight ?: Game.UNWEIGHTED,
-        overallRank = gameRank ?: GameSubtype.RANK_UNKNOWN,
+        overallRank = gameRank ?: Game.RANK_UNKNOWN,
         updatedPlays = updatedPlays ?: 0L,
         customPlayerSort = customPlayerSort ?: false,
         isFavorite = isStarred ?: false,
@@ -129,7 +130,6 @@ fun List<GameLanguagePollResultEntity>.mapToModel() = GameLanguagePoll(
 )
 
 fun GameSuggestedPlayerCountPollResultsEntity.mapToModel() = GamePlayerPollResults(
-    totalVotes = 0,
     playerCount = playerCount,
     bestVoteCount = bestVoteCount ?: 0,
     recommendedVoteCount = recommendedVoteCount ?: 0,
@@ -225,7 +225,7 @@ fun GameRemote.mapForUpsert(internalId: Long, updated: Long): GameForUpsert {
         maxPlayingTime = maxplaytime?.toIntOrNull(),
         minPlayingTime = minplaytime?.toIntOrNull(),
         minimumAge = minage?.toIntOrNull(),
-        gameRank = statistics?.ranks?.find { it.type == "subtype" }?.value?.toIntOrNull() ?: GameSubtype.RANK_UNKNOWN,
+        gameRank = statistics?.ranks?.find { it.type == "subtype" }?.value?.toIntOrNull() ?: Game.RANK_UNKNOWN,
         numberOfRatings = statistics?.usersrated?.toIntOrNull(),
         average = statistics?.average?.toDoubleOrNull(),
         bayesAverage = statistics?.bayesaverage?.toDoubleOrNull(),

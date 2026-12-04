@@ -1,18 +1,19 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
-class PrivateCommentFilter(context: Context) : CollectionTextFilter(context) {
-    override val typeResourceId = R.string.collection_filter_type_private_comment
+class PrivateCommentFilter : CollectionTextFilter() {
+    override val type = CollectionViewFilterType.PrivateComment
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_3p_24
+        get() = R.drawable.private_comment_24px
 
-    override fun chipText() = chipText("")
+    override fun chipText(resources: Resources) = super.chipText("")
 
-    override fun description() = description(context.getString(R.string.private_comment))
+    override fun description(resources: Resources) = super.description(resources, resources.getString(R.string.private_comment))
 
-    override fun filter(item: CollectionItem) = filterByText(item.privateComment)
+    override fun filter(item: CollectionItem) = super.filterByText(item.privateComment)
 }

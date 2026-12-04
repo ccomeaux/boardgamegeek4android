@@ -35,15 +35,15 @@ data class CollectionItem(
     val wantToPlay: Boolean = false,
     val wantToBuy: Boolean = false,
     val wishList: Boolean = false,
-    val wishListPriority: Int = WISHLIST_PRIORITY_UNKNOWN,
+    val wishListPriority: Int = WISHLIST_PRIORITY_UNKNOWN, // TODO replace with enum
     val preOrdered: Boolean = false,
     val lastModifiedDate: Long = 0L,
     val lastViewedDate: Long = 0L,
     val numberOfPlays: Int = 0,
     val pricePaidCurrency: String = "",
-    val pricePaid: Double = 0.0,
+    val pricePaid: Double? = null,
     val currentValueCurrency: String = "",
-    val currentValue: Double = 0.0,
+    val currentValue: Double? = null,
     val quantity: Int = 1,
     val acquisitionDate: Long = 0L,
     val acquiredFrom: String = "",
@@ -120,8 +120,8 @@ data class CollectionItem(
         return quantity > 1 ||
                 acquisitionDate > 0L ||
                 acquiredFrom.isNotBlank() ||
-                pricePaid > 0.0 ||
-                currentValue > 0.0 ||
+                pricePaid != null ||
+                currentValue != null ||
                 inventoryLocation.isNotBlank()
     }
 
@@ -206,11 +206,11 @@ data class CollectionItem(
         if (acquiredFrom.isNotBlank()) {
             sb.append(" ").append(context.getString(R.string.from)).append(" ").appendBold(acquiredFrom)
         }
-        if (pricePaid > 0.0) {
+         if (pricePaid != null) {
             sb.append(" ").append(context.getString(R.string.for_)).append(" ")
                 .appendBold(pricePaid.asMoney(pricePaidCurrency))
         }
-        if (currentValue > 0.0) {
+        if (currentValue != null) {
             sb.append(" (").append(context.getString(R.string.currently_worth)).append(" ")
                 .appendBold(currentValue.asMoney(currentValueCurrency)).append(")")
         }
@@ -235,7 +235,7 @@ data class CollectionItem(
 
     companion object {
         const val WISHLIST_PRIORITY_UNKNOWN = 0
-        const val RANK_UNKNOWN = GameSubtype.RANK_UNKNOWN
+        const val RANK_UNKNOWN = Game.RANK_UNKNOWN
         const val YEAR_UNKNOWN = Game.YEAR_UNKNOWN
         const val UNRATED = Game.UNRATED
         const val UNWEIGHTED = Game.UNWEIGHTED
@@ -279,7 +279,7 @@ data class CollectionItem(
 
         fun Iterable<CollectionItem>.filterRated() = filter { it.rating != UNRATED }
 
-        fun Iterable<CollectionItem>.filterUnrated() = filter { it.rating == UNRATED  }
+        fun Iterable<CollectionItem>.filterUnrated() = filter { it.rating == UNRATED }
 
         fun Iterable<CollectionItem>.filterUncommented() = filter { it.comment.isBlank() }
 

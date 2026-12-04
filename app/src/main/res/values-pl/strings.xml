@@ -196,7 +196,7 @@
 	<string name="title_delete_view">Usuń widok</string>
 	<string name="title_add_color">Dodaj kolor</string>
 	<string name="title_add_team_color">Dodaj drużynę/kolor</string>
-	<string name="title_backup">Kopia zapasowa</string>
+	<string name="title_data">Kopia zapasowa</string>
 	<string name="title_export">Eksport</string>
 	<string name="comment">Komentarz</string>
 	<string name="title_sort">Sortuj</string>
@@ -221,7 +221,6 @@
 	<string name="backup_description_game">Lista kolorów powiązana z każdą grą.</string>
 	<string name="backup_description_user">Ulubione kolory użytkowników, włączając GeekBuddies oraz graczy, z którymi grałeś.</string>
 	<string name="msg_shortcut_create">Wybierz grę do umieszczenie na ekranie głównym.</string>
-	<string name="msg_change_play_game">Wybierz grę do tej rozgrywki</string>
 	<string name="msg_missing_nickname">Musisz podać nazwę aby zaktualizować rozgrywki</string>
 	<string name="msg_updated_nickname">Imię Twojego GeekBuddy-ego zostało zmienione na \"%s\".</string>
 	<string name="msg_collection_view_name_in_use">Już istnieje widok kolekcji o tej nazwie. Zaktualizować istniejący widok czy utworzyć nowy?</string>
@@ -301,7 +300,6 @@
 	<string name="menu_refresh_on">Odśwież dnia…</string>
 	<string name="menu_discard_changes">Odrzuć zmiany</string>
 	<string name="menu_view_image">Pokaż obraz</string>
-	<string name="links">Linki</string>
 	<string name="link_geekbuddy_analysis">Analiza GeekBuddies</string>
 	<string name="menu_share">Udostępnij</string>
 	<string name="menu_sort">Sortuj</string>
@@ -386,6 +384,7 @@
 	<string name="sort_description">Posortowane wg %s</string>
 	<string name="filtered_by">Filtrowanie wg</string>
 	<string name="msg_player_deleted">Usunięto: %s.</string>
+	<string name="msg_log_play_no_game_id">Nie można zapisać rozgrywki bez ID gry.</string>
 	<string name="msg_logging_play">Zapisuję rozgrywkę…</string>
 	<string name="msg_saving_draft">Zapisuję wersję roboczą</string>
 	<string name="msg_play_added">Zapisano rozgrywkę</string>
@@ -500,8 +499,6 @@
 	<string name="want_parts_list">Lista chcianych częśći</string>
 	<string name="has_parts_list">Lista posiadanych części</string>
 	<string name="msg_colors_generated">Wygenerowano kolory!</string>
-	<string name="drawer_open">Otwórz menu nawigacyjne</string>
-	<string name="drawer_close">Zamknij menu nawigacyjne</string>
 	<string name="message_custom_player_order">Chcesz zostawić obecnie pozycje startowe czy je wyczyścić?</string>
 	<string name="play_stat_distinct_games">Różne gry</string>
 	<string name="title_win_skill">Biegłość</string>
@@ -524,7 +521,6 @@
 	<string name="play_stat_friendless_info">Miara tego jak dobrze rozegrałeś swoją kolekcję. Liczba ujemna wskazuje na różnicę między niezagranymi grami a posiadanymi Dimes (grami zagranymi 10+ razy).\n\nhttps://extstats.drfriendless.com/</string>
 	<string name="play_stat_cfm">Ciągły Wskaźnik Friendlessa (CFM)</string>
 	<string name="play_stat_cfm_info">Podobnie jak Wskaźnik Friendlessa, stanowi średnią liczbę rozgrywek (ale bez ulg dla gier niezagranych).\n\nhttps://extstats.drfriendless.com/</string>
-	<string name="game_h_index_prefix">Wskaźnik H-index dla gier<b>%s</b></string>
 	<string name="title_players_skill">Wzór na Biegłość</string>
 	<string name="player_skill_info">Mierzy współczynnik wygranych za pomocą wzoru:\n\n 100 × WagaWygranych / (gry "Do wygrania")\n\nWagaWygranych = \u2211(l_wygranych × l_graczy_w_grze)</string>
 	<string name="play_stat_fhm">Friendlessa Szczęście</string>
@@ -619,11 +615,6 @@
 		<item quantity="other">Usunięto %s kolorów</item>
 	</plurals>
 	<plurals name="plays" tools:ignore="MissingQuantity">
-		<item quantity="one">%s rozgrywka</item>
-		<item quantity="few">%s rozgrywki</item>
-		<item quantity="other">%s rozgrywek</item>
-	</plurals>
-	<plurals name="msg_plays_selected" tools:ignore="MissingQuantity">
 		<item quantity="one">%s rozgrywka</item>
 		<item quantity="few">%s rozgrywki</item>
 		<item quantity="other">%s rozgrywek</item>

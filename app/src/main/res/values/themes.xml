@@ -13,7 +13,6 @@
 		<item name="actionModeBackground">@color/primary</item>
 		<item name="actionBarTheme">@style/ThemeOverlay.MaterialComponents.Dark.ActionBar</item>
 		<item name="actionBarPopupTheme">@style/ThemeOverlay.MaterialComponents.Light</item>
-		<item name="bottomSheetDialogTheme">@style/ModalBottomSheetDialog</item>
  		<item name="android:windowFullscreen">false</item>
 
 		<!-- Explicitly disable edge-to-edge -->
@@ -27,35 +26,6 @@
 		<item name="android:fitsSystemWindows">true</item>
 	</style>
 
-	<style name="Theme.bgglight.Base" parent="@style/Theme.MaterialComponents.Light.NoActionBar"/>
-
-	<style name="Theme.bgglight.About">
-		<item name="drawerArrowStyle">@style/MyDrawerArrowStyle</item>
-		<item name="colorControlNormal">@android:color/white</item>
-	</style>
-
-	<style name="MyDrawerArrowStyle" parent="Widget.AppCompat.DrawerArrowToggle">
-		<item name="spinBars">false</item>
-		<item name="color">@android:color/white</item>
-	</style>
-
-	<style name="Theme.bgglight.Dialog" parent="@style/Theme.MaterialComponents.Light.Dialog">
-		<item name="android:windowNoTitle">false</item>
-		<item name="colorPrimary">@color/primary</item>
-		<item name="colorPrimaryDark">@color/primary_dark</item>
-		<item name="colorAccent">@color/accent</item>
-	</style>
-
-	<style name="Theme.bgglight.Dialog.Alert" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-		<item name="android:windowNoTitle">true</item>
-		<item name="colorPrimary">@color/primary</item>
-		<item name="colorPrimaryDark">@color/primary_dark</item>
-		<item name="colorAccent">@color/accent</item>
-		<item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.App.Title.Text</item>
-	</style>
-
-	<style name="Theme.bgglight.Dialog.NoTitle">
-		<item name="android:windowNoTitle">true</item>
-	</style>
+	<style name="Theme.bgglight.Base" parent="@style/Theme.Material3.DayNight.NoActionBar"/>
 
 </resources>

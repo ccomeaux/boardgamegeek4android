@@ -1,238 +1,273 @@
 package com.boardgamegeek.ui
 
-import android.annotation.SuppressLint
 import android.graphics.Color
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.MotionEvent
-import android.view.View
-import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.view.isInvisible
-import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import com.boardgamegeek.R
-import com.boardgamegeek.databinding.FragmentNewPlayPlayerSortBinding
-import com.boardgamegeek.databinding.RowNewPlayPlayerSortBinding
+import com.boardgamegeek.extensions.asColorRgb
 import com.boardgamegeek.model.NewPlayPlayer
-import com.boardgamegeek.extensions.*
-import com.boardgamegeek.ui.viewmodel.NewPlayViewModel
-import dagger.hilt.android.AndroidEntryPoint
-import kotlin.properties.Delegates
+import com.boardgamegeek.ui.compose.ColorBox
+import com.boardgamegeek.ui.compose.ColorBoxDefaults
+import com.boardgamegeek.ui.theme.BggAppTheme
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
-@AndroidEntryPoint
-class NewPlayPlayerSortFragment : Fragment() {
-    private var _binding: FragmentNewPlayPlayerSortBinding? = null
-    private val binding get() = _binding!!
-    private val viewModel by activityViewModels<NewPlayViewModel>()
-    private val adapter: PlayersAdapter by lazy { PlayersAdapter(viewModel, itemTouchHelper) }
-    private val itemTouchHelper by lazy {
-        ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
-            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                // swiping not supported
-            }
+@Composable
+fun NewPlayPlayerSortScreen(
+    players: List<NewPlayPlayer>,
+    onMovePlayer: (fromIndex: Int, toIndex: Int) -> Unit,
+    onPlayerClick: (index: Int) -> Unit,
+    onRandomizeAllClicked: () -> Unit,
+    onRandomizeStartClicked: () -> Unit,
+    onClearClicked: () -> Unit,
+    onNextClicked: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val lazyListState = rememberLazyListState()
+    val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        onMovePlayer(from.index, to.index)
+    }
+    val isDraggable = remember(players) {
+        players.isNotEmpty() && players.all { it.seat != null }
+    }
 
-            override fun onMove(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
-                return viewModel.movePlayer(viewHolder.bindingAdapterPosition, target.bindingAdapterPosition)
-            }
-
-            override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
-                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
-                    (viewHolder as? PlayersAdapter.PlayersViewHolder)?.onItemDragging()
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onRandomizeAllClicked,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.shuffle),
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.randomize_all))
                 }
-                super.onSelectedChanged(viewHolder, actionState)
-            }
 
-            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
-                (viewHolder as? PlayersAdapter.PlayersViewHolder)?.onItemClear()
-                super.clearView(recyclerView, viewHolder)
-            }
-        })
-    }
-
-    @Suppress("RedundantNullableReturnType")
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        _binding = FragmentNewPlayPlayerSortBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        binding.recyclerView.adapter = adapter
-
-        viewModel.addedPlayers.observe(viewLifecycleOwner) { players ->
-            if (players.all { it.seat != null }) {
-                adapter.players = players.sortedBy { it.seat }
-            } else {
-                adapter.players = players
-            }
-        }
-
-        binding.randomizeAllButton.setOnClickListener {
-            viewModel.randomizePlayers()
-        }
-        binding.randomizeStartButton.setOnClickListener {
-            viewModel.randomizeStartPlayer()
-        }
-        binding.clearButton.setOnClickListener {
-            viewModel.clearSortOrder()
-        }
-
-        binding.nextButton.setOnClickListener {
-            viewModel.finishPlayerSort()
-        }
-
-        itemTouchHelper.attachToRecyclerView(binding.recyclerView)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        (activity as? AppCompatActivity)?.supportActionBar?.setSubtitle(R.string.title_sort)
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
-    }
-
-    private class Diff(private val oldList: List<NewPlayPlayer>, private val newList: List<NewPlayPlayer>) : DiffUtil.Callback() {
-        override fun getOldListSize() = oldList.size
-
-        override fun getNewListSize() = newList.size
-
-        override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-            return oldList[oldItemPosition].id == newList[newItemPosition].id
-        }
-
-        override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-            return oldList[oldItemPosition] == newList[newItemPosition]
-        }
-    }
-
-    private class DraggingDiff(private val oldList: List<NewPlayPlayer>, private val newList: List<NewPlayPlayer>) : DiffUtil.Callback() {
-        override fun getOldListSize() = oldList.size
-
-        override fun getNewListSize() = newList.size
-
-        override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-            return oldList[oldItemPosition].id == newList[newItemPosition].id
-        }
-
-        override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-            return oldList[oldItemPosition].id == newList[newItemPosition].id
-        }
-    }
-
-    private class PlayersAdapter(private val viewModel: NewPlayViewModel, private val itemTouchHelper: ItemTouchHelper) :
-        RecyclerView.Adapter<PlayersAdapter.PlayersViewHolder>() {
-
-        var isDraggable = false
-        var isDragging = false
-
-        var players: List<NewPlayPlayer> by Delegates.observable(emptyList()) { _, oldValue, newValue ->
-            determineDraggability(newValue)
-            val diffCallback = if (isDragging) DraggingDiff(oldValue, newValue) else Diff(oldValue, newValue)
-            val diffResult = DiffUtil.calculateDiff(diffCallback)
-            diffResult.dispatchUpdatesTo(this)
-        }
-
-        private fun determineDraggability(newValue: List<NewPlayPlayer>) {
-            if (newValue.all { it.seat != null }) {
-                for (seat in 1..newValue.size + 1) {
-                    if (newValue.find { it.seat == seat } == null) {
-                        isDraggable = false
-                        break
-                    }
+                OutlinedButton(
+                    onClick = onRandomizeStartClicked,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.shuffle),
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.randomize_start))
                 }
-                isDraggable = true
-            } else isDraggable = false
-        }
 
-        init {
-            setHasStableIds(true)
-        }
-
-        override fun getItemCount() = players.size
-
-        override fun getItemId(position: Int): Long {
-            return players.getOrNull(position)?.id?.hashCode()?.toLong() ?: RecyclerView.NO_ID
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlayersViewHolder {
-            return PlayersViewHolder(parent.inflate(R.layout.row_new_play_player_sort), itemTouchHelper)
-        }
-
-        override fun onBindViewHolder(holder: PlayersViewHolder, position: Int) {
-            holder.bind(position)
-        }
-
-        inner class PlayersViewHolder(itemView: View, private val itemTouchHelper: ItemTouchHelper) : RecyclerView.ViewHolder(itemView) {
-            val binding = RowNewPlayPlayerSortBinding.bind(itemView)
-
-            @SuppressLint("ClickableViewAccessibility")
-            fun bind(position: Int) {
-                players.getOrNull(position)?.let { player ->
-                    binding.nameView.text = player.name
-                    binding.usernameView.setTextOrHide(player.username)
-
-                    if (player.color.isBlank()) {
-                        binding.colorView.isInvisible = true
-                        binding.teamView.isVisible = false
-                        binding.seatView.setTextColor(Color.TRANSPARENT.getTextColor())
-                    } else {
-                        val color = player.color.asColorRgb()
-                        if (color == Color.TRANSPARENT) {
-                            binding.colorView.isInvisible = true
-                            binding.teamView.setTextOrHide(player.color)
-                        } else {
-                            binding.colorView.setColorViewValue(color)
-                            binding.colorView.isVisible = true
-                            binding.teamView.isVisible = false
-                        }
-                        binding.seatView.setTextColor(color.getTextColor())
-                    }
-
-                    if (player.seat == null) {
-                        binding.sortView.setTextOrHide(player.sortOrder)
-                        binding.seatView.isInvisible = true
-                    } else {
-                        binding.sortView.isVisible = false
-                        binding.seatView.text = player.seat.toString()
-                        binding.seatView.isVisible = true
-                    }
-
-                    binding.dragHandle.isVisible = isDraggable
-                    if (isDraggable) {
-                        binding.dragHandle.setOnTouchListener { v, event ->
-                            if (event.action == MotionEvent.ACTION_DOWN) {
-                                itemTouchHelper.startDrag(this@PlayersViewHolder)
-                            } else if (event.action == MotionEvent.ACTION_UP) {
-                                v.performClick()
-                            }
-                            false
-                        }
-                    }
-                    itemView.setOnClickListener { viewModel.selectStartPlayer(position) }
+                OutlinedButton(
+                    onClick = onClearClicked,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.clear_24px),
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.clear))
                 }
             }
 
-            fun onItemDragging() {
-                isDragging = true
-                itemView.setBackgroundColor(ContextCompat.getColor(itemView.context, R.color.light_blue_transparent))
+            HorizontalDivider()
+
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                itemsIndexed(
+                    items = players,
+                    key = { _, player -> player.id },
+                ) { index, player ->
+                    ReorderableItem(
+                        state = reorderableLazyListState,
+                        key = player.id,
+                    ) {
+                        PlayerSortRow(
+                            player = player,
+                            isDraggable = isDraggable,
+                            reorderableScope = this,
+                            onClick = { onPlayerClick(index) },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+                }
             }
 
-            @SuppressLint("NotifyDataSetChanged")
-            fun onItemClear() {
-                isDragging = false
-                itemView.setBackgroundColor(Color.TRANSPARENT)
-                notifyDataSetChanged() // force UI to update the seat numbers
+            Button(
+                onClick = onNextClicked,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.arrow_forward),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.next))
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerSortRow(
+    player: NewPlayPlayer,
+    isDraggable: Boolean,
+    reorderableScope: ReorderableCollectionItemScope,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colorRgb = remember(player.color) {
+        if (player.color.isBlank()) Color.TRANSPARENT else player.color.asColorRgb()
+    }
+    val hasColor = player.color.isNotBlank() && (colorRgb != Color.TRANSPARENT)
+    val isTeamName = player.color.isNotBlank() && (colorRgb == Color.TRANSPARENT)
+    val seatText = player.seat?.toString()
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (hasColor || (seatText != null)) {
+            ColorBox(
+                colorRgb = if (hasColor) colorRgb else Color.TRANSPARENT,
+                size = ColorBoxDefaults.sizeMedium,
+            ) { onColor ->
+                seatText?.let { text ->
+                    Text(
+                        text = text,
+                        color = onColor,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = player.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (player.username.isNotBlank()) {
+                Text(
+                    text = player.username,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isTeamName) {
+                Text(
+                    text = player.color,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (player.seat == null && (player.sortOrder.isNotBlank())) {
+                Text(
+                    text = player.sortOrder,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (isDraggable) {
+            with(reorderableScope) {
+                Icon(
+                    painter = painterResource(R.drawable.drag_handle_24px),
+                    contentDescription = stringResource(R.string.sort),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .draggableHandle()
+                        .padding(start = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun NewPlayPlayerSortScreenPreview() {
+    BggAppTheme {
+        NewPlayPlayerSortScreen(
+            players = listOf(
+                NewPlayPlayer(
+                    name = "Alice",
+                    username = "alice123",
+                    color = "Red",
+                    sortOrder = "1",
+                ),
+                NewPlayPlayer(
+                    name = "Bob",
+                    username = "",
+                    color = "Blue",
+                    sortOrder = "2",
+                ),
+                NewPlayPlayer(
+                    name = "Charlie",
+                    username = "charlie_g",
+                    color = "",
+                    sortOrder = "3",
+                ),
+            ),
+            onMovePlayer = { _, _ -> },
+            onPlayerClick = {},
+            onRandomizeAllClicked = {},
+            onRandomizeStartClicked = {},
+            onClearClicked = {},
+            onNextClicked = {},
+        )
     }
 }

@@ -4,7 +4,7 @@ import android.os.Bundle
 import com.boardgamegeek.auth.Authenticator
 import com.boardgamegeek.extensions.*
 
-class HomeActivity : TopLevelActivity() {
+class HomeActivity : BaseActivity() {
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 

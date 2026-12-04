@@ -1,14 +1,15 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 
-class RecommendedPlayerCountFilterer(context: Context) : CollectionFilterer(context) {
+class RecommendedPlayerCountFilterer : CollectionFilterer() {
     var playerCount = 4
     var recommendation = RECOMMENDED
 
-    override val typeResourceId = R.string.collection_filter_type_recommended_player_count
+    override val type = CollectionViewFilterType.RecommendedPlayerCount
 
     override fun inflate(data: String) {
         val d = data.split(DELIMITER)
@@ -19,31 +20,40 @@ class RecommendedPlayerCountFilterer(context: Context) : CollectionFilterer(cont
     override fun deflate() = "$playerCount$DELIMITER$recommendation"
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_group_24
+        get() = R.drawable.recommended_player_count_24px
 
-    override fun chipText(): String {
-        return context.getString(R.string.recommended_player_count_description_abbr,
+    override val isValid: Boolean
+        get() = true
+
+    override fun chipText(resources: Resources): String {
+        return resources.getString(
+            R.string.recommended_player_count_description_abbr,
             when (recommendation) {
-                BEST -> context.getString(R.string.best)
-                else -> context.getString(R.string.good)
+                BEST -> resources.getString(R.string.best)
+                else -> resources.getString(R.string.good)
             },
-            playerCount)
+            playerCount
+        )
     }
 
-    override fun description(): String {
-        return context.resources.getQuantityString(R.plurals.recommended_player_count_description,
+    override fun description(resources: Resources): String {
+        return resources.getQuantityString(
+            R.plurals.recommended_player_count_description,
             playerCount,
-            context.getString(when (recommendation) {
-                BEST -> R.string.best
-                else -> R.string.recommended
-            }),
-            playerCount)
+            resources.getString(
+                when (recommendation) {
+                    BEST -> R.string.best
+                    else -> R.string.recommended
+                }
+            ),
+            playerCount
+        )
     }
 
     override fun filter(item: CollectionItem): Boolean {
         return when (recommendation) {
             BEST -> item.bestPlayerCounts.orEmpty().contains(playerCount)
-            RECOMMENDED -> item.recommendedPlayerCounts.orEmpty().contains(playerCount)
+            RECOMMENDED -> (item.bestPlayerCounts.orEmpty() + item.recommendedPlayerCounts.orEmpty()).contains(playerCount)
             else -> true
         }
     }

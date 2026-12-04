@@ -2,17 +2,17 @@ package com.boardgamegeek.mappers
 
 import android.graphics.Color
 import com.boardgamegeek.db.model.*
-import com.boardgamegeek.model.CollectionItem
 import com.boardgamegeek.extensions.asDateForApi
 import com.boardgamegeek.extensions.sortName
 import com.boardgamegeek.extensions.toMillis
 import com.boardgamegeek.io.model.CollectionItemRemote
-import com.boardgamegeek.model.GameSubtype
+import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.Game
 import com.boardgamegeek.provider.BggContract
 import okhttp3.FormBody
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Locale
 
 fun CollectionItemRemote.mapForInsert(updatedTimestamp: Long) = CollectionItemForInsert(
     internalId = 0L,
@@ -21,7 +21,7 @@ fun CollectionItemRemote.mapForInsert(updatedTimestamp: Long) = CollectionItemFo
     gameId = objectid,
     collectionId = collid.toIntOrNull() ?: BggContract.INVALID_ID,
     collectionName = name.orEmpty(),
-    collectionSortName = name.sortName(sortindex),
+    collectionSortName = if (originalname.orEmpty().isBlank()) name.sortName(sortindex) else name, // sort index doesn't work if the name is overwritten
     statusOwn = own?.equals("1") ?: false,
     statusPreviouslyOwned = prevowned?.equals("1") ?: false,
     statusForTrade = fortrade?.equals("1") ?: false,
@@ -34,9 +34,9 @@ fun CollectionItemRemote.mapForInsert(updatedTimestamp: Long) = CollectionItemFo
     comment = comment.orEmpty(),
     lastModified = lastmodified.toMillis(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)),
     privateInfoPricePaidCurrency = pp_currency.orEmpty(),
-    privateInfoPricePaid = pricepaid?.toDoubleOrNull() ?: 0.0,
+    privateInfoPricePaid = pricepaid?.toDoubleOrNull(),
     privateInfoCurrentValueCurrency = cv_currency.orEmpty(),
-    privateInfoCurrentValue = currvalue?.toDoubleOrNull() ?: 0.0,
+    privateInfoCurrentValue = currvalue?.toDoubleOrNull(),
     privateInfoQuantity = quantity?.toIntOrNull() ?: 1,
     privateInfoAcquisitionDate = acquisitiondate,
     privateInfoAcquiredFrom = acquiredfrom.orEmpty(),
@@ -46,7 +46,7 @@ fun CollectionItemRemote.mapForInsert(updatedTimestamp: Long) = CollectionItemFo
     haspartsList = haspartslist.orEmpty(),
     wishlistComment = wishlistcomment.orEmpty(),
     collectionYearPublished = yearpublished?.toIntOrNull() ?: CollectionItem.YEAR_UNKNOWN,
-    rating = stats?.rating?.toDoubleOrNull() ?: 0.0,
+    rating = stats?.rating?.toDoubleOrNull() ?: CollectionItem.UNRATED,
     collectionThumbnailUrl = thumbnail.orEmpty(),
     collectionImageUrl = image.orEmpty(),
     privateInfoInventoryLocation = inventorylocation.orEmpty(),
@@ -61,7 +61,7 @@ fun CollectionItemRemote.mapForUpdate(internalId: Long, updatedTimestamp: Long) 
     gameId = objectid,
     collectionId = collid.toIntOrNull() ?: BggContract.INVALID_ID,
     collectionName = name.orEmpty(),
-    collectionSortName = name.sortName(sortindex),
+    collectionSortName = if (originalname.isNullOrBlank()) name.sortName(sortindex) else originalname.orEmpty(),
     lastModified = lastmodified.toMillis(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)),
     collectionYearPublished = yearpublished?.toIntOrNull() ?: CollectionItem.YEAR_UNKNOWN,
     collectionThumbnailUrl = thumbnail.orEmpty(),
@@ -122,7 +122,7 @@ fun CollectionItemRemote.mapToCollectionItem() = CollectionItem(
     collectionYearPublished = yearpublished?.toIntOrNull() ?: CollectionItem.YEAR_UNKNOWN,
     imageUrl = image.orEmpty(),
     thumbnailUrl = thumbnail.orEmpty(),
-    rating = stats?.rating?.toDoubleOrNull() ?: 0.0,
+    rating = stats?.rating?.toDoubleOrNull() ?: CollectionItem.UNRATED,
     numberOfPlays = numplays,
     comment = comment.orEmpty(),
     wantPartsList = wantpartslist.orEmpty(),
@@ -140,9 +140,9 @@ fun CollectionItemRemote.mapToCollectionItem() = CollectionItem(
     preOrdered = preordered?.equals("1") ?: false,
     lastModifiedDate = lastmodified.toMillis(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)),
     pricePaidCurrency = pp_currency.orEmpty(),
-    pricePaid = pricepaid?.toDoubleOrNull() ?: 0.0,
+    pricePaid = pricepaid?.toDoubleOrNull(),
     currentValueCurrency = cv_currency.orEmpty(),
-    currentValue = currvalue?.toDoubleOrNull() ?: 0.0,
+    currentValue = currvalue?.toDoubleOrNull(),
     quantity = quantity?.toIntOrNull() ?: 1,
     acquisitionDate = acquisitiondate.toMillis(SimpleDateFormat("yyyy-MM-dd", Locale.US)),
     acquiredFrom = acquiredfrom.orEmpty(),
@@ -153,8 +153,8 @@ fun CollectionItemRemote.mapToCollectionItem() = CollectionItem(
 fun CollectionItemRemote.mapToCollectionGameForInsert(updatedTimestamp: Long, internalId: Long = 0L) = CollectionGameForInsert(
     internalId = internalId,
     gameId = objectid,
-    gameName = if (originalname.isNullOrBlank()) name.orEmpty() else originalname.orEmpty(),
-    gameSortName = if (originalname.isNullOrBlank()) name.sortName(sortindex) else originalname,
+    gameName = originalname.orEmpty().ifBlank { name.orEmpty() }, // if (originalname.isNullOrBlank()) name.orEmpty() else originalname.orEmpty(),
+    gameSortName = (if (originalname.isNullOrBlank()) name.orEmpty() else originalname.orEmpty()).sortName(sortindex), // See game 18833
     yearPublished = yearpublished?.toIntOrNull() ?: CollectionItem.YEAR_UNKNOWN,
     imageUrl = image.orEmpty(),
     thumbnailUrl = thumbnail.orEmpty(),
@@ -165,10 +165,10 @@ fun CollectionItemRemote.mapToCollectionGameForInsert(updatedTimestamp: Long, in
     maxPlayingTime = stats?.maxplaytime ?: 0,
     numberOfUsersOwned = stats?.numowned?.toIntOrNull() ?: 0,
     numberOfRatings = stats?.usersrated?.toIntOrNull() ?: 0,
-    average = stats?.average?.toDoubleOrNull() ?: 0.0,
-    bayesAverage = stats?.bayesaverage?.toDoubleOrNull() ?: 0.0,
-    standardDeviation = stats?.stddev?.toDoubleOrNull() ?: 0.0,
-    median = stats?.median?.toDoubleOrNull() ?: 0.0,
+    average = stats?.average?.toDoubleOrNull() ?: CollectionItem.UNRATED,
+    bayesAverage = stats?.bayesaverage?.toDoubleOrNull() ?: CollectionItem.UNRATED,
+    standardDeviation = stats?.stddev?.toDoubleOrNull() ?: CollectionItem.UNRATED,
+    median = stats?.median?.toDoubleOrNull() ?: CollectionItem.UNRATED,
     numberOfPlays = numplays,
     updatedList = updatedTimestamp,
 )
@@ -182,10 +182,10 @@ fun CollectionItemRemote.mapToCollectionGameForUpdate(updatedTimestamp: Long, in
     maxPlayingTime = stats?.maxplaytime ?: 0,
     numberOfUsersOwned = stats?.numowned?.toIntOrNull() ?: 0,
     numberOfRatings = stats?.usersrated?.toIntOrNull() ?: 0,
-    average = stats?.average?.toDoubleOrNull() ?: 0.0,
-    bayesAverage = stats?.bayesaverage?.toDoubleOrNull() ?: 0.0,
-    standardDeviation = stats?.stddev?.toDoubleOrNull() ?: 0.0,
-    median = stats?.median?.toDoubleOrNull() ?: 0.0,
+    average = stats?.average?.toDoubleOrNull() ?: CollectionItem.UNRATED,
+    bayesAverage = stats?.bayesaverage?.toDoubleOrNull() ?: CollectionItem.UNRATED,
+    standardDeviation = stats?.stddev?.toDoubleOrNull() ?: CollectionItem.UNRATED,
+    median = stats?.median?.toDoubleOrNull() ?: CollectionItem.UNRATED,
     numberOfPlays = numplays,
     updatedList = updatedTimestamp,
 )
@@ -231,8 +231,8 @@ fun CollectionItem.mapToFormBodyForRatingUpdate(): FormBody {
 
 @Suppress("SpellCheckingInspection")
 fun CollectionItem.mapToFormBodyForPrivateInfoUpdate(): FormBody {
-    fun Double.formatCurrency(currencyFormat: DecimalFormat = DecimalFormat("0.00")): String {
-        return if (this == 0.0) "" else currencyFormat.format(this)
+    fun Double?.formatCurrency(currencyFormat: DecimalFormat = DecimalFormat("0.00")): String {
+        return if (this == null || this == 0.0) "" else currencyFormat.format(this)
     }
 
     return mapToFormBodyBuilder()
@@ -318,9 +318,9 @@ fun CollectionItemEntity.mapToModel(): CollectionItem {
         preOrdered = statusPreordered,
         lastModifiedDate = lastModified ?: 0L,
         pricePaidCurrency = privateInfoPricePaidCurrency.orEmpty(),
-        pricePaid = privateInfoPricePaid ?: 0.0,
+        pricePaid = privateInfoPricePaid,
         currentValueCurrency = privateInfoCurrentValueCurrency.orEmpty(),
-        currentValue = privateInfoCurrentValue ?: 0.0,
+        currentValue = privateInfoCurrentValue,
         quantity = privateInfoQuantity ?: 1,
         acquisitionDate = privateInfoAcquisitionDate.toMillis(acquisitionDateFormat),
         acquiredFrom = privateInfoAcquiredFrom.orEmpty(),
@@ -360,7 +360,7 @@ private fun CollectionItem.addGame(game: GameEntity): CollectionItem {
         allPlaysColor = game.allPlaysColor ?: Color.TRANSPARENT,
         playingTime = game.playingTime ?: 0,
         minimumAge = game.minimumAge ?: 0,
-        rank = game.gameRank ?: GameSubtype.RANK_UNKNOWN,
+        rank = game.gameRank ?: Game.RANK_UNKNOWN,
         geekRating = game.bayesAverage ?: CollectionItem.UNRATED,
         averageWeight = game.averageWeight ?: CollectionItem.UNWEIGHTED,
         isFavorite = game.isStarred ?: false,
@@ -374,6 +374,6 @@ private fun CollectionItem.addGame(game: GameEntity): CollectionItem {
         numberOfUsersWanting = game.numberOfUsersWanting ?: 0,
         numberOfUsersRating = game.numberOfRatings ?: 0,
         numberOfUsersWishing = game.numberOfUsersWishListing ?: 0,
-        standardDeviation = game.standardDeviation ?: 0.0,
+        standardDeviation = game.standardDeviation ?: CollectionItem.UNRATED,
     )
 }

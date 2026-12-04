@@ -26,22 +26,6 @@
 		<item>quick</item>
 		<item>wizard</item>
 	</string-array>
-	<string-array name="collection_status_filter_entries">
-		<item>Own</item>
-		<item>Previously Owned</item>
-		<item>For Trade</item>
-		<item>Want in Trade</item>
-		<item>Want to Buy</item>
-		<item>Wishlist</item>
-		<item>Want to Play</item>
-		<item>Preordered</item>
-	</string-array>
-	<string-array name="expansion_status_filter">
-		<item>All</item>
-		<item>Base games</item>
-		<item>Expansions</item>
-		<item>Accessories</item>
-	</string-array>
 	<string-array name="wishlist_priority">
 		<item>Unknown</item>
 		<item>Must have</item>

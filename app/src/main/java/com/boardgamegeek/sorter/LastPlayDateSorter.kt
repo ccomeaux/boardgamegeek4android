@@ -4,15 +4,14 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewSortType
 
 class LastPlayDateSorter(context: Context) : CollectionDateSorter(context) {
-    override val ascendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_play_date_min
+    override val ascendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayDateAscending
 
-    override val descendingSortTypeResId: Int
-        @StringRes
-        get() = R.string.collection_sort_type_play_date_max
+    override val descendingSortType: CollectionViewSortType
+        get() = CollectionViewSortType.PlayTimeDescending
 
     override val descriptionResId: Int
         @StringRes

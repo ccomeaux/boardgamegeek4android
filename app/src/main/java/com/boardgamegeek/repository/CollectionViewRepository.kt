@@ -38,7 +38,7 @@ class CollectionViewRepository(
     }
 
     fun loadViewFlow(viewId: Int): Flow<CollectionView> {
-        return collectionViewDao.loadViewFlow(viewId).map { it.view.mapToModel(it.filters, context) }
+        return collectionViewDao.loadViewFlow(viewId).map { it.view.mapToModel(it.filters) }
     }
 
     suspend fun insertView(view: CollectionView): Int {

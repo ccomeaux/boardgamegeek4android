@@ -1,21 +1,22 @@
 package com.boardgamegeek.filterer
 
-import android.content.Context
+import android.content.res.Resources
 import com.boardgamegeek.R
 import com.boardgamegeek.model.CollectionItem
+import com.boardgamegeek.model.CollectionViewFilterType
 import com.boardgamegeek.provider.BggContract.Collection
 
-class MyRatingFilterer(context: Context) : RatingFilterer(context) {
-    override val typeResourceId = R.string.collection_filter_type_my_rating
+class MyRatingFilterer : RatingFilterer() {
+    override val type = CollectionViewFilterType.MyRating
 
     override val columnName = Collection.Columns.RATING
 
     override val iconResourceId: Int
-        get() = R.drawable.ic_baseline_star_rate_24
+        get() = R.drawable.star_rate_24px
 
-    override fun chipText() = describe(R.string.unrated_abbr)
+    override fun chipText(resources: Resources) = super.describe(resources, R.string.unrated_abbr, R.string.my_rating)
 
-    override fun description() = describe(R.string.unrated, R.string.my_rating)
+    override fun description(resources: Resources) = super.describe(resources, R.string.unrated, R.string.my_rating)
 
-    override fun filter(item: CollectionItem) = filter(item.rating)
+    override fun filter(item: CollectionItem) = super.filter(item.rating)
 }

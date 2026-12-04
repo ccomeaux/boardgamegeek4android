@@ -1,80 +1,114 @@
 package com.boardgamegeek.ui.viewmodel
 
 import android.app.Application
-import androidx.lifecycle.*
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.boardgamegeek.BggApplication
-import com.boardgamegeek.model.Person
 import com.boardgamegeek.extensions.*
 import com.boardgamegeek.model.CollectionStatus
+import com.boardgamegeek.model.Person
 import com.boardgamegeek.repository.DesignerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.hours
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DesignersViewModel @Inject constructor(
     application: Application,
     private val designerRepository: DesignerRepository,
 ) : AndroidViewModel(application) {
-    private val _sort = MutableLiveData<Person.SortType>()
-    val sort: LiveData<Person.SortType>
-        get() = _sort
 
-    private val _progress = MutableLiveData<Pair<Int, Int>>()
-    val progress: LiveData<Pair<Int, Int>>
-        get() = _progress
-
-    private var isCalculating = AtomicBoolean()
-
-    init {
-        val initialSort = if (application.preferences().isStatusSetToSync(CollectionStatus.Rated))
-            Person.SortType.WHITMORE_SCORE
-        else
-            Person.SortType.ITEM_COUNT
-        sort(initialSort)
-        refreshMissingImages()
-        calculateStats()
+    sealed interface UiState {
+        data object Loading : UiState
+        data class Success(
+            val sortType: Person.SortType,
+            val designersByHeader: Map<String, List<Person>>,
+            val imageProgress: Float = 0f,
+            val statsCalculationProgress: Float = 0f,
+        ) : UiState
+        data class Error(val message: String) : UiState
     }
 
-    val designers = _sort.switchMap {
-        designerRepository.loadDesignersFlow(it).distinctUntilChanged().asLiveData()
+    private val initialSort = if (application.preferences().isStatusSetToSync(CollectionStatus.Rated))
+        Person.SortType.WhitmoreScore
+    else
+        Person.SortType.ItemCount
+
+    private val _sort = MutableStateFlow(initialSort)
+    private val _imageProgress = MutableStateFlow(0f)
+    private val _statsCalculationProgress = MutableStateFlow(0f)
+    private var isCalculatingStats = AtomicBoolean()
+
+    private val designersByHeaderFlow = _sort.flatMapLatest { sortType ->
+        designerRepository.loadDesignersFlow(sortType)
+            .distinctUntilChanged()
+            .map { list ->
+                list.groupBy { person -> getSectionHeader(person, sortType) }
+            }
+    }
+
+    val uiState: StateFlow<UiState> = combine(
+        _sort,
+        designersByHeaderFlow,
+        _imageProgress,
+        _statsCalculationProgress,
+    ) { sort, designersByHeader, imageProgress, statsCalculationProgress ->
+        UiState.Success(
+            sortType = sort,
+            designersByHeader = designersByHeader,
+            imageProgress = imageProgress,
+            statsCalculationProgress = statsCalculationProgress,
+        ) as UiState
+    }.catch { throwable ->
+        emit(UiState.Error(throwable.localizedMessage ?: "Unknown error"))
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = UiState.Loading,
+    )
+
+    init {
+        refreshMissingImages()
+
+        val lastCalculation = getApplication<BggApplication>().preferences()[PREFERENCES_KEY_STATS_CALCULATED_TIMESTAMP_DESIGNERS, 0L] ?: 0L
+        if (lastCalculation.isOlderThan(1.hours)) {
+            calculateStats()
+        }
     }
 
     private fun refreshMissingImages() {
         viewModelScope.launch {
-            designerRepository.refreshMissingImages()
+            designerRepository.refreshMissingImages { progress ->
+                _imageProgress.value = progress
+            }
         }
     }
 
-    private fun calculateStats() {
+    fun calculateStats() {
         viewModelScope.launch {
-            val lastCalculation = getApplication<BggApplication>().preferences()[PREFERENCES_KEY_STATS_CALCULATED_TIMESTAMP_DESIGNERS, 0L] ?: 0L
-            if (lastCalculation.isOlderThan(1.hours) &&
-                isCalculating.compareAndSet(false, true)
-            ) {
-                designerRepository.calculateStats(_progress)
-                isCalculating.set(false)
+            if (isCalculatingStats.compareAndSet(false, true)) {
+                designerRepository.calculateStats { progress ->
+                    _statsCalculationProgress.value = progress
+                }
+                isCalculatingStats.set(false)
             }
         }
     }
 
     fun sort(sortType: Person.SortType) {
-        if (_sort.value != sortType) _sort.value = sortType
+        _sort.value = sortType
     }
 
-    fun reload() {
-        _sort.value?.let { _sort.value = it }
-    }
-
-    fun getSectionHeader(designer: Person?): String {
-        return when(sort.value) {
-            Person.SortType.NAME -> if (designer?.name == "(Uncredited)") DEFAULT_HEADER else designer?.name.firstChar()
-            Person.SortType.ITEM_COUNT -> (designer?.itemCount ?: 0).orderOfMagnitude()
-            Person.SortType.WHITMORE_SCORE -> (designer?.whitmoreScore ?: 0).orderOfMagnitude()
-            else -> DEFAULT_HEADER
+    private fun getSectionHeader(designer: Person?, sortType: Person.SortType): String {
+        return when (sortType) {
+            Person.SortType.Name -> if (designer?.name == "(Uncredited)") DEFAULT_HEADER else designer?.name.firstChar()
+            Person.SortType.ItemCount -> (designer?.itemCount ?: 0).orderOfMagnitude()
+            Person.SortType.WhitmoreScore -> (designer?.whitmoreScore ?: 0).orderOfMagnitude()
         }
     }
 

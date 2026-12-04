@@ -21,22 +21,6 @@
 		<item>Szybki</item>
 		<item>Kreator</item>
 	</string-array>
-	<string-array name="collection_status_filter_entries">
-		<item>W Posiadaniu</item>
-		<item>Kiedyś W Posiadaniu</item>
-		<item>Na Sprzedaż</item>
-		<item>Chcę Odkupić</item>
-		<item>Chcę Kupić</item>
-		<item>Lista Życzeń</item>
-		<item>Chcę Zagrać</item>
-		<item>Zamówione</item>
-	</string-array>
-	<string-array name="expansion_status_filter">
-		<item>Wszystkie</item>
-		<item>Gry podstawowe</item>
-		<item>Rozszerzenia</item>
-		<item>Akcesoria</item>
-	</string-array>
 	<string-array name="wishlist_priority">
 		<item>Nieznany</item>
 		<item>Muszę mieć</item>
