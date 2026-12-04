@@ -86,8 +86,8 @@ class GameRepository @Inject constructor(
                 val internalId = gameDao.loadGame(game.id)?.game?.internalId ?: 0L
                 val gameForUpsert = game.mapForUpsert(internalId, timestamp)
                 Timber.i("Saving game ${gameForUpsert.header.gameName} (${game.id})")
-                game.mapToDesigners().forEach { designerDao.insert(it) }
-                game.mapToArtists().forEach { artistDao.insert(it) }
+                game.mapToDesigners().forEach { designerDao.insertBrief(it) }
+                game.mapToArtists().forEach { artistDao.insertBrief(it) }
                 game.mapToPublishers().forEach { publisherDao.insert(it) }
                 game.mapToCategories().forEach { categoryDao.insert(it) }
                 game.mapToMechanics().forEach { mechanicDao.insert(it) }

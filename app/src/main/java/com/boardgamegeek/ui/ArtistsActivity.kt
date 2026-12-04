@@ -4,12 +4,12 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -48,26 +48,24 @@ class ArtistsActivity : BaseActivity() {
 }
 
 @Composable
-fun ArtistsScreen(
+private fun ArtistsScreen(
     onUpClick: () -> Unit,
     onArtistClick: (id: Int, name: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ArtistsViewModel = viewModel(),
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
-    val artistsState by viewModel.artistsByHeader.observeAsState()
-    val sortByState by viewModel.sort.observeAsState(Person.SortType.Name)
-    val calculationProgressState by viewModel.statsCalculationProgress.observeAsState(0.0f)
+    val uiState by viewModel.uiState.collectAsState()
 
+    val successState = uiState as? ArtistsViewModel.UiState.Success
+    val artistsCount by remember { derivedStateOf { successState?.artistsByHeader?.values?.sumOf { it.size } ?: 0 } }
+
+    val calculationProgressState = successState?.statsCalculationProgress ?: 0.0f
     val animatedProgress by animateFloatAsState(
         targetValue = calculationProgressState,
-        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+        animationSpec = if (calculationProgressState == 0.0f) snap() else ProgressIndicatorDefaults.ProgressAnimationSpec,
         label = "StatsCalculationProgress",
     )
-
-    val artistsCount by remember {
-        derivedStateOf { artistsState?.values?.sumOf { it.size } ?: 0 }
-    }
 
     val showProgress by remember {
         derivedStateOf { animatedProgress > 0.0f && animatedProgress < 1.0f }
@@ -82,7 +80,7 @@ fun ArtistsScreen(
                     onUpClick = onUpClick,
                     onRefreshClick = { viewModel.calculateStats() },
                     onSortClick = { sortType -> viewModel.sort(sortType) },
-                    sortBy = sortByState,
+                    sortBy = successState?.sortType ?: Person.SortType.Name,
                     scrollBehavior = scrollBehavior,
                 )
                 if (showProgress) {
@@ -98,7 +96,7 @@ fun ArtistsScreen(
         },
     ) { contentPadding ->
         ArtistsContent(
-            artists = artistsState,
+            uiState = uiState,
             onArtistClick = onArtistClick,
             contentPadding = contentPadding,
         )
@@ -166,42 +164,51 @@ private fun ArtistsTopBar(
 
 @Composable
 private fun ArtistsContent(
-    artists: Map<String, List<Person>>?,
+    uiState: ArtistsViewModel.UiState,
     onArtistClick: (id: Int, name: String) -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    when {
-        artists == null -> {
+    when (uiState) {
+        is ArtistsViewModel.UiState.Loading -> {
             BggLoadingIndicatorBox(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
             )
         }
-        artists.isEmpty() -> {
+        is ArtistsViewModel.UiState.Error -> {
             EmptyFullSizeScrollableContent(
-                R.string.empty_artists,
+                uiState.message,
                 painterResource(R.drawable.artist_24px),
-                padding = contentPadding
+                padding = contentPadding,
             )
         }
-        else -> {
-            LazyColumn(contentPadding = contentPadding) {
-                artists.forEach { (headerText, artistList) ->
-                    stickyHeader(key = "header_$headerText") {
-                        ListHeader(headerText)
-                    }
-                    itemsIndexed(
-                        items = artistList,
-                        key = { _, artist -> artist.id }
-                    ) { index, artist ->
-                        Column(modifier = Modifier.animateItem()) {
-                            PersonListItem(
-                                person = artist,
-                                onClick = { onArtistClick(artist.id, artist.name) },
-                            )
-                            if (index < artistList.lastIndex) {
-                                HorizontalDivider()
+        is ArtistsViewModel.UiState.Success -> {
+            val artists = uiState.artistsByHeader
+            if (artists.isEmpty()) {
+                EmptyFullSizeScrollableContent(
+                    R.string.empty_artists,
+                    painterResource(R.drawable.artist_24px),
+                    padding = contentPadding,
+                )
+            } else {
+                LazyColumn(contentPadding = contentPadding) {
+                    artists.forEach { (headerText, artistList) ->
+                        stickyHeader(key = "header_$headerText") {
+                            ListHeader(headerText)
+                        }
+                        itemsIndexed(
+                            items = artistList,
+                            key = { _, artist -> artist.id }
+                        ) { index, artist ->
+                            Column(modifier = Modifier.animateItem()) {
+                                PersonListItem(
+                                    person = artist,
+                                    onClick = { onArtistClick(artist.id, artist.name) },
+                                )
+                                if (index < artistList.lastIndex) {
+                                    HorizontalDivider()
+                                }
                             }
                         }
                     }
@@ -230,28 +237,31 @@ private fun ArtistsHeaderPreview() {
 private fun ArtistsContentPreview() {
     BggAppTheme {
         ArtistsContent(
-            artists = mapOf(
-                "A" to listOf(
-                    Person(
-                        internalId = 42L,
-                        id = 1,
-                        name = "Chris Comeaux",
-                        description = "A dude!",
-                        updatedTimestamp = null,
-                        thumbnailUrl = "",
-                        itemCount = 42,
-                        whitmoreScore = 17,
-                    ),
-                    Person(
-                        internalId = 43L,
-                        id = 2,
-                        name = "Stefan Feld",
-                        description = "A dude!",
-                        updatedTimestamp = Date(),
-                        thumbnailUrl = "",
-                        itemCount = 1,
-                        whitmoreScore = 0,
-                    ),
+            uiState = ArtistsViewModel.UiState.Success(
+                sortType = Person.SortType.Name,
+                artistsByHeader = mapOf(
+                    "A" to listOf(
+                        Person(
+                            internalId = 42L,
+                            id = 1,
+                            name = "Chris Comeaux",
+                            description = "A dude!",
+                            updatedTimestamp = null,
+                            thumbnailUrl = "",
+                            itemCount = 42,
+                            whitmoreScore = 17,
+                        ),
+                        Person(
+                            internalId = 43L,
+                            id = 2,
+                            name = "Stefan Feld",
+                            description = "A dude!",
+                            updatedTimestamp = Date(),
+                            thumbnailUrl = "",
+                            itemCount = 1,
+                            whitmoreScore = 0,
+                        ),
+                    )
                 )
             ),
             onArtistClick = { _, _ -> },

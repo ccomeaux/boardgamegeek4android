@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,7 +44,8 @@ class PublishersActivity : BaseActivity() {
             val calculationProgressState = viewModel.statsCalculationProgress.observeAsState(0.0f)
             val animatedProgress by animateFloatAsState(
                 targetValue = calculationProgressState.value,
-                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
+                animationSpec = if (calculationProgressState.value == 0.0f) snap() else ProgressIndicatorDefaults.ProgressAnimationSpec,
+                label = "StatsCalculationProgress",
             )
 
             BggAppTheme {

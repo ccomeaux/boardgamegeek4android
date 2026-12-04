@@ -1,7 +1,10 @@
 package com.boardgamegeek.db
 
 import androidx.room.*
-import com.boardgamegeek.db.model.*
+import com.boardgamegeek.db.model.ArtistBriefForUpsert
+import com.boardgamegeek.db.model.ArtistEntity
+import com.boardgamegeek.db.model.ArtistForUpsert
+import com.boardgamegeek.db.model.ArtistWithItemCount
 import kotlinx.coroutines.flow.Flow
 import java.util.Date
 
@@ -10,7 +13,24 @@ interface ArtistDao {
     @Query("SELECT * FROM artists")
     suspend fun loadArtists(): List<ArtistEntity>
 
-    @Query("SELECT artists.*, COUNT(game_id) AS itemCount FROM artists LEFT OUTER JOIN games_artists ON artists.artist_id = games_artists.artist_id GROUP BY games_artists.artist_id")
+    @Query(
+        """
+        SELECT artists.*, COUNT(games_artists.game_id) AS itemCount 
+        FROM artists 
+        LEFT OUTER JOIN games_artists ON artists.artist_id = games_artists.artist_id 
+        GROUP BY artists.artist_id
+        """
+    )
+    suspend fun loadArtistsWithItemCount(): List<ArtistWithItemCount>
+
+    @Query(
+        """
+        SELECT artists.*, COUNT(games_artists.game_id) AS itemCount 
+        FROM artists 
+        LEFT OUTER JOIN games_artists ON artists.artist_id = games_artists.artist_id 
+        GROUP BY artists.artist_id
+        """
+    )
     fun loadArtistsFlow(): Flow<List<ArtistWithItemCount>>
 
     @Query("SELECT * FROM artists WHERE artist_id=:artistId")
@@ -38,7 +58,7 @@ interface ArtistDao {
     suspend fun update(artist: ArtistForUpsert)
 
     @Insert(ArtistEntity::class, onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(artist: ArtistBriefForUpsert)
+    suspend fun insertBrief(artist: ArtistBriefForUpsert)
 
     @Query("DELETE FROM artists")
     suspend fun deleteAll(): Int

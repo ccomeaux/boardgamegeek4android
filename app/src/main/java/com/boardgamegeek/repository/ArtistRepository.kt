@@ -2,7 +2,6 @@ package com.boardgamegeek.repository
 
 import android.content.Context
 import androidx.annotation.IntRange
-import androidx.lifecycle.MutableLiveData
 import com.boardgamegeek.db.ArtistDao
 import com.boardgamegeek.db.CollectionDao
 import com.boardgamegeek.export.Constants.INVALID_IMAGE_ID
@@ -29,6 +28,7 @@ import timber.log.Timber
 import java.util.Date
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 
 class ArtistRepository(
     val context: Context,
@@ -39,56 +39,62 @@ class ArtistRepository(
 ) {
     fun loadArtistsFlow(sortBy: Person.SortType): Flow<List<Person>> {
         return artistDao.loadArtistsFlow()
-            .map { it.map { entity -> entity.mapToModel() } }
-            .flowOn(Dispatchers.Default)
-            .map { it.applySort(sortBy) }
+            .map { list -> list.map { entity -> entity.mapToModel() }.applySort(sortBy) }
             .flowOn(Dispatchers.Default)
             .conflate()
     }
 
-    fun loadArtistFlow(artistId: Int) = artistDao.loadArtistFlow(artistId).map { it?.mapToModel() }.flowOn(Dispatchers.Default)
+    fun loadArtistFlow(artistId: Int): Flow<Person?> {
+        return artistDao.loadArtistFlow(artistId)
+            .map { it?.mapToModel() }
+            .flowOn(Dispatchers.Default)
+    }
 
     fun loadCollectionFlow(id: Int, sortBy: CollectionItem.SortType): Flow<List<CollectionItem>> {
         return collectionDao.loadForArtistAsLiveData(id)
-            .map { it.map { entity -> entity.mapToModel() } }
-            .flowOn(Dispatchers.Default)
             .map { list ->
-                list.filter { it.deleteTimestamp == 0L }
-                    .filter { it.filterBySyncedStatues(context) }
+                list.map { entity -> entity.mapToModel() }
+                    .filter { it.deleteTimestamp == 0L && it.filterBySyncedStatues(context) }
                     .applySort(sortBy)
             }
             .flowOn(Dispatchers.Default)
             .conflate()
     }
 
-    suspend fun deleteAll() = withContext(Dispatchers.IO) { artistDao.deleteAll() }
+    suspend fun deleteAll() = artistDao.deleteAll()
 
     suspend fun refreshMissingImages(
         @IntRange(from = 0) daysOld: Int = 14,
         @IntRange(from = 1, to = 25) limit: Int = 10,
-        progress: MutableLiveData<Float>? = null) =
-        withContext(Dispatchers.Default) {
-            progress?.postValue(0.0f)
-            val filteredList = withContext(Dispatchers.IO) { artistDao.loadArtists() }
-                .filter {
-                    it.artistThumbnailUrl.isNullOrBlank() &&
-                            (it.imagesUpdatedTimestamp == null || it.imagesUpdatedTimestamp.time.isOlderThan(daysOld.days))
-                }
-                .sortedByDescending { it.whitmoreScore }
-                .take(limit)
-                .map { it.mapToModel() }
-            filteredList.forEachIndexed { index, person ->
-                Timber.d("Refreshing missing images for artist $person (${index + 1}/${filteredList.size})")
-                progress?.postValue((index + 1).toFloat() / filteredList.size)
-                refreshImages(person)
-                delay(2_000)
+        onProgress: ((Float) -> Unit)? = null,
+    ) = withContext(Dispatchers.Default) {
+        onProgress?.invoke(0.0f)
+        val filteredList = artistDao.loadArtists()
+            .filter {
+                it.artistThumbnailUrl.isNullOrBlank() &&
+                        (it.imagesUpdatedTimestamp == null || it.imagesUpdatedTimestamp.time.isOlderThan(daysOld.days))
             }
-            progress?.postValue(1.0f)
+            .sortedByDescending { it.whitmoreScore }
+            .take(limit)
+            .map { it.mapToModel() }
+
+        if (filteredList.isEmpty()) {
+            onProgress?.invoke(1.0f)
+            return@withContext
         }
+
+        filteredList.forEachIndexed { index, person ->
+            Timber.d("Refreshing missing images for artist $person (${index + 1}/${filteredList.size})")
+            onProgress?.invoke((index + 1).toFloat() / filteredList.size)
+            refreshImages(person)
+            delay(2.seconds)
+        }
+        onProgress?.invoke(1.0f)
+    }
 
     suspend fun refreshMissingImagesForGame(gameId: Int, daysOld: Int = 14, limit: Int = 10) = withContext(Dispatchers.Default) {
         Timber.i("Refreshing up to $limit artist images from game $gameId missing for more than $daysOld days")
-        withContext(Dispatchers.IO) { artistDao.loadArtistsForGame(gameId) }
+        artistDao.loadArtistsForGame(gameId)
             .asSequence()
             .filter {
                 it.artistThumbnailUrl.isNullOrBlank() &&
@@ -100,7 +106,7 @@ class ArtistRepository(
             .forEach {
                 Timber.i("Refreshing missing images for artist $it")
                 refreshImages(it)
-                delay(2_000)
+                delay(2.seconds)
             }
     }
 
@@ -113,14 +119,14 @@ class ArtistRepository(
         val timestamp = Date()
         val response = safeApiCall(context) { api.person(BggService.PersonType.ARTIST, artistId) }
         if (response.isSuccess) {
-            response.getOrNull()?.mapToModel(artistId, timestamp)?.let {
-                val artist = artistDao.loadArtist(it.id)
+            response.getOrNull()?.mapToModel(artistId, timestamp)?.let { person ->
+                val artist = artistDao.loadArtist(person.id)
                 if (artist == null) {
-                    artistDao.insert(it.mapArtistForUpsert())
+                    artistDao.insert(person.mapArtistForUpsert())
                 } else {
-                    artistDao.update(it.mapArtistForUpsert(artist.internalId))
+                    artistDao.update(person.mapArtistForUpsert(artist.internalId))
                 }
-                refreshImages(it)
+                refreshImages(person)
             }
         }
     }
@@ -147,35 +153,42 @@ class ArtistRepository(
                 }
                 Timber.i("Updated images for artist $artist")
             }
-        } else Timber.w("Unable to refresh images for artist $artist")
+        } else {
+            Timber.w("Unable to refresh images for artist $artist")
+        }
     }
 
-    suspend fun calculateStats(progress: MutableLiveData<Float>) = withContext(Dispatchers.Default) {
-        progress.postValue(0.0f)
-        val artists = withContext(Dispatchers.IO) { artistDao.loadArtists() }
+    suspend fun calculateStats(onProgress: ((Float) -> Unit)? = null) = withContext(Dispatchers.Default) {
+        onProgress?.invoke(0.0f)
+        val artists = artistDao.loadArtistsWithItemCount()
             .map { it.mapToModel() }
             .sortedWith(
                 compareBy<Person> { it.statsUpdatedTimestamp }
                     .thenByDescending { it.itemCount }
             )
         val maxProgress = artists.size
+        if (maxProgress == 0) {
+            onProgress?.invoke(1.0f)
+            return@withContext
+        }
+
         artists.forEachIndexed { i, person ->
-            progress.postValue(i.toFloat() / maxProgress)
+            onProgress?.invoke(i.toFloat() / maxProgress)
             calculateStats(person.id, person.whitmoreScore)
             Timber.d("Updated stats for artist $person")
         }
         context.preferences()[PREFERENCES_KEY_STATS_CALCULATED_TIMESTAMP_ARTISTS] = System.currentTimeMillis()
-        progress.postValue(1.0f)
+        onProgress?.invoke(1.0f)
     }
 
     suspend fun calculateStats(artistId: Int, whitmoreScore: Int? = null): PersonStats? = withContext(Dispatchers.Default) {
         if (artistId == BggContract.INVALID_ID) return@withContext null
         val timestamp = Date()
-        val collection = withContext(Dispatchers.IO) { collectionDao.loadForArtist(artistId) }.map { it.mapToModel() }
+        val collection = collectionDao.loadForArtist(artistId).map { it.mapToModel() }
         val stats = PersonStats.fromLinkedCollection(collection, context)
-        val currentWhitmoreScore = (whitmoreScore ?: withContext(Dispatchers.IO) { artistDao.loadArtist(artistId) }?.whitmoreScore ?: 0).coerceAtLeast(0)
+        val currentWhitmoreScore = (whitmoreScore ?: artistDao.loadArtist(artistId)?.whitmoreScore ?: 0).coerceAtLeast(0)
         if (stats.whitmoreScore != currentWhitmoreScore) {
-            withContext(Dispatchers.IO) { artistDao.updateWhitmoreScore(artistId, stats.whitmoreScore, timestamp) }
+            artistDao.updateWhitmoreScore(artistId, stats.whitmoreScore, timestamp)
         }
         stats
     }

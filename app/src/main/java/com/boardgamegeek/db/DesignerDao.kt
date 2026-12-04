@@ -1,7 +1,10 @@
 package com.boardgamegeek.db
 
 import androidx.room.*
-import com.boardgamegeek.db.model.*
+import com.boardgamegeek.db.model.DesignerBriefForUpsert
+import com.boardgamegeek.db.model.DesignerEntity
+import com.boardgamegeek.db.model.DesignerForUpsert
+import com.boardgamegeek.db.model.DesignerWithItemCount
 import kotlinx.coroutines.flow.Flow
 import java.util.Date
 
@@ -10,7 +13,24 @@ interface DesignerDao {
     @Query("SELECT * FROM designers")
     suspend fun loadDesigners(): List<DesignerEntity>
 
-    @Query("SELECT designers.*, COUNT(game_id) AS itemCount FROM designers LEFT OUTER JOIN games_designers ON designers.designer_id = games_designers.designer_id GROUP BY games_designers.designer_id")
+    @Query(
+        """
+        SELECT designers.*, COUNT(games_designers.game_id) AS itemCount 
+        FROM designers 
+        LEFT OUTER JOIN games_designers ON designers.designer_id = games_designers.designer_id 
+        GROUP BY designers.designer_id
+        """
+    )
+    suspend fun loadDesignersWithItemCount(): List<DesignerWithItemCount>
+
+    @Query(
+        """
+        SELECT designers.*, COUNT(games_designers.game_id) AS itemCount 
+        FROM designers 
+        LEFT OUTER JOIN games_designers ON designers.designer_id = games_designers.designer_id 
+        GROUP BY designers.designer_id
+        """
+    )
     fun loadDesignersFlow(): Flow<List<DesignerWithItemCount>>
 
     @Query("SELECT * FROM designers WHERE designer_id=:designerId")
@@ -38,7 +58,7 @@ interface DesignerDao {
     suspend fun update(designer: DesignerForUpsert)
 
     @Insert(DesignerEntity::class, onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(artist: DesignerBriefForUpsert)
+    suspend fun insertBrief(designer: DesignerBriefForUpsert)
 
     @Query("DELETE FROM designers")
     suspend fun deleteAll(): Int

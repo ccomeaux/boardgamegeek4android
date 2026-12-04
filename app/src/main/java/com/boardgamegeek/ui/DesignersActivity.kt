@@ -4,12 +4,12 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -28,60 +28,78 @@ import com.boardgamegeek.ui.viewmodel.DesignersViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @AndroidEntryPoint
 class DesignersActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
-            val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
-            val viewModel: DesignersViewModel = viewModel()
-            val designers by viewModel.designersByHeader.observeAsState()
-            val designerCount by remember { derivedStateOf { designers?.values?.sumOf { it.size } ?: 0 } }
-            val sortBy by viewModel.sort.observeAsState(Person.SortType.Name)
-
-            val calculationProgressState by viewModel.statsCalculationProgress.observeAsState(0.0f)
-            val animatedProgress by animateFloatAsState(
-                targetValue = calculationProgressState,
-                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
-            )
-
+            val context = LocalContext.current
             BggAppTheme {
                 Drawer {
-                    Scaffold(
-                        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-                        topBar = {
-                            val showProgress by remember { derivedStateOf { animatedProgress > 0.0f && animatedProgress < 1.0f } }
-                            Column {
-                                DesignersTopBar(
-                                    designersCount = designerCount,
-                                    onUpClick = { onBackPressedDispatcher.onBackPressed() },
-                                    onRefreshClick = { viewModel.calculateStats() },
-                                    onSortClick = { sortType -> viewModel.sort(sortType) },
-                                    sortBy = sortBy,
-                                    scrollBehavior = scrollBehavior,
-                                )
-                                if (showProgress) {
-                                    LinearProgressIndicator(
-                                        progress = { animatedProgress },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(8.dp),
-                                        strokeCap = StrokeCap.Butt,
-                                    )
-                                }
-                            }
-                        },
-                    ) { contentPadding ->
-                        DesignersContent(
-                            designers = designers,
-                            contentPadding = contentPadding,
-                        )
-                    }
+                    DesignersScreen(
+                        onUpClick = { onBackPressedDispatcher.onBackPressed() },
+                        onDesignerClick = { id, name -> PersonActivity.startForDesigner(context, id, name) }
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DesignersScreen(
+    onUpClick: () -> Unit,
+    onDesignerClick: (id: Int, name: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DesignersViewModel = viewModel(),
+) {
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+    val uiState by viewModel.uiState.collectAsState()
+
+    val successState = uiState as? DesignersViewModel.UiState.Success
+    val designerCount by remember { derivedStateOf { successState?.designersByHeader?.values?.sumOf { it.size } ?: 0 } }
+
+    val calculationProgressState = successState?.statsCalculationProgress ?: 0.0f
+    val animatedProgress by animateFloatAsState(
+        targetValue = calculationProgressState,
+        animationSpec = if (calculationProgressState == 0.0f) snap() else ProgressIndicatorDefaults.ProgressAnimationSpec,
+        label = "StatsCalculationProgress",
+    )
+
+    val showProgress by remember {
+        derivedStateOf { animatedProgress > 0.0f && animatedProgress < 1.0f }
+    }
+
+    Scaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            Column {
+                DesignersTopBar(
+                    designersCount = designerCount,
+                    onUpClick = onUpClick,
+                    onRefreshClick = { viewModel.calculateStats() },
+                    onSortClick = { sortType -> viewModel.sort(sortType) },
+                    sortBy = successState?.sortType ?: Person.SortType.Name,
+                    scrollBehavior = scrollBehavior,
+                )
+                if (showProgress) {
+                    LinearProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp),
+                        strokeCap = StrokeCap.Butt,
+                    )
+                }
+            }
+        },
+    ) { contentPadding ->
+        DesignersContent(
+            uiState = uiState,
+            onDesignerClick = onDesignerClick,
+            contentPadding = contentPadding,
+        )
     }
 }
 
@@ -94,7 +112,6 @@ private enum class DesignersSort(
     Whitmore(Person.SortType.WhitmoreScore, R.string.menu_sort_whitmore_score)
 }
 
-@ExperimentalMaterial3ExpressiveApi
 @Composable
 private fun DesignersTopBar(
     designersCount: Int,
@@ -107,9 +124,7 @@ private fun DesignersTopBar(
 ) {
     var expandedMenu by remember { mutableStateOf(false) }
     MediumFlexibleTopAppBar(
-        title = {
-            Text(stringResource(id = R.string.title_designers))
-        },
+        title = { Text(stringResource(id = R.string.title_designers)) },
         subtitle = {
             if (designersCount > 0) {
                 DesignersSort.entries.find { it.type == sortBy }?.let {
@@ -126,18 +141,18 @@ private fun DesignersTopBar(
                 expanded = expandedMenu,
                 onDismissRequest = { expandedMenu = false }
             ) {
-                DesignersSort.entries.forEach {
+                DesignersSort.entries.forEach { sortItem ->
                     DropdownMenuItem(
-                        text = { Text(stringResource(it.labelResId)) },
+                        text = { Text(stringResource(sortItem.labelResId)) },
                         leadingIcon = {
                             RadioButton(
-                                selected = (it.type == sortBy),
+                                selected = (sortItem.type == sortBy),
                                 onClick = null
                             )
                         },
                         onClick = {
                             expandedMenu = false
-                            onSortClick(it.type)
+                            onSortClick(sortItem.type)
                         }
                     )
                 }
@@ -147,13 +162,68 @@ private fun DesignersTopBar(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DesignersContent(
+    uiState: DesignersViewModel.UiState,
+    onDesignerClick: (id: Int, name: String) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
+    when (uiState) {
+        is DesignersViewModel.UiState.Loading -> {
+            BggLoadingIndicatorBox(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
+            )
+        }
+        is DesignersViewModel.UiState.Error -> {
+            EmptyFullSizeScrollableContent(
+                uiState.message,
+                painterResource(R.drawable.designer_24px),
+                padding = contentPadding,
+            )
+        }
+        is DesignersViewModel.UiState.Success -> {
+            val designers = uiState.designersByHeader
+            if (designers.isEmpty()) {
+                EmptyFullSizeScrollableContent(
+                    R.string.empty_designers,
+                    painterResource(R.drawable.designer_24px),
+                    padding = contentPadding,
+                )
+            } else {
+                LazyColumn(contentPadding = contentPadding) {
+                    designers.forEach { (headerText, designerList) ->
+                        stickyHeader(key = "header_$headerText") {
+                            ListHeader(headerText)
+                        }
+                        itemsIndexed(
+                            items = designerList,
+                            key = { _, designer -> designer.id }
+                        ) { index, designer ->
+                            Column(modifier = Modifier.animateItem()) {
+                                PersonListItem(
+                                    person = designer,
+                                    onClick = { onDesignerClick(designer.id, designer.name) },
+                                )
+                                if (index < designerList.lastIndex) {
+                                    HorizontalDivider()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @PreviewLightDark
 @Composable
 private fun DesignersHeaderPreview() {
     BggAppTheme {
         DesignersTopBar(
-            1234,
+            designersCount = 1234,
             onUpClick = {},
             onRefreshClick = {},
             onSortClick = {},
@@ -162,80 +232,39 @@ private fun DesignersHeaderPreview() {
     }
 }
 
+@Preview(heightDp = 256, showBackground = true)
 @Composable
-private fun DesignersContent(
-    designers: Map<String, List<Person>>?,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-) {
-    when {
-        designers == null -> {
-            BggLoadingIndicatorBox(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding)
-            )
-        }
-        designers.isEmpty() -> {
-            EmptyFullSizeScrollableContent(
-                R.string.empty_designers,
-                painterResource(R.drawable.designer_24px),
-                padding = contentPadding,
-            )
-        }
-        else -> {
-            LazyColumn(contentPadding = contentPadding) {
-                designers.forEach { (headerText, designers) ->
-                    stickyHeader {
-                        ListHeader(headerText)
-                    }
-                    itemsIndexed(
-                        items = designers,
-                        key = { _, designer -> designer.id }
-                    ) { index, designer ->
-                        val context = LocalContext.current
-                        PersonListItem(
-                            person = designer,
-                            modifier = Modifier.animateItem(),
-                            onClick = { PersonActivity.startForDesigner(context, designer.id, designer.name) },
-                        )
-                        if (index < designers.lastIndex)
-                            HorizontalDivider()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Preview(heightDp = 256, backgroundColor = 0xFF00FFFF, showBackground = true)
-@Composable
-private fun TotalPreview() {
+private fun DesignersContentPreview() {
     BggAppTheme {
         DesignersContent(
-            mapOf(
-                "A" to listOf(
-                    Person(
-                        internalId = 42L,
-                        id = 1,
-                        name = "Chris Comeaux",
-                        description = "A dude!",
-                        updatedTimestamp = null,
-                        thumbnailUrl = "",
-                        itemCount = 42,
-                        whitmoreScore = 17,
-                    ),
-                    Person(
-                        internalId = 43L,
-                        id = 2,
-                        name = "Stefan Feld",
-                        description = "A dude!",
-                        updatedTimestamp = Date(12345678901L),
-                        thumbnailUrl = "https://cf.geekdo-images.com/yaDyQ_rrLU7P4HUm1ebX5Q__imagepagezoom/img/ryZWb1v-qW3gMLnXE1J6uxOc3LM=/fit-in/1200x900/filters:no_upscale():strip_icc()/pic1452960.jpg",
-                        itemCount = 1,
-                        whitmoreScore = 0,
-                    ),
+            uiState = DesignersViewModel.UiState.Success(
+                sortType = Person.SortType.Name,
+                designersByHeader = mapOf(
+                    "A" to listOf(
+                        Person(
+                            internalId = 42L,
+                            id = 1,
+                            name = "Chris Comeaux",
+                            description = "A dude!",
+                            updatedTimestamp = null,
+                            thumbnailUrl = "",
+                            itemCount = 42,
+                            whitmoreScore = 17,
+                        ),
+                        Person(
+                            internalId = 43L,
+                            id = 2,
+                            name = "Stefan Feld",
+                            description = "A dude!",
+                            updatedTimestamp = Date(),
+                            thumbnailUrl = "",
+                            itemCount = 1,
+                            whitmoreScore = 0,
+                        ),
+                    )
                 )
-            )
+            ),
+            onDesignerClick = { _, _ -> },
         )
     }
 }
